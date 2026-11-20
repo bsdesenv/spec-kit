@@ -1,0 +1,14 @@
+# Exceções da trava de genérico (verificar-generico.sh). Uma por linha:
+# <arquivo, aceita glob>:<ERE sobre a linha inteira>. A linha que bate com uma exceção do próprio
+# arquivo não é acusada. Este arquivo não passa pela trava: cada exceção nova se justifica aqui, num
+# comentário, e passa pela revisão do commit.
+
+# O harness do commit-msg prova que a marca de IA é recusada e que a coautoria humana passa.
+hooks/versionamento.test.sh:noreply@anthropic\.com
+hooks/versionamento.test.sh:fulana@exemplo\.com
+
+# Usuário de mentira num caminho de teste.
+claude/medir-consumo.test.py:/home/x/
+
+# O endereço do próprio kit.
+*:bsdesenv/spec-kit

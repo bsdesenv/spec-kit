@@ -1,0 +1,17 @@
+# O kit e so texto. Isto e para o que aparece sem ser convidado.
+*.tar.gz
+*.zip
+*.bak
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# Estado local de rodar o medidor na raiz do kit, que não é projeto
+/.claude/
+
+# Cache do Python criado ao importar o medidor nos testes
+__pycache__/
+
+# Resultados das rodadas de avaliação: ficam na máquina que rodou
+avaliacao/*/resultados/

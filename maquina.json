@@ -1,0 +1,277 @@
+{
+ "_comentario": [
+  "Copias diretas: o projeto recebe a origem como esta, com o modo dela. O atualizar.py le esta lista, e o",
+  "ATUALIZAR.md e o COMO-REPLICAR.md apontam para ela, sem lista propria. Origem que e pasta vale por arquivo.",
+  "grupo: pecas que so funcionam juntas (o harness e o que ele testa) atualizam juntas, ou nenhuma.",
+  "sinal: o que o projeto tem para a peca valer. claude: .claude/; opencode: .opencode/ ou opencode.json;",
+  "spec: spec/_fontes/; hooks: spec/_fontes/hooks/. $MEM e a pasta de memoria do Claude Code do projeto.",
+  "opcional: o modulo da instalacao (custo, guarda, release); com a resposta false no kit.json, a peca fica fora.",
+  "core: trava, validador ou receita. Nao tem adaptacao local (--portada recusa, registro antigo vira fork):",
+  "peculiaridade de projeto entra pela instancia que o core le, e mecanismo novo se muda no spec-kit."
+ ],
+ "pecas": [
+  {
+   "origem": "spec/SKILL.md",
+   "destino": ".claude/skills/spec/SKILL.md",
+   "sinal": "claude",
+   "grupo": "spec/SKILL.md",
+   "core": true
+  },
+  {
+   "origem": "spec/consumo/SKILL.md",
+   "destino": ".claude/skills/consumo/SKILL.md",
+   "sinal": "claude",
+   "grupo": "spec/consumo/SKILL.md",
+   "opcional": "custo",
+   "core": true
+  },
+  {
+   "origem": "instalar-review.sh",
+   "destino": "spec/_fontes/instalar-review.sh",
+   "sinal": "spec",
+   "grupo": "instalar-review.sh"
+  },
+  {
+   "origem": "claude/hooks/safety-net.sh",
+   "destino": ".claude/hooks/safety-net.sh",
+   "sinal": "claude",
+   "grupo": "safety-net",
+   "core": true
+  },
+  {
+   "origem": "claude/hooks/safety-net.test.sh",
+   "destino": ".claude/hooks/safety-net.test.sh",
+   "sinal": "claude",
+   "grupo": "safety-net",
+   "core": true
+  },
+  {
+   "origem": "opencode/plugins/safety-net.js",
+   "destino": ".opencode/plugins/safety-net.js",
+   "sinal": "opencode",
+   "grupo": "safety-net",
+   "core": true
+  },
+  {
+   "origem": "opencode/plugins/safety-net.test.mjs",
+   "destino": ".opencode/plugins/safety-net.test.mjs",
+   "sinal": "opencode",
+   "grupo": "safety-net",
+   "core": true
+  },
+  {
+   "origem": "opencode/package.json",
+   "destino": ".opencode/package.json",
+   "sinal": "opencode",
+   "grupo": "opencode/package.json"
+  },
+  {
+   "origem": "claude/hooks/aviso-lote.py",
+   "destino": ".claude/hooks/aviso-lote.py",
+   "sinal": "claude",
+   "grupo": "aviso-lote",
+   "opcional": "custo"
+  },
+  {
+   "origem": "claude/hooks/aviso-lote.test.py",
+   "destino": ".claude/hooks/aviso-lote.test.py",
+   "sinal": "claude",
+   "grupo": "aviso-lote",
+   "opcional": "custo"
+  },
+  {
+   "origem": "claude/hooks/aviso-delegacao.py",
+   "destino": ".claude/hooks/aviso-delegacao.py",
+   "sinal": "claude",
+   "grupo": "aviso-delegacao",
+   "opcional": "custo"
+  },
+  {
+   "origem": "claude/hooks/aviso-delegacao.test.py",
+   "destino": ".claude/hooks/aviso-delegacao.test.py",
+   "sinal": "claude",
+   "grupo": "aviso-delegacao",
+   "opcional": "custo"
+  },
+  {
+   "origem": "claude/hooks/aviso-contexto.py",
+   "destino": ".claude/hooks/aviso-contexto.py",
+   "sinal": "claude",
+   "grupo": "aviso-contexto",
+   "opcional": "custo"
+  },
+  {
+   "origem": "claude/hooks/aviso-contexto.test.py",
+   "destino": ".claude/hooks/aviso-contexto.test.py",
+   "sinal": "claude",
+   "grupo": "aviso-contexto",
+   "opcional": "custo"
+  },
+  {
+   "origem": "claude/hooks/aviso-leitura.py",
+   "destino": ".claude/hooks/aviso-leitura.py",
+   "sinal": "claude",
+   "grupo": "aviso-leitura",
+   "opcional": "custo"
+  },
+  {
+   "origem": "claude/hooks/aviso-leitura.test.py",
+   "destino": ".claude/hooks/aviso-leitura.test.py",
+   "sinal": "claude",
+   "grupo": "aviso-leitura",
+   "opcional": "custo"
+  },
+  {
+   "origem": "claude/hooks/aviso-plano.py",
+   "destino": ".claude/hooks/aviso-plano.py",
+   "sinal": "claude",
+   "grupo": "aviso-plano"
+  },
+  {
+   "origem": "claude/hooks/aviso-plano.test.py",
+   "destino": ".claude/hooks/aviso-plano.test.py",
+   "sinal": "claude",
+   "grupo": "aviso-plano"
+  },
+  {
+   "origem": "claude/hooks/aviso-consumo.py",
+   "destino": ".claude/hooks/aviso-consumo.py",
+   "sinal": "claude",
+   "grupo": "aviso-consumo",
+   "opcional": "custo"
+  },
+  {
+   "origem": "claude/hooks/aviso-consumo.test.py",
+   "destino": ".claude/hooks/aviso-consumo.test.py",
+   "sinal": "claude",
+   "grupo": "aviso-consumo",
+   "opcional": "custo"
+  },
+  {
+   "origem": "claude/hooks/trava-pleno.py",
+   "destino": ".claude/hooks/trava-pleno.py",
+   "sinal": "claude",
+   "grupo": "trava-pleno",
+   "core": true
+  },
+  {
+   "origem": "claude/hooks/trava-pleno.test.py",
+   "destino": ".claude/hooks/trava-pleno.test.py",
+   "sinal": "claude",
+   "grupo": "trava-pleno",
+   "core": true
+  },
+  {
+   "origem": "claude/hooks/aviso-kit.py",
+   "destino": ".claude/hooks/aviso-kit.py",
+   "sinal": "claude",
+   "grupo": "aviso-kit"
+  },
+  {
+   "origem": "claude/hooks/aviso-kit.test.py",
+   "destino": ".claude/hooks/aviso-kit.test.py",
+   "sinal": "claude",
+   "grupo": "aviso-kit"
+  },
+  {
+   "origem": "claude/hooks/aviso-travas.py",
+   "destino": ".claude/hooks/aviso-travas.py",
+   "sinal": "claude",
+   "grupo": "aviso-travas",
+   "core": true
+  },
+  {
+   "origem": "claude/hooks/aviso-travas.test.py",
+   "destino": ".claude/hooks/aviso-travas.test.py",
+   "sinal": "claude",
+   "grupo": "aviso-travas",
+   "core": true
+  },
+  {
+   "origem": "claude/statusline.py",
+   "destino": ".claude/statusline.py",
+   "sinal": "claude",
+   "grupo": "statusline",
+   "opcional": "custo"
+  },
+  {
+   "origem": "claude/statusline.test.py",
+   "destino": ".claude/statusline.test.py",
+   "sinal": "claude",
+   "grupo": "statusline",
+   "opcional": "custo"
+  },
+  {
+   "origem": "claude/medir-consumo.py",
+   "destino": ".claude/medir-consumo.py",
+   "sinal": "claude",
+   "grupo": "medidor",
+   "opcional": "custo"
+  },
+  {
+   "origem": "claude/medir-consumo.test.py",
+   "destino": ".claude/medir-consumo.test.py",
+   "sinal": "claude",
+   "grupo": "medidor",
+   "opcional": "custo"
+  },
+  {
+   "origem": "verificar-plano.sh",
+   "destino": "spec/_fontes/verificar-plano.sh",
+   "sinal": "spec",
+   "grupo": "verificadores",
+   "core": true
+  },
+  {
+   "origem": "verificar.test.sh",
+   "destino": "spec/_fontes/verificar.test.sh",
+   "sinal": "spec",
+   "grupo": "verificadores",
+   "core": true
+  },
+  {
+   "origem": "fixtures",
+   "destino": "spec/_fontes/fixtures",
+   "sinal": "spec",
+   "grupo": "verificadores",
+   "core": true
+  },
+  {
+   "origem": "verificar-entrega.test.sh",
+   "destino": "spec/_fontes/verificar-entrega.test.sh",
+   "sinal": "spec",
+   "grupo": "verificar-entrega.test.sh"
+  },
+  {
+   "origem": "hooks/commit-msg",
+   "destino": "spec/_fontes/hooks/commit-msg",
+   "sinal": "hooks",
+   "grupo": "hooks/commit-msg",
+   "core": true
+  },
+  {
+   "origem": "hooks/pre-commit",
+   "destino": "spec/_fontes/hooks/pre-commit",
+   "sinal": "hooks",
+   "grupo": "versionamento"
+  },
+  {
+   "origem": "hooks/versionamento.test.sh",
+   "destino": "spec/_fontes/hooks/versionamento.test.sh",
+   "sinal": "hooks",
+   "grupo": "versionamento"
+  },
+  {
+   "origem": "memory/planos-em-docs-plans.md",
+   "destino": "$MEM/planos-em-docs-plans.md",
+   "sinal": "claude",
+   "grupo": "memory/planos-em-docs-plans.md"
+  },
+  {
+   "origem": "memory/executor-nome-modelo-runtime.md",
+   "destino": "$MEM/executor-nome-modelo-runtime.md",
+   "sinal": "claude",
+   "grupo": "memory/executor-nome-modelo-runtime.md"
+  }
+ ]
+}
