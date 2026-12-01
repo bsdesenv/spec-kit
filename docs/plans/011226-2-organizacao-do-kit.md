@@ -23,6 +23,12 @@ Achado na mesma análise e já corrigido na v1.6.0: o `npm pack` de uma pasta de
 `claude/hooks/safety-net.log` local, porque entra tudo o que está nas pastas listadas. O `files` ganhou
 `!**/*.log`, e o `empacotamento.test.sh` planta o log e exige que ele fique fora.
 
+Achado na publicação: com `ignore-scripts=true` no npm da máquina, que é a configuração segura, o
+`npm pack` local não roda o `prepack` e leva a pasta `historico/` como ela estiver, mesmo velha. Na
+máquina do mantenedor, ela ainda tinha 128 versões de antes da migração. O pacote publicado saiu
+certo, porque o CI gera o histórico do zero; a publicação é só pelo CI, mas o pacote não deveria
+depender disso.
+
 ## 2. O que não muda: os contratos
 
 | O quê | Por quê |
@@ -92,6 +98,7 @@ risco do plano.
 | T4 | As chaves novas do `historico-legado` | T2 | `gerar-historico.test.py` com a peça movida |
 | T5 | A documentação: a árvore e as referências da `DOCUMENTACAO.md`, os roteiros, o README | T3 | `verificar-links` verde |
 | T6 | As provas 2 a 5 da seção 5 | T3, T4 | os diagnósticos iguais |
+| T7 | O pacote recusa o `historico/` que não bate com o git, mesmo sem o `prepack` | — | `empacotamento.test.sh` com `ignore-scripts=true` e um `historico/` velho |
 
 ## 7. Registro
 

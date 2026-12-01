@@ -1,6 +1,6 @@
 # Abertura pública: repositório limpo, README de entrada e site
 
-**Data:** 01/12/2026 · **Status:** público, com o site no ar; falta o npm
+**Data:** 01/12/2026 · **Status:** concluído: público, com o site no ar e a v1.6.0 no npm
 
 O dono pediu o README como porta de entrada (o porquê, o começo e o guia de comandos), um site no
 GitHub Pages em `spec-kit.bsdesenv.com.br` e o repositório público, sem que nada tenha vazado em
@@ -100,9 +100,9 @@ relação com o antigo. Clone de novo.
 2. ~~Tornar o repositório público.~~ Feito.
 3. ~~DNS no Cloudflare e o domínio no Pages.~~ Feito, com HTTPS. Fica para o dono conferir a
    verificação do domínio na organização, que protege o subdomínio.
-4. npm, na ordem abaixo. O publicador confiável se cadastra na página do pacote, então o pacote tem
-   de existir antes: a primeira versão é uma reserva `0.0.0`, publicada à mão uma vez só, como o
-   [plano do npx](271126-instalador-npx.md#6-o-que-depende-do-usuário) previa.
+4. ~~npm.~~ Feito, na ordem abaixo. O publicador confiável se cadastra na página do pacote, então o
+   pacote tem de existir antes: a primeira versão é uma reserva `0.0.0`, publicada à mão uma vez só,
+   como o [plano do npx](271126-instalador-npx.md#6-o-que-depende-do-usuário) previa.
    1. Conta no npmjs.com com 2FA, de preferência por chave de segurança ou passkey.
    2. A org do escopo de `@bsdesenv/spec-kit`, no plano grátis de pacotes públicos (foto do perfil, Add
       an Organization).
@@ -115,9 +115,19 @@ relação com o antigo. Clone de novo.
       deixa a 1.6.0 em stage.
    6. A aprovação com 2FA, na aba Staged Packages do npmjs.com.
 
+   Como saiu: o registro transformou o `npm publish` da reserva num stage e criou sozinho a
+   `0.0.0-stage`; a `0.0.0` saiu em seguida, e o `npm deprecate` deixou de ser preciso, porque o
+   README dela já manda para a versão nova. O acesso de publicação ficou em 2FA sem token que o
+   dispense. A 1.6.0 passou pelo `testar.sh` e pelo portão de versão no runner, saiu com
+   proveniência no log do Sigstore e foi aprovada com 2FA. Conferido de fora: `latest` na 1.6.0,
+   `npm audit signatures` com assinatura e atestado verificados, e o `npx @bsdesenv/spec-kit@1.6.0`
+   num projeto de exemplo responde a versão e simula a instalação sem escrever nada.
+
 ## 7. Registro
 
 | Data | O que | Commit |
 |---|---|---|
 | 01/12/2026 | Auditoria, decisões e o mecanismo, na `desenv` | `2fbacb6`, `2bf5813`, `dfa13e4` |
 | 01/12/2026 | O repositório novo, privado, com o legado e o teste do empacotamento | `25ae9e8`, `af4e27d` |
+| 01/12/2026 | O log local fora do pacote, a v1.6.0 e a tag | `0d63cc3`, `8c8b027`, `v1.6.0` |
+| 01/12/2026 | A v1.6.0 no npm, com proveniência, e o selo de volta ao README | |

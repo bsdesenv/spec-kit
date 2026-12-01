@@ -16,6 +16,7 @@ o erro antes de ele custar. Para Claude Code e OpenCode.
 
 [Site](https://spec-kit.bsdesenv.com.br) · [Documentação](docs/DOCUMENTACAO.md) · [Novidades](CHANGELOG.md) · [Problemas comuns](PROBLEMAS.md)
 
+[![npm](https://img.shields.io/npm/v/@bsdesenv/spec-kit)](https://www.npmjs.com/package/@bsdesenv/spec-kit)
 [![testar](https://github.com/bsdesenv/spec-kit/actions/workflows/testar.yml/badge.svg)](https://github.com/bsdesenv/spec-kit/actions/workflows/testar.yml)
 [![licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)](LICENSE)
 
