@@ -109,6 +109,7 @@ sed -n 's#^package/##p' "$T/lista.bruta" | LC_ALL=C sort > "$T/lista.txt"
 python3 - "$T/kit" "$T/esperado.txt" "$T/contagens.txt" <<'PY'
 import json
 import os
+import subprocess
 import sys
 
 kit, destino, contagens = sys.argv[1], sys.argv[2], sys.argv[3]
@@ -169,10 +170,24 @@ with open(os.path.join(kit, "scripts", "kit", "historico-retido"), encoding="utf
         linha = linha.split("#", 1)[0].strip()
         if linha:
             retido.add(linha)
+# A versão legada (de antes do histórico público) sem objeto em historico-legado/objetos também vai só
+# com o hash.
+legado = os.path.join(kit, "scripts", "kit", "historico-legado")
+so_hash = set()
+if os.path.isfile(os.path.join(legado, "pecas.json")):
+    with open(os.path.join(legado, "pecas.json"), encoding="utf-8") as f:
+        for hashes in json.load(f)["pecas"].values():
+            so_hash.update(hashes)
+    pasta_obj = os.path.join(legado, "objetos")
+    so_hash -= set(os.listdir(pasta_obj)) if os.path.isdir(pasta_obj) else set()
+    # O git guarda uma vez o conteúdo igual: a versão legada igual a um arquivo do git leva o conteúdo.
+    no_git = subprocess.run(["git", "-C", kit, "cat-file", "--batch-check"], input="\n".join(sorted(so_hash)) + "\n",
+                            capture_output=True, text=True).stdout.splitlines()
+    so_hash -= {linha.split()[0] for linha in no_git if linha.endswith(" blob") or " blob " in linha}
 objetos = set()
 for entrada in historico["pecas"].values():
     objetos.update(entrada["historico"])
-objetos -= retido
+objetos -= retido | so_hash
 if not os.path.isdir(os.path.join(kit, "historico", "objetos")):
     sys.exit("o prepack nao gerou historico/objetos")
 for h in objetos:
