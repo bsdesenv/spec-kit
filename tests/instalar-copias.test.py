@@ -60,7 +60,7 @@ def toca_claude(acoes):
 
 def ctx_de(proj, mem, runtimes, opcionais=None):
     args = {"runtimes": runtimes, "opcionais": opcionais or {}}
-    resp = respostas.resolver(KIT, proj, MANIFESTO, args)
+    resp = respostas.resolver(proj, MANIFESTO, args)
     return {"kit": KIT, "proj": proj, "manifesto": MANIFESTO, "respostas": resp, "git": None, "mem": mem}
 
 

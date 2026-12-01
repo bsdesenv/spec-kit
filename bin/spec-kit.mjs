@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// spec-kit: a porta npm do kit. Resolve caminho, versão e ajuda, e repassa instalar e atualizar
-// ao motor Python de mesmo nome. Não tem lógica própria: o motor é o mesmo do clone.
+// spec-kit: a porta npm do kit. Resolve caminho, versão e ajuda, e repassa instalar, atualizar,
+// remover e problemas ao motor Python de mesmo nome. Não tem lógica própria: o motor é o mesmo do clone.
 
 import { spawnSync } from "node:child_process"
 import fs from "node:fs"
@@ -96,7 +96,7 @@ function principal(argv) {
     process.stderr.write(`spec-kit: comando desconhecido: ${comando}\n\n${uso()}`)
     return 2
   }
-  // Só instalar e atualizar precisam de Python; ajuda, versão e caminho saem em qualquer máquina.
+  // Os quatro comandos precisam de Python; ajuda, versão e caminho saem em qualquer máquina.
   const erro = checar({ plataforma: process.platform, node: process.version, python: versaoPython() })
   if (erro !== null) {
     process.stderr.write(`spec-kit: ${erro}\n`)

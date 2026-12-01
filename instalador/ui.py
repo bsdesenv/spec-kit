@@ -1,4 +1,4 @@
-"""Apresentação do instalar e do remover: cor, símbolo, largura e spinner, sem dependência.
+"""Apresentação do instalar, do atualizar e do remover: cor, símbolo, largura e spinner, sem dependência.
 
 Tudo aqui é formatação: quem chama decide o que escreve e em qual stream. A cor só entra quando há
 TTY (stdout ou stderr), sem NO_COLOR com valor e com TERM diferente de dumb; fora disso, o texto sai
@@ -11,7 +11,8 @@ sys.stdout e sys.stderr) para o teste simular TTY com um objeto isatty, sem pty.
 Funções:
 - em_tty(saida, erro)                 há terminal para enfeitar?
 - em_terminal(saida)                  a saída é um terminal, mesmo sem cor?
-- ok/aviso/erro/destaque/fraco(txt)   o texto com a cor que cabe (ou puro, sem TTY)
+- ok/aviso/erro/destaque/acento/fraco(txt)  o texto com a cor que cabe (ou puro, sem TTY)
+- sem_ansi(txt)                       o texto sem as sequências de cor, para medir e comparar
 - perfil(saida, erro)                 truecolor, 256, 16 ou None (sem cor)
 - caixa(titulo, linhas)               caixa arredondada (ASCII sem TTY), conteúdo envolto
 - barra(atual, total, largura)        "████░░  14/17" (ASCII sem TTY)

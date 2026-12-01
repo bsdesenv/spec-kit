@@ -8,15 +8,17 @@ Formas:
   "versionar" (nenhum, spec, docs, ambos ou None), "trava" (bool ou None), "anterior"
   ("resolvido" ou None) e "modelos" ({harness: {papel: valor}}, só o que veio por flag).
 - perguntar(itens) devolve {chave: valor}. Cada item é um dict com "chave", "titulo", "ajuda",
-  "tipo", "opcoes", "padrao", "consentimento" e, quando cabe, "passo": (n, total). "tipo" é
+  "tipo", "opcoes", "padrao", "consentimento" e, quando cabe, "passo": (n, total), "rotulos" e
+  "dicas" (o rótulo e o efeito de cada opção, em palavras de quem usa). "tipo" é
   "runtimes" (valor: lista), "simnao" (valor: bool), "escolha" (valor: str), "modulos"
   (valor: lista) ou "modelo" (valor: str, validado por runtime; o item traz "runtime",
   "dica", "validas" e, no opencode, "lista"). Chave ausente na volta fica pendente. O título
   é curto e a explicação vem nas linhas de "ajuda": a pergunta nunca é uma linha gigante.
-  Saem em até duas chamadas: runtimes primeiro, e depois custo, release, modelos, ignorar e
-  trava, já com os runtimes respondidos.
-- resolver devolve {"valor": {...}, "origem": {...}}, com as chaves runtimes,
-  opcionais.CHAVE, modelo.HARNESS.PAPEL, ignorar, trava e anterior. Origens: flag, kit.json,
+  Saem em até duas chamadas: runtimes primeiro, e depois os módulos (numa pergunta só), os
+  modelos, versionar, ignorar e trava, já com os runtimes respondidos. Na primeira pergunta do
+  segundo lote, perguntar pode levantar terminal.Voltar: o resolver refaz a de runtimes.
+- resolver(proj, manifesto, args, perguntar) devolve {"valor": {...}, "origem": {...}}, com as
+  chaves runtimes, opcionais.CHAVE, modelo.HARNESS.PAPEL, versionar, ignorar, trava e anterior. Origens: flag, kit.json,
   tty, padrao, sinal, deteccao e pendente. O kit.json guarda os modelos no bloco "modelos".
 """
 
@@ -46,10 +48,6 @@ DICA_MODELO = {"claude": "haiku/sonnet/opus/fable",
 TEXTOS = {
     "runtimes": {"titulo": "Quais assistentes de IA você usa neste projeto?",
                  "ajuda": ["Pode ser um ou os dois."]},
-    "opcionais.custo": {"titulo": "Mostrar quanto cada conversa com a IA custa?",
-                        "ajuda": ["mede o gasto e avisa quando ele sobe"]},
-    "opcionais.release": {"titulo": "Conferir os commits antes do push?",
-                          "ajuda": ["o padrão das mensagens e a verificação antes do push"]},
     "versionar": {"titulo": "Guardar a spec/ e a docs/ no git do projeto?",
                   "ajuda": ["A spec/ tem as especificações; a docs/, os planos e documentos.",
                             "No git, o time todo recebe; fora dele, ficam só na sua máquina."],
@@ -231,7 +229,7 @@ def item_modelo(runtime, papel, lista_opencode, padrao=None, consentimento=True,
     return it
 
 
-def resolver(kit, proj, manifesto, args, perguntar=None):
+def resolver(proj, manifesto, args, perguntar=None):
     """Resolve cada chave pela ordem flag, kit.json, terminal e padrão. O kit vem na
     assinatura do plano; aqui ele não é lido."""
     catalogo = (manifesto or {}).get("opcionais") or {}

@@ -145,7 +145,7 @@ def provas(base):
     manifesto = {"pecas": [], "opcionais": CATALOGO}
 
     def resolve(p, pergunta=None, **kw):
-        return R.resolver(kit, p, manifesto, args(**kw), pergunta)
+        return R.resolver(p, manifesto, args(**kw), pergunta)
 
     # --- linha de comando ---
     r = cli(kit, "--help")

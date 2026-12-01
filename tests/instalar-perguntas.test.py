@@ -39,8 +39,8 @@ from instalador import perguntas, respostas
 cena = sys.argv[1]
 if cena == "runtimes":
     itens = [respostas.item("runtimes", "runtimes", ["claude", "opencode"], passo=(1, 4))]
-elif cena == "custo":
-    itens = [respostas.item("opcionais.custo", "simnao", True, passo=(2, 4))]
+elif cena == "simnao":  # sim/não com padrão, sem consentimento
+    itens = [respostas.item("trava", "simnao", True, passo=(2, 4))]
 elif cena == "ignorar":
     itens = [respostas.item("ignorar", "escolha", None, True, list(respostas.IGNORAR), passo=(3, 4))]
 elif cena == "trava":
@@ -106,7 +106,7 @@ def rodar(itens, entradas):
 
 
 IGNORAR = respostas.item("ignorar", "escolha", None, True, list(respostas.IGNORAR))
-CUSTO = respostas.item("opcionais.custo", "simnao", True, passo=(2, 5))
+SIMNAO = respostas.item("trava", "simnao", True, passo=(2, 5))  # sim/não com padrão, sem consentimento
 TRAVA = respostas.item("trava", "simnao", None, True)
 RUNTIMES = respostas.item("runtimes", "runtimes", ["claude"])
 MODELO_CLAUDE = respostas.item_modelo("claude", "leve", None, "haiku", passo=(3, 6))
@@ -117,14 +117,15 @@ MODELO_OC = respostas.item_modelo("opencode", "principal",
 
 def main():
     # --- o bloco da pergunta ---
-    r, linhas = rodar([CUSTO], "\n")
-    conferir("custo: responde o padrão com Enter", r == {"opcionais.custo": True})
-    conferir("custo: o título é a linha de pergunta", any("(2/5) Mostrar quanto cada conversa com a IA custa?" in l for l in linhas))
-    conferir("custo: a ajuda sai indentada em linha própria",
-             any(l.startswith("      mede o gasto") for l in linhas))
-    conferir("custo: o prompt traz a dica e o símbolo",
+    r, linhas = rodar([SIMNAO], "\n")
+    conferir("sim/não: responde o padrão com Enter", r == {"trava": True})
+    conferir("sim/não: o título é a linha de pergunta",
+             any("(2/5) Barrar commit de arquivo que não deve ir ao git?" in l for l in linhas))
+    conferir("sim/não: a ajuda sai indentada em linha própria",
+             any(l.startswith("      Antes de cada commit") for l in linhas))
+    conferir("sim/não: o prompt traz a dica e o símbolo",
              any("› [S/n, Enter aceita: sim]:" in l for l in linhas))
-    conferir("custo: nenhuma linha passa de 80", all(len(l) <= 80 for l in linhas))
+    conferir("sim/não: nenhuma linha passa de 80", all(len(l) <= 80 for l in linhas))
 
     r, linhas = rodar([IGNORAR], "\n")
     conferir("ignorar: Enter no consentimento deixa pendente", r == {})
@@ -187,13 +188,13 @@ def main():
              and sum(1 for l in linhas if "› [" in l) == 2)
 
     # --- consentimento segue para a próxima ---
-    r, _ = rodar([IGNORAR, CUSTO], "\n\n")
+    r, _ = rodar([IGNORAR, SIMNAO], "\n\n")
     conferir("consentimento pendente segue para a próxima pergunta",
-             r == {"opcionais.custo": True})
+             r == {"trava": True})
 
     # --- fim da entrada interrompe ---
     try:
-        rodar([CUSTO], "")
+        rodar([SIMNAO], "")
         interrompeu = False
     except KeyboardInterrupt:
         interrompeu = True
@@ -236,7 +237,7 @@ def main():
                                            "descricao": "release"}}}
     args = {"etapas": ["ignorar", "maquina", "trava"], "runtimes": None, "opcionais": {},
             "ignorar": None, "trava": None, "anterior": None}
-    respostas.resolver(AQUI, proj, manifesto, args, perguntar=falso)
+    respostas.resolver(proj, manifesto, args, perguntar=falso)
     passos = [i.get("passo") for i in capturadas]
     conferir("resolver: numera as perguntas de (1/5) a (5/5)",
              passos == [(1, 5), (2, 5), (3, 5), (4, 5), (5, 5)])
@@ -281,9 +282,9 @@ def main():
              codigo == 0 and json.loads(resultado) == {"runtimes": ["opencode"]}
              and "◇" in saida and "◆" in saida)
 
-    codigo, resultado, saida = cena_pty("custo", b"\r")
+    codigo, resultado, saida = cena_pty("simnao", b"\r")
     conferir("pty sim/não: Enter aceita o padrão mostrado",
-             codigo == 0 and json.loads(resultado) == {"opcionais.custo": True})
+             codigo == 0 and json.loads(resultado) == {"trava": True})
 
     codigo, resultado, saida = cena_pty("ignorar", b"\x1b[B\x1b[B\r")
     conferir("pty escolha: duas setas chegam em time, com a ajuda na tela",

@@ -71,7 +71,6 @@ import stat
 import subprocess
 import sys
 import tarfile
-import tempfile
 import time
 
 KIT = os.path.dirname(os.path.abspath(__file__))

@@ -196,7 +196,8 @@ def planejar(ctx, opcoes):
             continue
         caminho = a["destino"] if os.path.isabs(a["destino"]) else os.path.join(proj, a["destino"])
         atual = os.path.realpath(os.path.dirname(caminho))
-        while os.path.realpath(proj) != atual and os.path.commonpath([os.path.realpath(proj), atual])                 == os.path.realpath(proj):
+        raiz = os.path.realpath(proj)
+        while raiz != atual and os.path.commonpath([raiz, atual]) == raiz:
             candidatas.add(atual)
             atual = os.path.dirname(atual)
     for pasta in man.get("pastas", []):

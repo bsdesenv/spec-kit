@@ -192,14 +192,11 @@ def uma_linha(texto):
     return " ".join(str(texto).split())
 
 
-def cabecalho(proj, runtimes, simular):
+def cabecalho(proj, simular):
     for linha in ui.abertura(KIT, versao.do_kit(KIT), "instalação do ambiente de IA"):
         print(linha)
     sufixo = "  (simulação: nada é escrito)" if simular else ""
-    linha = "  projeto   " + proj + sufixo
-    if runtimes:
-        linha += "\n" + ui.fraco("  runtime   " + ", ".join(runtimes))
-    print(ui.fraco(linha))
+    print(ui.fraco("  projeto   " + proj + sufixo))
 
 
 def resumo_escolhas(r):
@@ -609,9 +606,9 @@ def main(argv=None):
                          + ", ".join(sujas) + "; commite ou descarte no kit antes de instalar",
                          1, "kit-sujo")
 
-    cabecalho(proj, None, a.simular)
-    terminal = tem_terminal()
-    interativo = terminal and not a.sem_perguntas and not a.simular
+    cabecalho(proj, a.simular)
+    tty = tem_terminal()
+    interativo = tty and not a.sem_perguntas and not a.simular
     perguntar = None
     if interativo:
         from instalador import perguntas
@@ -622,11 +619,11 @@ def main(argv=None):
     padroes, avisou = {}, False
     while True:  # "voltar e corrigir" na confirmação refaz as perguntas com as respostas dadas
         try:
-            r = respostas.resolver(KIT, proj, manifesto, dict(args, padroes=padroes), perguntar=perguntar)
+            r = respostas.resolver(proj, manifesto, dict(args, padroes=padroes), perguntar=perguntar)
         except KeyboardInterrupt:  # Esc ou Ctrl-C nas perguntas: nada foi escrito, e a pessoa fica sabendo
             cancelada()
             return 130
-        r_plano = _resolver_e_planejar(r, a, etapas, kit, proj, manifesto, terminal, interativo, avisou)
+        r_plano = _resolver_e_planejar(r, a, etapas, kit, proj, manifesto, tty, interativo, avisou)
         if isinstance(r_plano, int):
             return r_plano
         ctx, acoes, motor = r_plano
@@ -657,14 +654,14 @@ def main(argv=None):
     return _executar(a, acoes, motor, ctx, proj, kit)
 
 
-def _resolver_e_planejar(r, a, etapas, kit, proj, manifesto, terminal, interativo, avisou):
+def _resolver_e_planejar(r, a, etapas, kit, proj, manifesto, tty, interativo, avisou):
     """Do resolvido ao plano: o resumo das escolhas e as ações. Devolve (ctx, acoes, motor), ou o
     código de saída quando falta o que a etapa precisa."""
     if r["valor"]["runtimes"]:
         print(ui.fraco("  runtime   " + ", ".join(r["valor"]["runtimes"])))
 
     if "maquina" in etapas and r["valor"]["runtimes"] is None and not interativo:
-        motivo = ("o --simular não pergunta" if a.simular and terminal
+        motivo = ("o --simular não pergunta" if a.simular and tty
                   else "sem terminal para perguntar")
         return falha(motivo + ", e a etapa maquina precisa dos runtimes: "
                      "passe --runtimes claude, opencode ou os dois", 2, "sem-terminal")
