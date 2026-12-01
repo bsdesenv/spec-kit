@@ -617,13 +617,14 @@ def versao(t):
 
 # O experimento roda contra um clone do kit em HEAD: o atualizar.py recusa kit sujo em peca do
 # manifesto, e o harness nao pode depender de a working tree de quem desenvolve estar limpa. O
-# atualizar.py, o maquina.json e o claude/settings.json (a fiacao que ele confere) atuais entram no
-# clone, porque sao o que se testa; nenhum deles e peca do manifesto, entao o clone segue limpo.
+# atualizar.py, o maquina.json, o claude/settings.json (a fiacao que ele confere) e os modulos do
+# instalador/ atuais entram no clone, porque sao o que se testa; nenhum deles e peca do manifesto,
+# entao o clone segue limpo.
 exp_tmp = tempfile.mkdtemp()
 KITEXP = os.path.join(exp_tmp, "kit")
 subprocess.run(["git", "clone", "-q", AQUI, KITEXP], check=True, capture_output=True)
-for atual in ("atualizar.py", "maquina.json", "claude/settings.json", "instalador/ui.py",
-              "instalador/problemas.py"):
+for atual in ["atualizar.py", "maquina.json", "claude/settings.json"] + [
+        os.path.join("instalador", m) for m in os.listdir(os.path.join(AQUI, "instalador")) if m.endswith(".py")]:
     shutil.copy(os.path.join(AQUI, atual), os.path.join(KITEXP, atual))
 
 tags = sorted((t for t in subprocess.run(["git", "-C", KITEXP, "tag", "--merged", "HEAD", "v*.*.*"],

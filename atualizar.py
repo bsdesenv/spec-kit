@@ -77,6 +77,7 @@ import time
 KIT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, KIT)  # o instalador/ é do kit, mesmo quando o script é chamado por link
 from instalador import problemas as problemas_mod  # noqa: E402
+from instalador import versao as versao_mod  # noqa: E402
 
 ORDEM = ("migrar", "editada", "sobra", "defasada", "falta", "modo")
 HOOK_ORIGEM = "hooks/pre-commit"
@@ -93,13 +94,8 @@ def blob(caminho):
 
 
 def modo_git():
-    """O git do kit so vale quando o toplevel e o proprio KIT. Num pacote do npm nao ha .git, e uma
-    pasta dentro de outro repositorio faria o git responder pelo outro, com o historico errado."""
-    try:
-        r = subprocess.run(["git", "-C", KIT, "rev-parse", "--show-toplevel"], capture_output=True, text=True)
-    except OSError:
-        return False
-    return r.returncode == 0 and os.path.realpath(r.stdout.strip()) == os.path.realpath(KIT)
+    """O git do kit so vale quando o toplevel e o proprio KIT: a regra e a do instalador/versao.py."""
+    return versao_mod.em_clone(KIT)
 
 
 GIT = modo_git()
@@ -878,16 +874,20 @@ def main(argv=None, resultado=None):
     if resultado is None:
         resultado = {}
     resultado.update(codigo=1, aplicadas=0, pendentes=[], avisos=[], motivo=None)
-    ap = argparse.ArgumentParser(description="Copias diretas do kit: diagnostico e, com --aplicar, a troca.")
-    ap.add_argument("--aplicar", action="store_true")
-    ap.add_argument("--projeto", default=".")
+    ap = argparse.ArgumentParser(
+        prog="spec-kit atualizar",
+        description="Compara as peças do kit no projeto com as do kit e, com --aplicar, traz as novas. "
+                    "Peça que você editou só é trocada se você aceitar.")
+    ap.add_argument("--aplicar", action="store_true",
+                    help="traz as peças novas; num terminal, pergunta peça por peça o que você editou")
+    ap.add_argument("--projeto", default=".", metavar="DIR", help="pasta do projeto; padrão: a atual")
     ap.add_argument("--trocar", action="append", default=[], metavar="CAMINHO",
-                    help="troca esta peca editada pela do kit (ou apaga esta sobra), sem perguntar; ja aplica")
+                    help="troca esta peça editada pela do kit (ou apaga esta sobra), sem perguntar; já aplica")
     ap.add_argument("--aceitar", action="store_true",
-                    help="troca toda peca editada pela do kit e apaga as sobras, sem perguntar; ja aplica")
+                    help="troca toda peça editada pela do kit e apaga as sobras, sem perguntar; já aplica")
     ap.add_argument("--escolhas", action="store_true",
-                    help="em terminal, pergunta a escolha nova e reabre as anteriores pelo instalar, que "
-                         "aplica o que a resposta muda (agentes e modulos trazem as copias deles)")
+                    help="num terminal, pergunta a escolha nova e reabre as anteriores pelo instalar, que "
+                         "aplica o que a resposta muda (agentes e módulos trazem as cópias deles)")
     a = ap.parse_args(argv)
     if a.trocar or a.aceitar:  # escolher trocar ja e escolher escrever
         a.aplicar = True
@@ -900,12 +900,8 @@ def main(argv=None, resultado=None):
               file=sys.stderr)
         print("  roteiro: " + problemas_mod.dica("kit-json-invalido"), file=sys.stderr)
         return 1
-    if GIT:
-        versao = subprocess.run(["git", "-C", KIT, "describe", "--tags", "--always", "--dirty"],
-                                capture_output=True, text=True).stdout.strip()
-    elif pacote():
-        versao = pacote()[1]
-    else:  # sem o historico nao ha defasada: diagnosticar assim enganaria
+    versao = versao_mod.do_kit(KIT)  # a mesma regra do instalar e do remover
+    if not GIT and not pacote():  # sem o historico nao ha defasada: diagnosticar assim enganaria
         resultado["motivo"] = "pacote incompleto: falta historico/pecas.json ou o version do package.json"
         print("atualizar: pacote incompleto: falta historico/pecas.json ou o version do package.json em " + KIT)
         print("           reinstalar pela versao fixada (npx @bsdesenv/spec-kit@X.Y.Z, como na doc), ou rodar o "

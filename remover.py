@@ -25,7 +25,7 @@ import time
 
 KIT = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, KIT)  # o instalador/ é do kit, mesmo quando o script é chamado por link
-from instalador import acoes, problemas, remocao, terminal, ui  # noqa: E402
+from instalador import acoes, problemas, remocao, terminal, ui, versao  # noqa: E402
 
 
 def ler_manifesto():
@@ -53,21 +53,6 @@ def caminho_mem(proj):
     """A memória do Claude Code do projeto, como o atualizar.py a calcula."""
     nome = re.sub(r"[^A-Za-z0-9]", "-", proj)
     return os.path.expanduser("~/.claude/projects/" + nome + "/memory")
-
-
-def versao_do_kit():
-    """v1.6.0 do package.json; num clone, o git describe; sem nenhum, string vazia."""
-    try:
-        with open(os.path.join(KIT, "package.json"), encoding="utf-8") as f:
-            return "v" + json.load(f)["version"]
-    except (OSError, ValueError, KeyError):
-        pass
-    try:
-        r = subprocess.run(["git", "-C", KIT, "describe", "--tags", "--always", "--dirty"],
-                           capture_output=True, text=True)
-    except OSError:
-        return ""
-    return r.stdout.strip() if r.returncode == 0 else ""
 
 
 def caminhos_que_saiem(proj, acoes, spec):
@@ -160,7 +145,7 @@ def confirmar(mudancas):
 
 
 def cabecalho(proj, simulando):
-    for linha in ui.abertura(KIT, versao_do_kit(), "remoção do ambiente de IA"):
+    for linha in ui.abertura(KIT, versao.do_kit(KIT), "remoção do ambiente de IA"):
         print(linha)
     sufixo = "  (simulação: nada é escrito)" if simulando else ""
     print(ui.fraco("  projeto   " + proj + sufixo))

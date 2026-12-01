@@ -209,6 +209,10 @@ Quem atualiza regrava a linha de base do consumo depois (`python3 .claude/medir-
   uma vez: a pasta que sai entrava inteira, com os arquivos que já vinham pelas próprias ações, e o
   `.gitignore` entrava uma vez por linha tirada. Com o HOME sem escrita, o `remover` sai 1 sem
   traceback e não apaga nada.
+- **A versão do kit segue uma regra só nos três comandos.** No clone, o painel do `instalar` dizia
+  a versão do `package.json`, que ainda não tinha saído, e o `atualizar` gravava o `git describe`.
+  Agora os três usam o `instalador/versao.py`: no clone, o `git describe`; no pacote, o
+  `package.json`. O `spec-kit atualizar --help` se apresenta pelo nome do comando, com acento.
 
 ## v1.5.1 (20/11/2026)
 

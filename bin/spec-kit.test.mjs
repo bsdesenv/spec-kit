@@ -131,7 +131,7 @@ caso("instalar real: --opcional com chave fora do catálogo sai 2", () => {
 caso("atualizar real: --help sai 0", () => {
   const r = rodar(SHIM, ["atualizar", "--help"], { cwd: VAZIO })
   assert.equal(r.status, 0, r.stderr)
-  assert.match(r.stdout, /usage: atualizar\.py/)
+  assert.match(r.stdout, /usage: spec-kit atualizar/)
 })
 
 caso("remover real: --help sai 0 e o --help do shim lista os três verbos", () => {

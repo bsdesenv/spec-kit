@@ -1489,12 +1489,16 @@ do `git log`. No pacote não há git do kit, e o `atualizar.py` entra no modo pa
 KIT rev-parse --show-toplevel` não é o próprio KIT — seja porque não há `.git`, seja porque a pasta
 do kit está dentro de outro repositório.
 
+A versão segue uma regra só, no [`instalador/versao.py`](../instalador/versao.py), e o `instalar` e o
+`remover` mostram a mesma que o `atualizar` grava no `kit.json`. No clone, o `package.json` já traz
+a versão que ainda não saiu, e por isso não vale ali.
+
 | O que o `atualizar.py` precisa | No clone | No pacote |
 |---|---|---|
 | Versão do kit | `git describe` | `v` mais o `version` do [`package.json`](../package.json) |
 | Histórico de cada origem | `git log --follow` das peças do manifesto | `historico/pecas.json` |
 | Versão antiga de uma peça (a base das listas do `pre-commit`) | `git cat-file` do blob | `historico/objetos/<hash>` |
-| Kit alterado depois de pronto | `git status` das peças do manifesto | comparação de cada arquivo de peça com o `atual` registrado |
+| Kit alterado depois de pronto | `git status -z` das peças do manifesto; se o git falha, recusa | comparação de cada arquivo de peça com o `atual` registrado |
 
 O [`gerar-historico.py`](../gerar-historico.py) roda no `prepack` e grava `historico/pecas.json`, com
 o blob atual e todos os blobs que cada origem já teve, e `historico/objetos/`, com o conteúdo de
