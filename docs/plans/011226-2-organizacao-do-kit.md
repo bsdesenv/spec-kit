@@ -1,6 +1,6 @@
 # Organização do kit: a raiz por papel, sem quebrar quem já instalou
 
-**Data:** 01/12/2026 · **Status:** proposto, para a v1.7.0
+**Data:** 01/12/2026 · **Status:** executado, para a v1.7.0
 
 Antes da primeira publicação no npm, o dono perguntou se a organização do repositório é a que um
 engenheiro sênior faria, porque o `files` do `package.json` lista 25 pastas e arquivos. A lista em si
@@ -93,17 +93,52 @@ risco do plano.
 | # | Tarefa | Depende de | Prova |
 |---|---|---|---|
 | T1 | ~~O teste do safety-net não deixa fixture na raiz~~ Feito: interrompido por sinal, sai pelo trap de saída (no dash, só com a armadilha do sinal); morto com `kill -9`, a rodada seguinte apaga a sobra com mais de uma hora; e o `.gitignore` do kit cobre as sobras e o log da trava | — | `safety-net-sobras.test.sh`, com mutação |
-| T2 | Os movimentos, só com `git mv`, num commit sem conteúdo | — | `git log --follow` de cada peça chega à v1.5.1 |
-| T3 | Os caminhos citados: `maquina.json`, `package.json`, shim, workflows, `testar.sh`, exceções da trava, testes | T2 | `testar.sh` verde |
-| T4 | As chaves novas do `historico-legado` | T2 | `gerar-historico.test.py` com a peça movida |
-| T5 | A documentação: a árvore e as referências da `DOCUMENTACAO.md`, os roteiros, o README | T3 | `verificar-links` verde |
-| T6 | As provas 2 a 5 da seção 5 | T3, T4 | os diagnósticos iguais |
+| T2 | ~~Os movimentos, só com `git mv`~~ Feito: 250 renomeações num commit só de movimentos, com os hooks do git e as exceções da trava já no caminho novo | — | `git log --follow` das peças chega à v1.5.1 |
+| T3 | ~~Os caminhos citados~~ Feito: o `maquina.json`, o `package.json` (as peças viram uma entrada, `pecas/`), o motor, os scripts que acham a raiz pela própria posição, os workflows e os testes | T2 | `testar.sh` verde, 50 harnesses |
+| T4 | ~~As chaves novas do `historico-legado`~~ Feito: as 45 origens legadas no caminho novo | T2 | as 118 origens do histórico gerado com o mesmo conjunto de versões de antes, peça por peça |
+| T5 | ~~A documentação~~ Feito: a árvore do kit em `pecas/` e `manutencao/`, as referências, os roteiros e o guia de quem mantém | T3 | `verificar-links` sem link quebrado, e todo caminho `pecas/` ou `manutencao/` citado existe |
+| T6 | ~~As provas 2 a 5 da seção 5~~ Feito, na seção 8 | T3, T4 | os diagnósticos iguais |
 | T7 | ~~O `historico/` velho de uma máquina não chega ao registro~~ Feito: o `package.json` exige proveniência, e o `npm publish` fora do CI para com `EUSAGE` antes de enviar nada. O pacote não roda código no `npm pack` com `ignore-scripts`, então a trava fica na publicação | — | `publicacao.test.sh`, com mutação; provado no npm 10 e no 11 contra um registro falso |
 
-## 7. Registro
+## 8. A execução
+
+A raiz passou de 18 arquivos e 17 pastas para 17 arquivos e 9 pastas, e o `files` do pacote, de 27
+entradas para 19. Os desvios da proposta, decididos na execução:
+
+- O `backup.sh` fica na raiz: é decisão do dono, registrada no contrato da raiz (`tests/raiz.test.py`).
+- O `spec/` foi inteiro para `pecas/spec/`, sem se dividir em skills e modelos: dentro de `pecas/` o
+  nome já não se confunde com o `spec/` do projeto, e a divisão mudaria muito mais caminho.
+- Não há `motor/`: o `instalador/` já é o motor, e o `maquina.json` e o `conferir-maquina.sh` ficam na
+  raiz, porque os roteiros e o shim os chamam pelo nome. As quatro entradas `.py` ficam como estão.
+- Ficam também o `skills/ambiente-ia/`, que o README aponta ao agente, e o
+  `verificar-generico.permitidos`, que a trava lê pelo caminho na história de cada commit.
+
+O que uma troca de texto às cegas quebraria, e a execução pegou: o `.claude/` do projeto; a variável
+de shell `$hooks/`; o `hooks/` relativo ao `.claude/` do projeto, na árvore da documentação e numa
+conferência do `ATUALIZAR.md`; os caminhos do kit depois de `$K/`, `$KIT/`, `$PKG/` e `$AVALIACAO_KIT/`;
+os destinos dos links (`../spec/...`); e os scripts que acham a raiz subindo pastas.
+
+Para quem mantém: o link local `.claude/hooks` do kit, que dá os hooks às sessões no próprio kit, aponta
+para `pecas/claude/hooks`. No kit, o harness do safety-net cria as fixtures dentro de `pecas/`, e o
+`.gitignore` as cobre em qualquer pasta. A skill de consumo diz que, numa janela que começa antes da
+mudança, o `git log` passa também os caminhos antigos.
+
+As provas da seção 5:
+
+1. O `testar.sh` verde, com 50 harnesses.
+2. Um projeto instalado pela v1.6.0 do npm, atualizado pelo pacote novo: o diagnóstico acusa só as
+   peças que ganharam versão nova, o `--aplicar` sai 0, e depois tudo fica em dia, sem sobra.
+3. Os quatro projetos que usam o kit, em cópias da camada de IA: o diagnóstico sai igual ao de antes,
+   menos as cópias em dia das peças com versão nova, que passam a defasadas. Nenhuma vira editada.
+4. O tarball contra o de antes: os mesmos arquivos, só em outros caminhos; o histórico ganha os 7
+   objetos das versões novas e não perde nenhum.
+5. O `COMO-REPLICAR.md` segue na raiz: o aviso de versão nova acha o kit como antes.
+
+## 9. Registro
 
 | Data | O que | Commit |
 |---|---|---|
 | 01/12/2026 | Análise e plano; o `.log` fora do pacote já na v1.6.0 | `02e9714` |
 | 01/12/2026 | T7: a publicação só pelo CI | `cf10d6a` |
-| 01/12/2026 | T1: o harness do safety-net sem sobras na raiz | |
+| 01/12/2026 | T1: o harness do safety-net sem sobras na raiz | `4fffbb6` |
+| 01/12/2026 | T2 a T6: os movimentos, os caminhos, o histórico, a documentação e as provas | `6940f18`, `79c5f7c` |

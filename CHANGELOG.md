@@ -6,6 +6,13 @@ usuário, na abertura da sessão, quando sai tag mais nova.
 
 ## Não lançado
 
+- **As pastas do kit por papel.** O que vai ao projeto mora em `pecas/`, e o que é só de quem mantém,
+  em `manutencao/`; na raiz ficam a porta de entrada, os roteiros e os comandos. Nada muda no projeto
+  nem nos comandos do `npx`, e a atualização reconhece as cópias de antes pelo mesmo histórico. Quem
+  usa o kit clonado e cita um caminho de dentro dele passa ao novo: `claude/` virou `pecas/claude/`,
+  `scripts/projeto/` virou `pecas/scripts/`, e assim por diante. Para quem mantém: as ferramentas de
+  `scripts/kit/` estão em `manutencao/`, e o link local `.claude/hooks` do kit aponta para
+  `pecas/claude/hooks`.
 - **O pacote só sai pelo CI.** O `package.json` exige proveniência: fora do CI, o `npm publish` para
   antes de enviar qualquer coisa. Quem instala recebe sempre o pacote montado e testado no runner,
   com o atestado de origem.
