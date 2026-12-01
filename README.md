@@ -23,7 +23,7 @@ o erro antes de ele custar. Para Claude Code e OpenCode.
 </div>
 
 ```bash
-npx @bsdesenv/spec-kit@1.6.0 instalar
+npx @bsdesenv/spec-kit@1.7.0 instalar
 ```
 
 ---
@@ -87,7 +87,7 @@ dinheiro: releitura, gravação e saída.
 você confirmar:
 
 ```bash
-npx @bsdesenv/spec-kit@1.6.0 instalar
+npx @bsdesenv/spec-kit@1.7.0 instalar
 ```
 
 **2.** Abra o agente no projeto e peça:
@@ -128,17 +128,17 @@ O agente acha o kit na pasta de cima. Clonou em outro lugar? Diga onde no pedido
 | No fim da tarefa | `sh spec/_fontes/verificar-entrega.sh` confere lint, formatador e documentação de uma vez |
 | A spec parece velha | `/spec-analyze` compara a `spec/` com o código. Só reporta |
 | A conta subiu | `/consumo` mede o gasto real e propõe correções |
-| Saiu versão nova | `npx @bsdesenv/spec-kit@1.6.0 atualizar --aplicar` |
+| Saiu versão nova | `npx @bsdesenv/spec-kit@1.7.0 atualizar --aplicar` |
 
 ## Comandos
 
 | Comando | O que faz |
 |---|---|
-| `npx @bsdesenv/spec-kit@1.6.0 instalar` | Instala no projeto, com perguntas |
-| `npx @bsdesenv/spec-kit@1.6.0 atualizar` | Diagnostica, sem escrever nada |
-| `npx @bsdesenv/spec-kit@1.6.0 atualizar --aplicar` | Traz o que é novo; o que você editou só troca se você aceitar |
-| `npx @bsdesenv/spec-kit@1.6.0 remover` | Tira o que é do kit, com backup antes |
-| `npx @bsdesenv/spec-kit@1.6.0 problemas` | Os problemas conhecidos e a saída de cada um |
+| `npx @bsdesenv/spec-kit@1.7.0 instalar` | Instala no projeto, com perguntas |
+| `npx @bsdesenv/spec-kit@1.7.0 atualizar` | Diagnostica, sem escrever nada |
+| `npx @bsdesenv/spec-kit@1.7.0 atualizar --aplicar` | Traz o que é novo; o que você editou só troca se você aceitar |
+| `npx @bsdesenv/spec-kit@1.7.0 remover` | Tira o que é do kit, com backup antes |
+| `npx @bsdesenv/spec-kit@1.7.0 problemas` | Os problemas conhecidos e a saída de cada um |
 
 <details>
 <summary>Opções</summary>
@@ -204,7 +204,7 @@ vez, a spec grava, e as próximas sessões já sabem quem está em qual. O detal
 <details>
 <summary>E se eu não gostar?</summary>
 <br>
-<code>npx @bsdesenv/spec-kit@1.6.0 remover</code> tira só o que é do kit, com um backup em tar antes. O
+<code>npx @bsdesenv/spec-kit@1.7.0 remover</code> tira só o que é do kit, com um backup em tar antes. O
 que você editou fica, e sai listado.
 </details>
 
