@@ -92,7 +92,7 @@ conferir("maquina: os sete caminhos no .git/info/exclude", linhas(p, ".git/info/
          and all(c in linhas(p, ".git/info/exclude") for c in escolha) and len(escolha) == 7)
 conferir("maquina: o docs/ no .gitignore e so ele", linhas(p, ".gitignore") == time)
 conferir("maquina: de novo nao ha acao", a2 == [])
-conferir("maquina: o .gitignore novo pede commit", any(x["onde"] == ".gitignore" and x["passo"] == "2" for x in p2))
+conferir("maquina: o .gitignore novo pede commit", any(x["onde"] == ".gitignore" and x["categoria"] == "git" for x in p2))
 
 # time: oito no .gitignore
 p = repo()
@@ -105,7 +105,7 @@ p = repo()
 a1, p1, a2, p2, _ = rodar(p, "ignorar", ignorar="nao")
 conferir("nao: nenhuma acao e nada escrito", a1 == [] and not os.path.exists(os.path.join(p, ".gitignore"))
          and "spec/" not in ler(p, ".git/info/exclude"))
-conferir("nao: o docs/ fica como pendencia", any(x["onde"] == "docs/" and x["passo"] == "2" for x in p2))
+conferir("nao: o docs/ fica como pendencia", any(x["onde"] == "docs/" and x["categoria"] == "git" for x in p2))
 
 # o exclude casa antes do .gitignore: time ainda escreve no .gitignore
 p = repo()
@@ -188,9 +188,9 @@ conferir("sem resposta: nenhuma acao", ai == [] and at == [])
 pi_ign = [x for x in pi if x["onde"] == "ignorar"][0]
 conferir("sem resposta: pendencia com o comando",
          "--ignorar maquina" in pi_ign["texto"] and "spec/" in pi_ign["texto"] and "--trava sim" in pt[0]["texto"]
-         and pi_ign["passo"] == "2" and pt[0]["passo"] == "7")
-conferir("sem versionar: pendencia no passo 2 com a flag",
-         any(x["onde"] == "versionar" and x["passo"] == "2" and "--versionar" in x["texto"] for x in pi))
+         and pi_ign["categoria"] == "git" and pt[0]["categoria"] == "trava")
+conferir("sem versionar: pendencia de git com a flag",
+         any(x["onde"] == "versionar" and x["categoria"] == "git" and "--versionar" in x["texto"] for x in pi))
 conferir("sem resposta: nada escrito", not os.path.exists(os.path.join(p, ".gitignore"))
          and g(p, "config", "--get", "core.hooksPath") == "")
 
@@ -247,7 +247,7 @@ p = repo()
 escrever(p, ".gitignore", "docs/\n")
 a, pp = igit.planejar(ctx(p, ignorar="time", versionar="docs"), "ignorar")
 conferir("versionar docs com docs/ ja no .gitignore: pendencia para tirar a linha",
-         any(x["onde"] == "docs/" and x["passo"] == "2" and "versionar" in x["texto"] for x in pp))
+         any(x["onde"] == "docs/" and x["categoria"] == "git" and "versionar" in x["texto"] for x in pp))
 conferir("versionar docs: nenhuma acao escreve docs/", all(x["texto"] != "docs/" for x in a))
 
 # mudar a escolha gravada no kit.json tira as linhas exatas do ignore antigo
@@ -305,15 +305,15 @@ conferir("sem kit.json: não remove linha antiga e mantém a pendência",
 
 # sem git e fora da raiz
 p = repo(init=False)
-for etapa, passo in (("ignorar", "2"), ("trava", "7")):
+for etapa, categoria in (("ignorar", "git"), ("trava", "trava")):
     a, pp = igit.planejar(ctx(p, ignorar="time", trava=True, git=None), etapa)
-    conferir(f"sem git: {etapa} so pendencia", a == [] and len(pp) == 1 and pp[0]["passo"] == passo)
+    conferir(f"sem git: {etapa} so pendencia", a == [] and len(pp) == 1 and pp[0]["categoria"] == categoria)
 p = repo()
 sub = os.path.join(p, "sub")
 os.makedirs(sub)
-for etapa, passo in (("ignorar", "2"), ("trava", "7")):
+for etapa, categoria in (("ignorar", "git"), ("trava", "trava")):
     a, pp = igit.planejar(ctx(sub, ignorar="time", trava=True, git=p), etapa)
-    conferir(f"fora da raiz: {etapa} so pendencia", a == [] and len(pp) == 1 and pp[0]["passo"] == passo)
+    conferir(f"fora da raiz: {etapa} so pendencia", a == [] and len(pp) == 1 and pp[0]["categoria"] == categoria)
 conferir("fora da raiz: nada escrito", not os.path.exists(os.path.join(sub, ".gitignore")))
 
 print()

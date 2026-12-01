@@ -19,11 +19,13 @@ O que NÃO é do kit (vira pendência, nunca apaga):
 - o resto da pasta spec/ sem a flag spec.
 
 Formas das ações: apaga, pasta-fora, desconfig e linha-fora (as de remoção do acoes.py). O destino
-de apaga é relativo ao projeto, ou absoluto para a memória.
+de apaga é relativo ao projeto, ou absoluto para a memória. resumo(proj, acoes) diz o plano em
+palavras de quem usa, agrupado por pasta e com contagem: é o que a tela mostra.
 
 ctx tem a forma do 271126 (kit, proj, manifesto, respostas, git, mem); git é a raiz do repositório
 ou None. opcoes é {"spec": bool, "memoria": bool}. contagem é (n_arquivos, n_pastas) do que entra
-em apaga e pasta-fora. Pendências: {"passo", "onde", "texto"}.
+em apaga e pasta-fora. Pendências: {"categoria", "onde", "texto", "problema"}: a categoria em
+palavra de quem usa (memória, editado, git, spec) e o id do roteiro.
 """
 import importlib.util
 import json
@@ -69,8 +71,11 @@ def planejar(ctx, opcoes):
     proj, mem, kit, man = ctx["proj"], ctx["mem"], ctx["kit"], ctx["manifesto"]
     acoes, pend = [], []
 
-    def add(passo, onde, texto):
-        pend.append({"passo": passo, "onde": onde, "texto": texto})
+    roteiro = {"memória": "remover-memoria", "editado": "remover-editado", "git": "remover-hooks-path",
+               "spec": "remover-spec"}
+
+    def add(categoria, onde, texto):
+        pend.append({"categoria": categoria, "onde": onde, "texto": texto, "problema": roteiro[categoria]})
 
     atualizar = _atualizar(kit)
     kj = ler_kit_json(proj)
@@ -94,12 +99,12 @@ def planejar(ctx, opcoes):
         if not os.path.lexists(caminho):
             return
         if not opcoes.get("memoria"):
-            add("memoria", destino, "memória do runtime: rode com --memoria para levar")
+            add("memória", caminho, "memória do runtime: rode com --memoria para levar")
             return
         if apagavel(caminho, origem_rel):
             acoes.append({"tipo": "apaga", "destino": caminho})
         else:
-            add("memoria", destino, "editado por você; apague à mão")
+            add("memória", caminho, "editado por você; apague à mão")
 
     # --- peças e instâncias ---
     for peca in man.get("pecas", []):
@@ -118,7 +123,7 @@ def planejar(ctx, opcoes):
             if apagavel(caminho, origem_rel):
                 acoes.append({"tipo": "apaga", "destino": rel_destino})
             else:
-                add("kit", rel_destino, "editado por você; apague à mão")
+                add("editado", rel_destino, "editado por você; apague à mão")
 
     modelos_kj = kj["modelos"] if isinstance(kj.get("modelos"), dict) else {}
 
@@ -178,7 +183,7 @@ def planejar(ctx, opcoes):
         if instancia_apagavel(caminho, inst):
             acoes.append({"tipo": "apaga", "destino": destino})
         else:
-            add("kit", destino, "preenchida pelo projeto; apague à mão")
+            add("editado", destino, "preenchida pelo projeto; apague à mão")
 
     # --- o kit.json ---
     if os.path.lexists(kit_json_path(proj)):
@@ -267,3 +272,61 @@ def planejar(ctx, opcoes):
     n_arquivos = sum(1 for a in acoes if a["tipo"] == "apaga")
     n_pastas = sum(1 for a in acoes if a["tipo"] == "pasta-fora")
     return acoes, pend, (n_arquivos, n_pastas)
+
+
+def _grupo(proj, caminho, pasta=False):
+    """A pasta que agrupa o que sai: a primeira do caminho no projeto (.claude/, spec/), o próprio
+    arquivo na raiz, e a pasta inteira, com ~, para o que é de fora, como a memória."""
+    if os.path.isabs(caminho):
+        if caminho.startswith(proj + os.sep):
+            caminho = os.path.relpath(caminho, proj)
+        else:
+            from instalador import ui
+            return ui.curto(os.path.dirname(caminho)) + "/"
+    partes = caminho.split("/", 1)
+    return partes[0] + "/" if len(partes) > 1 or pasta else partes[0]
+
+
+def _conta(n, um, varios):
+    return "%d %s" % (n, um if n == 1 else varios)
+
+
+def resumo(proj, acoes):
+    """O plano em palavras de quem usa, agrupado por pasta e com contagem, na ordem em que cada grupo
+    aparece. Devolve [{"rotulo", "valor", "indices"}]; indices são as posições das ações do grupo,
+    para quem mostra o resultado marcar o que foi feito."""
+    grupos, ordem = {}, []
+
+    def entra(chave, rotulo, i):
+        if chave not in grupos:
+            grupos[chave] = {"rotulo": rotulo, "arquivos": 0, "pastas": 0, "linhas": 0, "indices": []}
+            ordem.append(chave)
+        grupos[chave]["indices"].append(i)
+        return grupos[chave]
+
+    for i, a in enumerate(acoes):
+        if a["tipo"] == "apaga":
+            entra(("apagar", _grupo(proj, a["destino"])), "apagar", i)["arquivos"] += 1
+        elif a["tipo"] == "pasta-fora":
+            entra(("apagar", _grupo(proj, a["destino"], pasta=True)), "apagar", i)["pastas"] += 1
+        elif a["tipo"] == "linha-fora":
+            entra(("tirar", a["arquivo"]), "tirar do", i)["linhas"] += 1
+        elif a["tipo"] == "desconfig":
+            entra(("desfazer", a["chave"]), "desfazer", i)
+    saida = []
+    for chave in ordem:
+        g = grupos[chave]
+        if chave[0] == "apagar" and not chave[1].endswith("/"):  # um arquivo da raiz, como o CLAUDE.md
+            valor = chave[1]
+        elif chave[0] == "apagar":
+            partes = [_conta(g["arquivos"], "arquivo", "arquivos")] if g["arquivos"] else []
+            if g["pastas"]:
+                partes.append(_conta(g["pastas"], "pasta vazia", "pastas vazias"))
+            valor = "%s (%s)" % (chave[1], ", ".join(partes))
+        elif chave[0] == "tirar":
+            valor = "%s (%s do kit)" % (chave[1], _conta(g["linhas"], "linha", "linhas"))
+        else:
+            valor = "%s (a trava de commit que o kit ligou)" % chave[1]
+        saida.append({"rotulo": g["rotulo"], "valor": valor, "indices": g["indices"]})
+    return saida
+

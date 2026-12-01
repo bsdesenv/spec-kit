@@ -1585,7 +1585,9 @@ tudo junto, e o `verificar-versao.sh` pega o que faltar.
   `~/backups-ia/spec-kit-remocao-<projeto>-<data>.tgz`, antes de apagar qualquer arquivo. Tar que
   não pôde ser gravado é saída 1, e nada é apagado.
 - **A confirmação tem padrão não**: no terminal, o resumo do que sai e um seletor `❯ não/sim` com
-  o cursor em "não" — Enter não remove. A abertura e a conclusão também são caixas, como no
+  o cursor em "não" — Enter não remove. O resumo é por pasta, com verbo e contagem (`apagar
+  .claude/ (52 arquivos, 8 pastas vazias)`, `tirar do .gitignore (2 linhas do kit)`); a lista
+  arquivo por arquivo fica no backup. A abertura é uma linha, e a conclusão é uma caixa, como no
   `instalar`. Sem terminal, `--sem-perguntas` é obrigatória (saída 2 sem ela). Terminal é stdin e
   stderr num TTY: `NO_COLOR` só tira a cor, e com `TERM=dumb` a confirmação sai em linha (`[s/N]`).
 - **`--simular`** lista o plano e as pendências, sem escrever nem gravar backup.
@@ -1593,7 +1595,9 @@ tudo junto, e o `verificar-versao.sh` pega o que faltar.
   1 falha, 2 uso errado, 130 interrompido. O caminho do backup sai na tela antes de apagar. Ação
   que falha no meio sai com `✗` e o motivo na caixa "Remoção interrompida", com o roteiro
   `acao-falhou`, e rodar de novo apaga o que sobrou.
-- A apresentação é a do instalador: cabeçalho, etapas com `✓` e pendências numeradas; cor só em
+- A apresentação é a do instalador: cabeçalho, etapas com `✓` e pendências numeradas, cada uma
+  com a categoria em palavra (`memória`, `editado`, `git`, `spec`; no `instalar`, `agente`,
+  `modelo`, `módulo`, `sobra`, `git`, `trava`, `atualização`) e o caminho com `~`; cor só em
   terminal, com `NO_COLOR` e `TERM=dumb` respeitados.
 
 ---

@@ -169,7 +169,15 @@ def main():
                  r.returncode == 0 and "simulação" in r.stdout)
         conferir("--simular não muda o projeto", sorted(os.listdir(proj)) == antes)
         conferir("--simular lista o plano e as pendências",
-                 "apaga" in r.stdout and "Plano" in r.stdout and "pendência" in r.stdout)
+                 "Plano" in r.stdout and "pendência" in r.stdout)
+        plano = r.stdout[r.stdout.index("Plano"):r.stdout.index("pendência")]
+        conferir("o plano sai por pasta, com verbo de quem usa e contagem, sem o nome interno da ação",
+                 re.search(r"apagar\s+spec/ \(\d+ arquivos?", plano) is not None
+                 and re.search(r"tirar do\s+\.gitignore \(\d+ linhas? do kit\)", plano) is not None
+                 and not any(t in plano for t in ("pasta-fora", "linha-fora", "desconfig", "apaga ")))
+        conferir("as pendências dizem a categoria em palavra, sem passo e sem $MEM",
+                 "1. " in r.stdout and "passo " not in r.stdout and "$MEM" not in r.stdout
+                 and ("memória  ~/" in r.stdout or "editado  " in r.stdout or "spec  spec/" in r.stdout))
         conferir("--simular não grava backup", lista_de_backups(home) == [])
 
         # --- sem TTY sem --sem-perguntas: uso errado ---

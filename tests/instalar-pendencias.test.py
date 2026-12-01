@@ -93,33 +93,33 @@ def deduzir(valor=None, origem=None, acoes=()):
     return pendencias.deduzir(ctx, list(acoes))
 
 
-def com(lista, passo=None, onde=None, texto=None):
-    return [p for p in lista if (passo is None or p["passo"] == passo)
+def com(lista, categoria=None, onde=None, texto=None):
+    return [p for p in lista if (categoria is None or p["categoria"] == categoria)
             and (onde is None or p["onde"] == onde) and (texto is None or texto in p["texto"])]
 
 
 novo()
 conferir("sem nada pendente, a lista e vazia", deduzir() == [])
-conferir("a pendencia traz passo, onde e texto", all(set(p) == {"passo", "onde", "texto"} for p in deduzir({"runtimes": []})))
+conferir("a pendencia traz categoria, onde e texto", all(set(p) == {"categoria", "onde", "texto"} for p in deduzir({"runtimes": []})))
 
 # 1B: anterior e lista no kit.json
 escrever(os.path.join(PROJ, "spec/_fontes/kit.json"), json.dumps({"anterior": ["CLAUDE.md"]}))
-conferir("anterior em lista: pendencia do 1B", len(com(deduzir(), "1B", texto="--anterior resolvido")) == 1)
+conferir("anterior em lista: pendencia do kit", len(com(deduzir(), "kit", texto="--anterior resolvido")) == 1)
 escrever(os.path.join(PROJ, "spec/_fontes/kit.json"), json.dumps({"anterior": "resolvido"}))
-conferir("anterior resolvido: sem 1B", com(deduzir(), "1B") == [])
+conferir("anterior resolvido: sem a do kit", com(deduzir(), "kit") == [])
 
-# passos de julgamento sem arquivo, e resolver tira a linha
-for rel, passo, extra in (("spec/produto.md", "3 a 5", {}), ("spec/_fontes/review.md", "6", {}),
-                          ("CLAUDE.md", "8", {}), ("spec/_IAdoc/AMBIENTE-IA.md", "9", {})):
+# o que o agente escreve, sem arquivo, e resolver tira a linha
+for rel, passo, extra in (("spec/produto.md", "agente", {}), ("spec/_fontes/review.md", "agente", {}),
+                          ("CLAUDE.md", "agente", {}), ("spec/_IAdoc/AMBIENTE-IA.md", "agente", {})):
     novo()
     os.remove(os.path.join(PROJ, rel))
-    conferir(f"sem {rel}: passo {passo}", len(com(deduzir(), passo, rel)) == 1)
+    conferir(f"sem {rel}: pendencia do {passo}", len(com(deduzir(), passo, rel)) == 1)
     escrever(os.path.join(PROJ, rel))
     conferir(f"com {rel}: some", com(deduzir(), onde=rel) == [])
 for nome in ("spec-e-a-fonte-de-verdade.md", "MEMORY.md"):
     novo()
     os.remove(os.path.join(MEM, nome))
-    conferir(f"sem {nome} em MEM, com claude: passo 6", len(com(deduzir(), "6", os.path.join(MEM, nome))) == 1)
+    conferir(f"sem {nome} em MEM, com claude: pendencia de memória", len(com(deduzir(), "memória", os.path.join(MEM, nome))) == 1)
     conferir(f"sem {nome} em MEM e sem claude: nada",
              com(deduzir({"runtimes": []}), onde=os.path.join(MEM, nome)) == [])
     escrever(os.path.join(MEM, nome))
@@ -128,7 +128,7 @@ novo()
 OC = {"runtimes": ["claude", "opencode"]}
 os.makedirs(os.path.join(PROJ, ".opencode/node_modules"))
 escrever(os.path.join(PROJ, ".opencode/agents/pleno.md"), "pronto\n")
-conferir("AGENTS.md falta com opencode", len(com(deduzir(OC), "8", "AGENTS.md")) == 1)
+conferir("AGENTS.md falta com opencode", len(com(deduzir(OC), "agente", "AGENTS.md")) == 1)
 conferir("AGENTS.md so e cobrado com opencode", com(deduzir(), onde="AGENTS.md") == [])
 os.symlink("CLAUDE.md", os.path.join(PROJ, "AGENTS.md"))
 conferir("AGENTS.md presente: some", com(deduzir(OC), onde="AGENTS.md") == [])
@@ -136,7 +136,7 @@ conferir("AGENTS.md presente: some", com(deduzir(OC), onde="AGENTS.md") == [])
 # lacuna: arquivo:linha na instancia, so nas instancias que valem
 novo()
 escrever(os.path.join(PROJ, ".claude/agents/pleno.md"), "a\nb\nmodelo: <MODELO>\nnome <NOME>\n")
-r = com(deduzir(), "6", ".claude/agents/pleno.md:3")
+r = com(deduzir(), "agente", ".claude/agents/pleno.md:3")
 conferir("lacuna na instancia: arquivo:linha da primeira", len(r) == 1 and "<NOME>" in r[0]["texto"])
 escrever(os.path.join(PROJ, ".claude/agents/pleno.md"), "tudo preenchido\n")
 conferir("lacuna preenchida: some", com(deduzir(), onde=".claude/agents/pleno.md:3") == [] and deduzir() == [])
@@ -160,24 +160,24 @@ cp = {"tipo": "copia", "origem": os.path.join(KIT, "ag.md"), "destino": ".claude
       "executavel": False}
 conferir("copia por fazer: lacuna na linha da origem, com o destino",
          len(com(deduzir(acoes=[cp]), onde=".claude/agents/pleno.md:3")) == 1)
-conferir("sem a copia e sem destino: nada a procurar", com(deduzir(), "6", texto="<MODELO>") == [])
+conferir("sem a copia e sem destino: nada a procurar", com(deduzir(), "agente", texto="<MODELO>") == [])
 
 # opcional sem decisao
 novo()
-r = com(deduzir({"opcionais.release": None}, {"opcionais.release": "pendente"}), "6", texto="--opcional release=sim")
+r = com(deduzir({"opcionais.release": None}, {"opcionais.release": "pendente"}), "módulo", texto="--opcional release=sim")
 conferir("opcional pendente: descricao e flag no texto", len(r) == 1 and "pre-push e CI" in r[0]["texto"]
          and "release=nao" in r[0]["texto"])
 conferir("opcional decidido: some", com(deduzir(), texto="--opcional release") == [])
 
 # opcional ligado sem o trabalho do agente
 novo()
-conferir("release ligado sem pre-push", len(com(deduzir({"opcionais.release": True}), "7", "spec/_fontes/hooks/pre-push")) == 1)
+conferir("release ligado sem pre-push", len(com(deduzir({"opcionais.release": True}), "módulo", "spec/_fontes/hooks/pre-push")) == 1)
 escrever(os.path.join(PROJ, "spec/_fontes/hooks/pre-push"))
 conferir("release com pre-push: some", com(deduzir({"opcionais.release": True}), onde="spec/_fontes/hooks/pre-push") == [])
 novo()
 escrever(os.path.join(PROJ, ".claude/agents/navegador.md"))
 NAV = {"opcionais.navegador": True}
-conferir("navegador com claude e sem skill de QA", len(com(deduzir(NAV), "6", texto="QA")) == 1)
+conferir("navegador com claude e sem skill de QA", len(com(deduzir(NAV), "agente", texto="QA")) == 1)
 conferir("navegador sem claude: sem a cobranca da skill", com(deduzir({"runtimes": [], **NAV}), texto="QA") == [])
 escrever(os.path.join(PROJ, ".claude/skills/loja-qa/SKILL.md"))
 conferir("navegador com a skill de QA: some", com(deduzir(NAV), texto="QA") == [])
@@ -186,22 +186,22 @@ conferir("navegador com a skill de QA: some", com(deduzir(NAV), texto="QA") == [
 novo()
 escrever(os.path.join(PROJ, ".opencode/agents/pleno.md"), "pronto\n")
 escrever(os.path.join(PROJ, "AGENTS.md"))
-conferir("opencode sem node_modules", len(com(deduzir(OC), "6", ".opencode/node_modules")) == 1)
+conferir("opencode sem node_modules", len(com(deduzir(OC), "opencode", ".opencode/node_modules")) == 1)
 os.makedirs(os.path.join(PROJ, ".opencode/node_modules"))
 conferir("opencode com node_modules: some", deduzir(OC) == [])
 
 # sobra de resposta que desligou
 novo()
 escrever(os.path.join(PROJ, ".claude/medir.py"))
-r = com(deduzir({"opcionais.custo": False}), "6", os.path.join(PROJ, ".claude/medir.py"))
+r = com(deduzir({"opcionais.custo": False}), "sobra", os.path.join(PROJ, ".claude/medir.py"))
 conferir("peca de opcional desligado ainda no projeto: sobra", len(r) == 1 and "--opcional custo=sim" in r[0]["texto"])
 os.remove(os.path.join(PROJ, ".claude/medir.py"))
 conferir("sobra apagada: some", deduzir({"opcionais.custo": False}) == [])
 
 # requer: a peça vale enquanto um dos módulos exigidos estiver ligado
-r = com(deduzir({"opcionais.custo": False}), "6", os.path.join(PROJ, ".claude/precos.json"))
+r = com(deduzir({"opcionais.custo": False}), "sobra", os.path.join(PROJ, ".claude/precos.json"))
 conferir("requer com um módulo ligado: sem sobra", r == [])
-r = com(deduzir({"opcionais.custo": False, "opcionais.rodape": False}), "6",
+r = com(deduzir({"opcionais.custo": False, "opcionais.rodape": False}), "sobra",
         os.path.join(PROJ, ".claude/precos.json"))
 conferir("requer com os dois desligados: sobra com o texto dos módulos",
          len(r) == 1 and "desligados" in r[0]["texto"])
@@ -211,7 +211,7 @@ conferir("instancia de opcional desligado ainda no projeto: sobra",
          len(com(deduzir(), texto="opcional verificar-x")) == 1)
 novo()
 escrever(os.path.join(PROJ, ".opencode/plugins/x.js"))
-r = com(deduzir(), "6", os.path.join(PROJ, ".opencode/plugins/x.js"))
+r = com(deduzir(), "sobra", os.path.join(PROJ, ".opencode/plugins/x.js"))
 conferir("peca de runtime que saiu: sobra", len(r) == 1 and "--runtimes" in r[0]["texto"])
 conferir("runtime sem resposta nao acusa sobra", com(deduzir({"runtimes": None}), texto="--runtimes") == [])
 os.remove(os.path.join(PROJ, ".opencode/plugins/x.js"))
@@ -226,7 +226,7 @@ conferir("peca de $MEM de runtime que saiu: sobra",
 novo()
 os.makedirs(os.path.join(PROJ, ".opencode/node_modules"))
 escrever(os.path.join(PROJ, "opencode.json"), '{"model": "<MODELO_PRINCIPAL>"}\n')
-r = com(deduzir(OC), "6", texto="--etapa modelos")
+r = com(deduzir(OC), "modelo", texto="--etapa modelos")
 conferir("modelo do opencode sem resposta: a pendência traz o comando do papel",
          len(r) == 1 and "--modelo opencode:principal=ID" in r[0]["texto"]
          and r[0]["onde"] == "opencode.json:1")
@@ -234,10 +234,10 @@ conferir("modelo do opencode sem resposta: a pendência traz o comando do papel"
 novo()
 escrever(os.path.join(PROJ, ".claude/agents/levantamento.md"),
          "nome <NOME DO PROJETO>\nmodel: <MODELO_LEVE>\n")
-r = com(deduzir(), "6", texto="--modelo claude:leve=ID")
+r = com(deduzir(), "modelo", texto="--modelo claude:leve=ID")
 conferir("modelo do claude sem resposta: a pendência traz o comando do papel",
          len(r) == 1 and "--etapa modelos" in r[0]["texto"])
-r = com(deduzir(), "6", texto="preencha")
+r = com(deduzir(), "agente", texto="preencha")
 conferir("a lacuna de projeto continua mandando preencher à mão",
          len(r) == 1 and "<NOME DO PROJETO>" in r[0]["texto"])
 escrever(os.path.join(PROJ, ".claude/agents/levantamento.md"), "tudo preenchido\n")
@@ -246,24 +246,24 @@ conferir("modelo e nome preenchidos: as duas pendências somem", deduzir() == []
 # o marcador antigo <MODELO_MEDIO> não fica mudo: o papel vem do destino
 novo()
 escrever(os.path.join(PROJ, ".claude/agents/pleno.md"), "---\nmodel: <MODELO_MEDIO>\n---\n")
-r = com(deduzir(), "6", texto="--modelo claude:pleno=ID")
+r = com(deduzir(), "modelo", texto="--modelo claude:pleno=ID")
 conferir("<MODELO_MEDIO> no pleno do Claude vira pendência do papel pleno",
          len(r) == 1 and "--etapa modelos" in r[0]["texto"]
          and not com(deduzir(), texto="preencha <MODELO_MEDIO>"))
 novo()
 escrever(os.path.join(PROJ, ".opencode/agents/pleno.md"), "---\nmodel: <MODELO_MEDIO>\n---\n")
-r = com(deduzir({"runtimes": ["opencode"]}), "6", texto="--modelo opencode:pleno=ID")
+r = com(deduzir({"runtimes": ["opencode"]}), "modelo", texto="--modelo opencode:pleno=ID")
 conferir("<MODELO_MEDIO> no pleno do opencode vira pendência do papel pleno",
          len(r) == 1)
 novo()
 escrever(os.path.join(PROJ, "opencode.json"),
          '{"model": "<MODELO_MEDIO>", "agent": {"explore": {"model": "<MODELO_MEDIO>"}}}\n')
-r = com(deduzir({"runtimes": ["opencode"]}), "6", texto="--modelo opencode:principal=ID")
+r = com(deduzir({"runtimes": ["opencode"]}), "modelo", texto="--modelo opencode:principal=ID")
 conferir("<MODELO_MEDIO> no opencode.json vira pendência do principal", len(r) == 1)
 novo()
 escrever(os.path.join(PROJ, ".claude/agents/levantamento.md"),
          "nome <NOME DO PROJETO>\nmodel: <MODELO_MEDIO>\n")
-r = com(deduzir(), "6", texto="--modelo claude:leve=ID")
+r = com(deduzir(), "modelo", texto="--modelo claude:leve=ID")
 conferir("<MODELO_MEDIO> no levantamento vira pendência do leve",
          len(r) == 1 and not com(deduzir(), texto="preencha <MODELO_MEDIO>"))
 

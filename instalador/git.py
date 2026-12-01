@@ -8,7 +8,7 @@ ctx: "git" é a raiz do repositório, ou None; "manifesto"["ignorar"] tem "time"
 "respostas"["valor"]["ignorar"] é maquina, time, nao ou None, ["versionar"] é nenhum, spec, docs, ambos
 ou None (sem resposta, spec/ e docs/ ficam fora, e a pendência pede a escolha), e ["trava"] é True,
 False ou None.
-Pendência: {"passo", "onde", "texto"}; passo "2" no ignorar e "7" na trava.
+Pendência: {"categoria", "onde", "texto"}; categoria "git" no ignorar e "trava" na trava.
 Sem resposta não há ação: a pendência mostra o que seria escrito e o comando para responder.
 """
 import os
@@ -62,8 +62,8 @@ def _na_raiz(ctx):
     return bool(raiz) and os.path.realpath(raiz) == os.path.realpath(ctx["proj"])
 
 
-def _sem_git(passo):
-    return [{"passo": passo, "onde": ".git",
+def _sem_git(categoria):
+    return [{"categoria": categoria, "onde": ".git",
              "texto": "O projeto não é a raiz de um repositório git: rode `git init` na raiz, ou use "
                       "--projeto com a raiz, e rode o instalar de novo."}]
 
@@ -133,13 +133,13 @@ def _ignorar(ctx):
     escolha = [c for c in man["escolha"] if _forma(c) not in fora]
     if poupados:
         nomes = " e ".join(sorted(f + "/" for f in poupados))
-        pend.append({"passo": "2", "onde": "versionar",
+        pend.append({"categoria": "git", "onde": "versionar",
                      "texto": f"{nomes} já tem arquivo versionado, e a escolha de versionar está sem "
                               f"resposta: o instalar não põe no ignore nem tira do índice o que o time "
                               f"versiona. Responda `--versionar docs`, `spec` ou `ambos` para seguir "
                               f"versionando; `--versionar nenhum` só se deve sair do repositório."})
     elif versao is None:
-        pend.append({"passo": "2", "onde": "versionar",
+        pend.append({"categoria": "git", "onde": "versionar",
                      "texto": "Sem resposta sobre versionar spec/ e docs/. Com `--versionar nenhum`, "
                               "`spec`, `docs` ou `ambos`, o instalar grava a escolha; sem ela, os dois "
                               "ficam fora do repositório."})
@@ -152,7 +152,7 @@ def _ignorar(ctx):
     if alvos is None:
         previsto = ["  .git/info/exclude: " + ", ".join(escolha),
                     "  .gitignore: " + ", ".join(time)]
-        pend.append({"passo": "2", "onde": "ignorar",
+        pend.append({"categoria": "git", "onde": "ignorar",
                      "texto": "Sem resposta sobre o ignore. Com `--ignorar maquina` o instalar escreveria:\n"
                               + "\n".join(previsto) + "\nCom `--ignorar time`, tudo no .gitignore. "
                               "Responda com `--ignorar maquina`, `--ignorar time` ou `--ignorar nao`."})
@@ -173,7 +173,7 @@ def _ignorar(ctx):
     removidos = {a["texto"] for a in remocoes}
     for c in man["time"] + man["escolha"]:
         if _forma(c) in fora and _forma(c) in (no_ignore | no_exclude) and c not in removidos:
-            pend.append({"passo": "2", "onde": c,
+            pend.append({"categoria": "git", "onde": c,
                          "texto": f"{c} está no ignore, e a escolha de versionar manda versionar. Tire a "
                                   f"linha de .gitignore e de .git/info/exclude, e commite a mudança."})
 
@@ -193,7 +193,7 @@ def _ignorar(ctx):
     for c in time:
         if _forma(c) not in no_ignore and not any(
                 a["arquivo"] == GITIGNORE and a["texto"] == c for a in acoes):
-            pend.append({"passo": "2", "onde": c,
+            pend.append({"categoria": "git", "onde": c,
                          "texto": f"{c} não está no .gitignore, e a cobertura de time dele não é escolha: "
                                   f"`echo '{c}' >> .gitignore` e commite."})
 
@@ -203,7 +203,7 @@ def _ignorar(ctx):
         if _forma(c) in cobertos:
             code, lista = _git(proj, "ls-files", "--", c)
             if code == 0 and lista:
-                pend.append({"passo": "2", "onde": c,
+                pend.append({"categoria": "git", "onde": c,
                              "texto": f"{c} está no ignore, mas o git ainda rastreia arquivos dele. "
                                       f"`git rm --cached -r {c}` tira do índice, e o commit remove "
                                       f"para todo mundo que atualizar."})
@@ -212,7 +212,7 @@ def _ignorar(ctx):
     if no_ignore & {_forma(c) for c in time + escolha}:
         code, st = _git(proj, "status", "--porcelain", "--", GITIGNORE)
         if code == 0 and st:
-            pend.append({"passo": "2", "onde": GITIGNORE,
+            pend.append({"categoria": "git", "onde": GITIGNORE,
                          "texto": "O .gitignore mudou e só vale para o time depois do commit: "
                                   "`git add .gitignore && git commit -m \"chore: ignora material de IA\"`."})
     return acoes, pend
@@ -223,32 +223,32 @@ def _trava(ctx):
     resp = ctx["respostas"]["valor"].get("trava")
     _, atual = _git(proj, "config", "--get", "core.hooksPath")
     if resp is None:
-        return [], [{"passo": "7", "onde": "trava",
+        return [], [{"categoria": "trava", "onde": "trava",
                      "texto": f"Sem resposta sobre a trava. Com `--trava sim` o instalar roda "
                               f"`git config core.hooksPath {HOOKS_PATH}` (só neste clone). "
                               f"Responda com `--trava sim` ou `--trava nao`."}]
     if resp is False:
         if atual == HOOKS_PATH:
-            return [], [{"passo": "7", "onde": "core.hooksPath",
+            return [], [{"categoria": "trava", "onde": "core.hooksPath",
                          "texto": f"A trava está ativa e a resposta foi nao: `git config --unset core.hooksPath`."}]
         return [], []
     if atual == HOOKS_PATH:
         return [], []
     proprios = hooks_proprios(proj)  # a mesma regra da pergunta: nunca divergem
     if proprios:
-        return [], [{"passo": "7", "onde": "hooks",
+        return [], [{"categoria": "trava", "onde": "hooks",
                      "texto": f"Já há hook em uso ({', '.join(sorted(proprios))}) e o core.hooksPath os "
                               f"desligaria. Mova-os para {HOOKS_PATH}/ e rode "
                               f"`git config core.hooksPath {HOOKS_PATH}`."}]
     if atual:
-        return [], [{"passo": "7", "onde": "core.hooksPath",
+        return [], [{"categoria": "trava", "onde": "core.hooksPath",
                      "texto": f"core.hooksPath já vale {atual}: o instalar não troca. Para usar a trava: "
                               f"`git config core.hooksPath {HOOKS_PATH}`."}]
     return [{"tipo": "git-config", "chave": "core.hooksPath", "valor": HOOKS_PATH}], []
 
 
 def planejar(ctx, etapa):
-    passo = "2" if etapa == "ignorar" else "7"
+    categoria = "git" if etapa == "ignorar" else "trava"
     if not _na_raiz(ctx):
-        return [], _sem_git(passo)
+        return [], _sem_git(categoria)
     return _ignorar(ctx) if etapa == "ignorar" else _trava(ctx)

@@ -619,7 +619,7 @@ def provas():
         f.write("\n# edição local\n")
     red = rodar(ped, *ARGS)
     conferir("peça editada: o instalar sai 0 e a pendência cita o caminho dela, não o cabeçalho do atualizar",
-             red.returncode == 0 and ("passo 6  " + editavel) in red.stdout
+             red.returncode == 0 and ("atualização  " + editavel) in red.stdout
              and "pergunta se troca pela do kit" in " ".join(red.stdout.split())
              and "atualizar: kit" not in red.stdout)
 
@@ -821,8 +821,8 @@ def provas():
     fake = fake_kit("um", FAKE_UM)
     pu = projeto("atualizar-um")
     ru = rodar(pu, "--etapa", "maquina", "--runtimes", "claude", "--sem-perguntas", kit=fake)
-    conferir("retorno 1 do atualizar vira pendência do passo 6 com o caminho da peça, e o instalar sai 0",
-             ru.returncode == 0 and "passo 6  spec/_fontes/editada.md" in ru.stdout
+    conferir("retorno 1 do atualizar vira pendência da atualização com o caminho da peça, e o instalar sai 0",
+             ru.returncode == 0 and "atualização  spec/_fontes/editada.md" in ru.stdout
              and "pergunta se troca pela do kit" in " ".join(ru.stdout.split()) and "atualizar: kit v0" not in ru.stdout
              and "editada" in ru.stdout.split("ids:")[-1].splitlines()[0]
              and "npx @bsdesenv/spec-kit@" in ru.stdout and " atualizar" in ru.stdout)

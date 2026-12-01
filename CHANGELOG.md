@@ -225,6 +225,13 @@ Quem atualiza regrava a linha de base do consumo depois (`python3 .claude/medir-
   filtra; Backspace apaga o filtro antes de voltar. O `opencode models` só roda depois da escolha do
   OpenCode: quem escolhe só o Claude não espera por ele. A primeira pergunta sai sem total, e a
   numeração não pula mais de "(1/11)" para "(2/8)".
+- **O `remover` mostra o plano por pasta, e as pendências falam a língua de quem usa.** O plano
+  listava cerca de 177 ações cruas (`apaga`, `pasta-fora`, `linha-fora`) antes da confirmação.
+  Agora sai uma linha por pasta, com verbo e contagem: `apagar .claude/ (52 arquivos, 8 pastas
+  vazias)`, `tirar do .gitignore (2 linhas do kit)`. A lista inteira fica no backup. As pendências
+  do `instalar` e do `remover` trocam "passo 6" e "passo memoria" por uma categoria em palavra
+  (`agente`, `memória`, `modelo`, `módulo`, `sobra`, `editado`), sem citar o `COMO-REPLICAR.md`, e
+  o caminho da memória sai com `~` no lugar de `$MEM` e do HOME.
 
 ## v1.5.1 (20/11/2026)
 

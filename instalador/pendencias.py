@@ -5,7 +5,8 @@ velho e mente quando alguem mexe a mao; o estado do projeto e a unica fonte.
 
 ctx: {"kit", "proj", "manifesto", "respostas", "git", "mem"} (forma do respostas.py).
 acoes: as acoes planejadas; so as "copia" entram, para o --simular achar a lacuna na origem.
-Devolve [{"passo", "onde", "texto"}], onde = "arquivo:linha", caminho ou None.
+Devolve [{"categoria", "onde", "texto"}], onde = "arquivo:linha", caminho ou None. A categoria
+diz, em palavra de quem usa, de quem é o trabalho: agente, memória, modelo, módulo, sobra.
 
 Como cada pendencia sai do estado:
 - sobra: o arquivo de opcional desligado (resposta False) ou de runtime que saiu da lista, ainda
@@ -103,28 +104,27 @@ def deduzir(ctx, acoes):
     runtimes = rts or []
     out = []
 
-    def add(passo, onde, texto):
-        out.append({"passo": passo, "onde": onde, "texto": texto})
+    def add(categoria, onde, texto):
+        out.append({"categoria": categoria, "onde": onde, "texto": texto})
 
     def existe(rel):
         return os.path.exists(os.path.join(proj, rel))
 
     if isinstance(ler_kit_json(proj).get("anterior"), list):
-        add("1B", "spec/_fontes/kit.json",
+        add("kit", "spec/_fontes/kit.json",
             "o projeto já tinha material de IA antes do kit: redistribua o que há em anterior "
             "e rode de novo com --anterior resolvido")
 
-    # passos de julgamento: o arquivo que o agente escreve e ainda falta
-    julgamento = [("3 a 5", "spec/produto.md", True), ("6", "spec/_fontes/review.md", True),
-                  ("8", "CLAUDE.md", True), ("8", "AGENTS.md", "opencode" in runtimes),
-                  ("9", "spec/_IAdoc/AMBIENTE-IA.md", True)]
-    for passo, rel, vale in julgamento:
+    # julgamento: o arquivo que o agente escreve e ainda falta; a frase do fim leva o agente ao roteiro
+    julgamento = [("spec/produto.md", True), ("spec/_fontes/review.md", True), ("CLAUDE.md", True),
+                  ("AGENTS.md", "opencode" in runtimes), ("spec/_IAdoc/AMBIENTE-IA.md", True)]
+    for rel, vale in julgamento:
         if vale and not existe(rel):
-            add(passo, rel, f"escreva {rel} (passo {passo} do COMO-REPLICAR.md)")
+            add("agente", rel, f"escreva {rel} com o que é do projeto")
     if "claude" in runtimes:
         for nome in ("spec-e-a-fonte-de-verdade.md", "MEMORY.md"):
             if not os.path.exists(os.path.join(mem, nome)):
-                add("6", os.path.join(mem, nome), f"escreva {nome} na memória do projeto (passo 6)")
+                add("memória", os.path.join(mem, nome), f"escreva {nome} na memória do projeto")
 
     # lacuna: só nas instâncias que valem para este projeto
     copias = {a["destino"]: a["origem"] for a in acoes if a.get("tipo") == "copia"}
@@ -138,7 +138,7 @@ def deduzir(ctx, acoes):
         onde, achados = achou
         nomes = [m for m in achados if m not in MARCADOR_MODELO and m != MARCADOR_LEGADO]
         if nomes:
-            add("6", onde, "preencha " + ", ".join(nomes) + " com o que é do projeto")
+            add("agente", onde, "preencha " + ", ".join(nomes) + " com o que é do projeto")
         sinal = inst.get("sinal")
         if sinal in RUNTIMES:
             for m in achados:
@@ -146,22 +146,22 @@ def deduzir(ctx, acoes):
                 if papel:
                     modelo_pendente.setdefault((sinal, papel), onde)
     for (sinal, papel), onde in modelo_pendente.items():
-        add("6", onde, "modelo %s do %s sem resposta: rode %s instalar --etapa modelos "
+        add("modelo", onde, "modelo %s do %s sem resposta: rode %s instalar --etapa modelos "
                        "--modelo %s:%s=ID" % (papel, sinal, problemas_mod.NPX, sinal, papel))
 
     for chave in man.get("opcionais", {}):
         if origem.get(OPC + chave) == "pendente":
             desc = man["opcionais"][chave].get("descricao", "")
-            add("6", None, f"decida o opcional {chave} ({desc}): rode com --opcional {chave}=sim ou {chave}=nao")
+            add("módulo", None, f"decida o opcional {chave} ({desc}): rode com --opcional {chave}=sim ou {chave}=nao")
 
     if valor.get(OPC + "release") is True and not existe("spec/_fontes/hooks/pre-push"):
-        add("7", "spec/_fontes/hooks/pre-push", "release ligado: instale o pre-push (passo 7)")
+        add("módulo", "spec/_fontes/hooks/pre-push", "release ligado: instale o pre-push")
     if valor.get(OPC + "navegador") is True and "claude" in runtimes \
             and not glob.glob(os.path.join(proj, ".claude", "skills", "*-qa", "SKILL.md")):
-        add("6", ".claude/skills/", "navegador ligado: escreva a skill de QA .claude/skills/<projeto>-qa/SKILL.md")
+        add("agente", ".claude/skills/", "navegador ligado: escreva a skill de QA .claude/skills/<projeto>-qa/SKILL.md")
 
     if "opencode" in runtimes and not os.path.isdir(os.path.join(proj, ".opencode", "node_modules")):
-        add("6", ".opencode/node_modules", "rode npm install em .opencode (dependência do plugin do OpenCode)")
+        add("opencode", ".opencode/node_modules", "rode npm install em .opencode (dependência do plugin do OpenCode)")
 
     # sobra: o que a resposta desligou e ainda está no projeto
     for item in list(man.get("pecas", [])) + list(man.get("instancias", [])):
@@ -171,12 +171,12 @@ def deduzir(ctx, acoes):
         chave = item.get("opcional")
         req = item.get("requer") or []
         if req and all(valor.get(OPC + k) is False for k in req):
-            add("6", caminho, f"{item['destino']} é dos módulos {', '.join(req)}, desligados: "
+            add("sobra", caminho, f"{item['destino']} é dos módulos {', '.join(req)}, desligados: "
                               f"apague o arquivo ou religue um deles")
         elif chave and valor.get(OPC + chave) is False:
-            add("6", caminho, f"{item['destino']} é do opcional {chave}, desligado: apague o arquivo "
+            add("sobra", caminho, f"{item['destino']} é do opcional {chave}, desligado: apague o arquivo "
                               f"ou religue com {SOBRA_FLAG.format(c=chave)}")
         elif rts is not None and item.get("sinal") in RUNTIMES and item["sinal"] not in runtimes:
-            add("6", caminho, f"{item['destino']} é do runtime {item['sinal']}, fora de --runtimes: "
+            add("sobra", caminho, f"{item['destino']} é do runtime {item['sinal']}, fora de --runtimes: "
                               f"apague o arquivo ou inclua {item['sinal']} em --runtimes")
     return out

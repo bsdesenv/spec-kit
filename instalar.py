@@ -278,18 +278,18 @@ def pendencias_do_atualizar(atualizar):
                                 "atualizar --aplicar, num terminal, pergunta se troca pela do kit" % problemas.NPX)
     for p in pecas[:LIMITE_PECAS]:
         texto = escolha if p["estado"] in ("editada", "sobra") else "%s: %s" % (p["estado"], comando)
-        item = {"passo": "6", "onde": p["caminho"], "texto": texto}
+        item = {"categoria": "atualização", "onde": p["caminho"], "texto": texto}
         if problemas.por_id(p["estado"]):
             item["problema"] = problemas.por_id(p["estado"])["id"]
         itens.append(item)
     if len(pecas) > LIMITE_PECAS:
-        itens.append({"passo": "6", "onde": "atualizar",
+        itens.append({"categoria": "atualização", "onde": "atualizar",
                       "texto": "mais %d peça(s) pendentes: %s" % (len(pecas) - LIMITE_PECAS, comando)})
     for aviso in atualizar.get("avisos") or []:
-        itens.append({"passo": "6", "onde": "atualizar", "texto": "%s (%s)" % (uma_linha(aviso), comando)})
+        itens.append({"categoria": "atualização", "onde": "atualizar", "texto": "%s (%s)" % (uma_linha(aviso), comando)})
     if not itens:
         motivo = atualizar.get("motivo") or "saiu %s" % atualizar.get("codigo")
-        itens.append({"passo": "6", "onde": "atualizar", "texto": "%s: %s" % (uma_linha(motivo), comando)})
+        itens.append({"categoria": "atualização", "onde": "atualizar", "texto": "%s: %s" % (uma_linha(motivo), comando)})
     return itens
 
 

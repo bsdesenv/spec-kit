@@ -172,7 +172,7 @@ def conclusao(resultado, pend, backup):
     else:
         linhas.append(ui.ok("✓ nada pendente"))
     if backup:
-        linhas.append(ui.ok("✓ backup em " + backup))
+        linhas.append(ui.ok("✓ backup em " + ui.curto(backup)))
     linhas.append(ui.fraco(ui.PAGINA + " · MIT · " + ui.autor(KIT)))
     for linha in ui.caixa("Remoção interrompida" if falhou else "Remoção concluída", linhas):
         print(linha)
@@ -184,11 +184,9 @@ def conclusao(resultado, pend, backup):
 
 def dicas(pend):
     """O roteiro de cada pendência que tem um problema catalogado."""
-    mapa = {"memoria": "remover-memoria", "spec": "remover-spec",
-            "git": "remover-hooks-path", "kit": "remover-editado"}
     ids = []
     for p in pend:
-        pid = mapa.get(p.get("passo"))
+        pid = p.get("problema")  # o id vem de onde a pendência nasce
         if pid and pid not in ids:
             ids.append(pid)
     if not ids:
@@ -198,33 +196,16 @@ def dicas(pend):
         print("           ids: " + ", ".join(ids))
 
 
-def mostrar(acoes_l, pend, contagem, resultado=None):
-    """As etapas executadas (ou o plano, no --simular) e as pendências numeradas."""
-    if resultado is None:
-        if acoes_l:
-            print("Plano")
-            for linha in acoes.descrever(acoes_l):
-                print("  " + linha)
-        else:
-            print("nada a fazer")
+def mostrar(acoes_l, pend, proj):
+    """O plano agrupado por pasta, em palavras de quem usa, e as pendências numeradas. A lista
+    arquivo por arquivo fica no backup; na tela, ela empurrava a pergunta para longe do plano."""
+    if acoes_l:
+        print("Plano")
+        for linha in ui.etapas([{"tipo": "plano", "rotulo": g["rotulo"], "valor": g["valor"]}
+                                for g in remocao.resumo(proj, acoes_l)]):
+            print("  " + linha)
     else:
-        etapas = []
-        for acao, linha in zip(acoes_l, acoes.descrever(acoes_l)):
-            if acao["tipo"] == "linha-fora":
-                valor = "%s: %s" % (acao["arquivo"], acao["texto"])
-            elif acao["tipo"] == "desconfig":
-                valor = acao["chave"]
-            else:
-                valor = acao.get("destino", "")
-            etapas.append({"tipo": "ok" if linha in resultado["feito"] else "aviso",
-                           "rotulo": acao["tipo"], "valor": valor})
-        if etapas:
-            print("Removido")
-            for linha in ui.etapas(etapas):
-                print("  " + linha)
-        puladas = len(resultado["pulado"])
-        if puladas:
-            print("  " + ui.fraco("(%d já não estavam lá)" % puladas))
+        print("nada a fazer")
     if pend:
         print(ui.aviso("! %d pendência(s):" % len(pend)))
         for linha in ui.pendencias(pend, largura=max(20, ui.largura() - 2)):
@@ -273,12 +254,12 @@ def main(argv=None):
 
     cabecalho(proj, a.simular)
     if a.simular:
-        mostrar(acoes_l, pend, contagem)
+        mostrar(acoes_l, pend, proj)
         dicas(pend)
         return 0
 
     if n_arquivos == 0 and n_pastas == 0 and not acoes_l and not a.spec:
-        mostrar([], pend, contagem)
+        mostrar([], pend, proj)
         dicas(pend)
         return 0
 
@@ -291,7 +272,7 @@ def main(argv=None):
         print("  roteiro: " + problemas.dica("remover-sem-terminal"), file=sys.stderr)
         return 2
     if tem_tty and not a.sem_perguntas:
-        mostrar(acoes_l, pend, contagem)
+        mostrar(acoes_l, pend, proj)
         try:
             if terminal.disponivel():
                 seguir = terminal.confirmar("Remover o plano acima (%d mudança(s))?" % len(acoes_l),
@@ -314,7 +295,7 @@ def main(argv=None):
         return 1
 
     if backup:  # antes de apagar: se algo parar no meio, o caminho do backup já está na tela
-        print(ui.ok("✓ backup em " + backup))
+        print(ui.ok("✓ backup em " + ui.curto(backup)))
     resultado = acoes.executar(acoes_l, proj)
     if resultado.get("interrompido"):
         print("remover: interrompido com %d mudança(s) aplicadas; o backup está em %s"

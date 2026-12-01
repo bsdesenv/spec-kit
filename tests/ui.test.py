@@ -118,7 +118,7 @@ def main():
 
     # caixa não corta caminho comprido: quebra depois de uma /, na largura, e a cor da linha continua
     caminho = "/".join(["pasta-muito-comprida"] * 4) + "/arquivo.md"
-    colorida = ui.aviso("1. passo 6  " + caminho + ": preencha", tty, tty)
+    colorida = ui.aviso("1. agente  " + caminho + ": preencha", tty, tty)
     caixa = ui.caixa("Pendências", [colorida], largura_max=40, saida=tty, erro=tty)
     texto = "\n".join(caixa)
     conferir("caixa: preserva ANSI da linha já colorida", "\x1b[" in texto)
@@ -241,14 +241,16 @@ def main():
              == ["✗ copia  a.txt"])
 
     # --- pendências ---
-    ps = [{"passo": "6", "onde": ".claude/settings.json", "texto": "preencha as lacunas"},
-          {"passo": "3 a 5", "onde": None, "texto": "escreva spec/produto.md"}]
+    ps = [{"categoria": "agente", "onde": ".claude/settings.json", "texto": "preencha as lacunas"},
+          {"categoria": "módulo", "onde": None, "texto": "decida o opcional release"},
+          {"onde": "x.md", "texto": "sem categoria"}]
     linhas = ui.pendencias(ps, largura=80)
-    conferir("pendências: numeradas na ordem",
-             linhas[0] == "1. passo 6  .claude/settings.json: preencha as lacunas"
-             and linhas[1] == "2. passo 3 a 5  escreva spec/produto.md")
-    conferir("pendências: uma linha por pendência curta", len(linhas) == 2)
-    longa = [{"passo": "6", "onde": None,
+    conferir("pendências: numeradas na ordem, com a categoria em palavra e sem passo",
+             linhas[0] == "1. agente  .claude/settings.json: preencha as lacunas"
+             and linhas[1] == "2. módulo  decida o opcional release"
+             and linhas[2] == "3. x.md: sem categoria" and not any("passo" in l for l in linhas))
+    conferir("pendências: uma linha por pendência curta", len(linhas) == 3)
+    longa = [{"categoria": "agente", "onde": None,
               "texto": " ".join("palavra%d" % n for n in range(20))}]
     linhas = ui.pendencias(longa, largura=60)
     conferir("pendências: nenhuma linha passa da largura", all(len(l) <= 60 for l in linhas))
@@ -257,17 +259,17 @@ def main():
     conferir("pendências: sem quebrar palavra",
              all(l.strip().startswith("palavra") for l in linhas[1:]))
     caminho = "/".join(["diretorio-longo"] * 5) + "/arquivo.md"
-    linhas = ui.pendencias([{"passo": "6", "onde": caminho, "texto": "preencha"}], largura=60)
+    linhas = ui.pendencias([{"categoria": "agente", "onde": caminho, "texto": "preencha"}], largura=60)
     conferir("pendências: caminho comprido quebra depois de uma /, sem perder nada",
              all(len(l) <= 60 for l in linhas) and caminho in "".join(l.strip() for l in linhas[:-1])
              and linhas[-1] == "   preencha")
     casa = os.path.expanduser("~")
     memoria = os.path.join(casa, ".claude", "projects", "-" + "-".join(["pasta"] * 8), "memory", "MEMORY.md")
-    linhas = ui.pendencias([{"passo": "6", "onde": memoria,
-                             "texto": "escreva MEMORY.md na memória do projeto (passo 6)"}], largura=60)
+    linhas = ui.pendencias([{"categoria": "memória", "onde": memoria,
+                             "texto": "escreva MEMORY.md na memória do projeto"}], largura=60)
     conferir("pendências: o onde comprido vai sozinho, com ~, e o texto desce com o recuo fixo",
-             linhas[0].startswith("1. passo 6  ~/.claude/") and all(len(l) <= 60 for l in linhas)
-             and linhas[-1] == "   escreva MEMORY.md na memória do projeto (passo 6)")
+             linhas[0].startswith("1. memória  ~/.claude/") and all(len(l) <= 60 for l in linhas)
+             and linhas[-1] == "   escreva MEMORY.md na memória do projeto")
     conferir("curto: a pasta pessoal vira ~, e o resto fica como está",
              ui.curto(os.path.join(casa, "x")) == "~/x" and ui.curto("/outro/x") == "/outro/x"
              and ui.curto(casa + "-vizinha/x") == casa + "-vizinha/x")

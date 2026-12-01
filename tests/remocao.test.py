@@ -152,11 +152,11 @@ def main():
                  and any("apague à mão" in t for t in textos))
         conferir("instância preenchida vira pendência", "cheio.txt" in ondes)
         conferir("memória sem a flag vira pendência",
-                 any(p["passo"] == "memoria" for p in pend)
+                 any(p["categoria"] == "memória" for p in pend)
                  and not any(a["tipo"] == "apaga" and a["destino"].startswith(mem)
                              for a in planejadas))
         conferir("spec/ sem a flag vira pendência",
-                 any(p["passo"] == "spec" and p["onde"] == "spec/" for p in pend))
+                 any(p["categoria"] == "spec" and p["onde"] == "spec/" for p in pend))
 
         pastas = [a["destino"] for a in planejadas if a["tipo"] == "pasta-fora"]
         conferir("pasta vazia entra em pasta-fora", "spec/vazia" in pastas)
@@ -227,17 +227,17 @@ def main():
         escrever(os.path.join(proj, "spec/produto.md"), "do usuario\n")
         _, _, _ = remocao.planejar(ctx, {"spec": True})
         conferir("com --spec não há pendência de spec/",
-                 not any(p["passo"] == "spec" for p in remocao.planejar(ctx, {"spec": True})[1]))
+                 not any(p["categoria"] == "spec" for p in remocao.planejar(ctx, {"spec": True})[1]))
         com_mem, pend_mem, cont_mem = remocao.planejar(ctx, {"memoria": True})
         conferir("com --memoria a peça de memória entra",
                  any(a["destino"] == os.path.join(mem, "mem.txt") for a in com_mem)
-                 and not any(p["passo"] == "memoria" for p in pend_mem))
+                 and not any(p["categoria"] == "memória" for p in pend_mem))
 
         # --- hooksPath alheio ---
         git(proj, "config", "core.hooksPath", "outra/pasta")
         _, pend3, _ = remocao.planejar(ctx, {})
         conferir("hooksPath alheio vira pendência e não mexe",
-                 any(p["passo"] == "git" and "valor alheio" in p["texto"] for p in pend3)
+                 any(p["categoria"] == "git" and "valor alheio" in p["texto"] for p in pend3)
                  and not any(a["tipo"] == "desconfig" for a in remocao.planejar(ctx, {})[0]))
 
         # --- mutação: sem a checagem de blob ---

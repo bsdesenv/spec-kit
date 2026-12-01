@@ -27,13 +27,13 @@ Funções:
 - curto(caminho)                      o caminho com ~ no lugar da pasta pessoal
 - passo(n, total)                     "(n/total) "
 - etapas(itens, saida)                linhas "✓ rótulo   valor", valor alinhado e envolto
-- pendencias(itens, largura)         linhas "1. passo X  <onde>: <texto>" numeradas e envoltas,
+- pendencias(itens, largura)         linhas "1. categoria  <onde>: <texto>" numeradas e envoltas,
                                       com recuo fixo; o onde comprido vai sozinho na primeira linha
 - Spinner(saida, erro).start/stop     anima uma linha em TTY; fora de TTY não escreve nada
 
 etapas recebe itens {"tipo": "ok"|"aviso"|"erro"|"ja"|"plano", "rotulo": str, "valor": str}; sem
 valor, só o rótulo. ok é o que foi escrito agora; ja, o que já estava no lugar (esmaecido); aviso, só
-a pendência de verdade; plano, o que ainda vai ser feito. pendencias recebe itens na forma do kit: {"passo", "onde", "texto"}.
+a pendência de verdade; plano, o que ainda vai ser feito. pendencias recebe itens na forma do kit: {"categoria", "onde", "texto"}.
 """
 import os
 import re
@@ -363,7 +363,7 @@ def linha_de_abertura(versao, operacao, saida=None, erro=None):
 
 
 def pendencias(itens, largura=None):
-    """Linhas "N. passo X  onde: texto", numeradas e envoltas na largura, com recuo fixo ("N. ").
+    """Linhas "N. categoria  onde: texto", numeradas e envoltas na largura, com recuo fixo ("N. ").
 
     A pendência que cabe sai numa linha. A que não cabe põe o onde sozinho na primeira linha (o
     caminho, com ~, quebra depois de uma /) e o texto embaixo: a continuação nunca vira uma coluna
@@ -373,7 +373,7 @@ def pendencias(itens, largura=None):
     linhas = []
     for n, p in enumerate(itens, 1):
         numero = "%d. " % n
-        frente = numero + "passo %s  " % p.get("passo", "-")
+        frente = numero + ("%s  " % p["categoria"] if p.get("categoria") else "")
         onde = curto(p["onde"]) if p.get("onde") else ""
         texto = " ".join(str(p.get("texto", "")).split())
         recuo = len(numero)
