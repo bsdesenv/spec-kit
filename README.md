@@ -12,7 +12,6 @@ confere o projeto e escolhe o roteiro, para instalar ou para atualizar.
 **[Novidades](CHANGELOG.md)** · **[Problemas comuns](PROBLEMAS.md)**
 
 [![testar](https://github.com/bsdesenv/spec-kit/actions/workflows/testar.yml/badge.svg)](https://github.com/bsdesenv/spec-kit/actions/workflows/testar.yml)
-[![npm](https://img.shields.io/npm/v/@bsdesenv/spec-kit)](https://www.npmjs.com/package/@bsdesenv/spec-kit)
 [![licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)](LICENSE)
 
 ## O que ele faz
@@ -33,12 +32,10 @@ confere o projeto e escolhe o roteiro, para instalar ou para atualizar.
 
 ## Requisitos
 
-| | |
-|---|---|
-| **Sistema** | Linux, ou WSL2 no Windows |
-| **Ferramentas** | git, bash, `python3` 3.8+ e Node 22+ |
-| **Agente** | [Claude Code](https://code.claude.com) 2.1.295+ ou [OpenCode](https://opencode.ai) 1.x |
-| **Stack** | Feito e provado em Laravel + Quasar |
+- **Sistema:** Linux, ou WSL2 no Windows
+- **Ferramentas:** git, bash, `python3` 3.8+ e Node 22+
+- **Agente:** [Claude Code](https://code.claude.com) 2.1.295+ ou [OpenCode](https://opencode.ai) 1.x
+- **Stack:** feito e provado em Laravel + Quasar
 
 > [!TIP]
 > No Claude Code, ponha `"effortLevel": "high"` no `~/.claude/settings.json`, uma vez por máquina. O
