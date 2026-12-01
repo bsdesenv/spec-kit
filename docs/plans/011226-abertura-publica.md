@@ -1,6 +1,6 @@
 # Abertura pública: repositório limpo, README de entrada e site
 
-**Data:** 01/12/2026 · **Status:** executado até o repositório novo, privado; aguardando o dono
+**Data:** 01/12/2026 · **Status:** público, com o Pages ligado; faltam o DNS e o npm
 
 O dono pediu o README como porta de entrada (o porquê, o começo e o guia de comandos), um site no
 GitHub Pages em `spec-kit.bsdesenv.com.br` e o repositório público, sem que nada tenha vazado em
@@ -78,16 +78,27 @@ inteiro, que vira público junto com o repositório, ela nunca olhou.
 Clone do kit feito antes da troca, em outra máquina, não atualiza mais: o histórico novo não tem
 relação com o antigo. Clone de novo.
 
-## 5. O que depende do dono
+## 5. A abertura, a pedido do dono
 
-1. Merge da `desenv` na `main`.
-2. Tornar o repositório público.
+- O README e o site foram refeitos para quem chega: o caminho da tarefa do pedido ao commit, os
+  números do kit, a saída real do instalador (de uma simulação pelo pacote empacotado, num projeto de
+  exemplo) e as perguntas de quem chega. O site segue uma prancha de projeto: branco, preto,
+  concreto e o amarelo de segurança só no comando de instalação.
+- O repositório ficou público, e o Pages ligou com build por workflow, ainda sem o domínio: com o
+  domínio ligado antes do DNS, o endereço do `github.io` redirecionaria para um que não responde.
+- O DNS não saiu desta máquina: o uso da sessão do navegador no painel do Cloudflare foi barrado
+  pelo controle de permissões da sessão.
+
+## 6. O que depende do dono
+
+1. ~~Merge da `desenv` na `main`.~~ Feito.
+2. ~~Tornar o repositório público.~~ Feito.
 3. DNS no Cloudflare: `CNAME spec-kit` para o domínio `github.io` da organização, só DNS (nuvem cinza) até o certificado
    sair. Depois, o domínio no Pages e a verificação do domínio na organização.
 4. npm: o escopo do pacote, o trusted publisher (`bsdesenv/spec-kit`, `publicar.yml`), a tag
    `v1.6.0` e a aprovação com 2FA, como no [plano do npx](271126-instalador-npx.md#6-o-que-depende-do-usuário).
 
-## 6. Registro
+## 7. Registro
 
 | Data | O que | Commit |
 |---|---|---|
