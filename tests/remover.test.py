@@ -219,6 +219,15 @@ def main():
                  and "core.hooksPath = spec/_fontes/hooks" in registro
                  and "git config core.hooksPath spec/_fontes/hooks" in registro)
         conferir("a saída aponta o backup", "backups-ia" in r.stdout)
+        # O backup pode levar a memória: a pasta nasce 0700, o tgz é 0600, e cada nome entra uma vez
+        # (a pasta que sai não entra recursiva, com os arquivos que já vêm pelas próprias ações)
+        conferir("o backup é 0600, numa pasta 0700",
+                 os.stat(caminho).st_mode & 0o777 == 0o600
+                 and os.stat(os.path.join(home, "backups-ia")).st_mode & 0o777 == 0o700)
+        with tarfile.open(caminho) as tar:
+            pastas_no_tar = [m.name for m in tar.getmembers() if m.isdir()]
+        conferir("o backup leva cada nome uma vez, e a pasta que sai entra sem repetir os arquivos",
+                 pastas_no_tar and len(nomes) == len(set(nomes)))
 
         # --- segunda execução: nada a fazer ---
         r = rodar(kit, proj, "--sem-perguntas")
@@ -251,6 +260,18 @@ def main():
                      r.returncode == 1 and os.path.exists(os.path.join(proj2, "spec/_fontes/um.txt")))
         finally:
             os.chmod(os.path.join(home2, "backups-ia"), 0o700)
+
+        # --- HOME sem escrita: sem traceback, sai 1 e nada é apagado (a pasta nasce dentro do try) ---
+        if os.geteuid() != 0:  # root ignora a permissão da pasta
+            kit3, proj3, home3 = montar(os.path.join(base, "home-sem-escrita"))
+            os.chmod(home3, 0o500)
+            try:
+                r = rodar(kit3, proj3, "--sem-perguntas")
+            finally:
+                os.chmod(home3, 0o700)
+            conferir("HOME sem escrita: sai 1, sem traceback, e nada é apagado",
+                     r.returncode == 1 and "Traceback" not in r.stderr
+                     and os.path.exists(os.path.join(proj3, "spec/_fontes/um.txt")))
 
         # --- falha no meio: backup na tela antes de apagar, ✗ com o motivo, roteiro e saída 1 ---
         if os.geteuid() != 0:  # root ignora a permissão da pasta

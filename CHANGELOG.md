@@ -203,6 +203,12 @@ Quem atualiza regrava a linha de base do consumo depois (`python3 .claude/medir-
   peça suja passava por limpa. Agora os dois usam a mesma leitura, com `-z`. Se o git do kit dá erro
   (índice corrompido, por exemplo), os dois recusam e dizem que não deu para conferir, em vez de
   seguir como se o kit estivesse limpo.
+- **O backup do `remover` é privado e sem repetição.** Ele pode levar a memória do projeto, que
+  na origem é `0700`, e saía num `tgz` `0644`, legível por outros usuários da máquina. Agora a pasta
+  `~/backups-ia` nasce `0700` e o `tgz` já nasce `0600`, também no `atualizar`. Cada arquivo entra
+  uma vez: a pasta que sai entrava inteira, com os arquivos que já vinham pelas próprias ações, e o
+  `.gitignore` entrava uma vez por linha tirada. Com o HOME sem escrita, o `remover` sai 1 sem
+  traceback e não apaga nada.
 
 ## v1.5.1 (20/11/2026)
 

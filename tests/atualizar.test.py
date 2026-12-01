@@ -303,6 +303,9 @@ with tempfile.TemporaryDirectory() as tmp:
     backups = sorted(os.listdir(os.path.join(home, "backups-ia")))
     with tarfile.open(os.path.join(home, "backups-ia", backups[-1])) as tar:
         guardado = tar.extractfile("spec/_fontes/a.sh").read().decode()
+    conferir("--trocar: o backup e 0600, numa pasta 0700",
+             os.stat(os.path.join(home, "backups-ia", backups[-1])).st_mode & 0o777 == 0o600
+             and os.stat(os.path.join(home, "backups-ia")).st_mode & 0o777 == 0o700)
     conferir("--trocar: a copia do kit entra, o grupo anda e a versao avanca, sem precisar de --aplicar",
              ler(f"{proj}/spec/_fontes/a.sh") == "a v3\n" and ler(f"{proj}/spec/_fontes/a.test.sh") == "teste de a v3\n"
              and r.returncode == 0 and not est

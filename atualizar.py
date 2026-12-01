@@ -628,10 +628,11 @@ def fazer_backup(proj, caminhos):
     destino = os.path.join(pasta, "spec-kit-atualizacao-%s-%s.tgz" % (slug, time.strftime("%Y%m%d-%H%M%S")))
     try:
         os.makedirs(pasta, mode=0o700, exist_ok=True)
-        with tarfile.open(destino, "w:gz") as tar:
+        fd = os.open(destino, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        os.fchmod(fd, 0o600)  # 0600 desde o primeiro byte; o que ja existia mantem o modo no open
+        with os.fdopen(fd, "wb") as bruto, tarfile.open(fileobj=bruto, mode="w:gz") as tar:
             for c in caminhos:
                 tar.add(c, arcname=os.path.relpath(c, proj), recursive=False)
-        os.chmod(destino, 0o600)
     except (OSError, tarfile.TarError):
         return None
     return destino

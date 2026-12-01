@@ -71,7 +71,8 @@ def versao_do_kit():
 
 
 def caminhos_que_saiem(proj, acoes, spec):
-    """Os arquivos que o backup precisa levar, na ordem das ações; com --spec, a pasta toda."""
+    """Os arquivos que o backup precisa levar, na ordem das ações e cada um uma vez (duas linhas
+    tiradas do mesmo .gitignore são duas ações e um arquivo só); com --spec, a pasta toda."""
     saida = []
     for a in acoes:
         if a["tipo"] == "apaga":
@@ -88,40 +89,46 @@ def caminhos_que_saiem(proj, acoes, spec):
                 dirs[:] = sorted(d for d in dirs if d != "__pycache__")
                 for f in sorted(arqs):
                     saida.append(os.path.join(raiz, f))
-    return saida
+    return list(dict.fromkeys(saida))
 
 
 def fazer_backup(proj, acoes, spec):
     """Tar com tudo que sai, antes de apagar. Devolve o caminho, "" quando não há nada, ou None
-    quando o tar não pôde ser gravado — e aí nada é apagado."""
+    quando o tar não pôde ser gravado — e aí nada é apagado.
+
+    O backup pode levar a memória e o que o projeto tem de privado: a pasta nasce 0700 e o tgz,
+    0600, desde o primeiro byte. Cada caminho entra sozinho (recursive=False): a pasta que sai está
+    vazia depois das ações, e os arquivos dela já vêm pelas próprias ações."""
     caminhos = caminhos_que_saiem(proj, acoes, spec)
     configuracoes = [a for a in acoes if a["tipo"] == "desconfig"]
     if not caminhos and not configuracoes:
         return ""
-    pasta = os.path.join(os.path.expanduser("~"), "backups-ia")
-    os.makedirs(pasta, exist_ok=True)
     # o nome leva o projeto: dois projetos removidos no mesmo segundo não se sobrescrevem
     slug = re.sub(r"[^A-Za-z0-9]", "-", os.path.basename(proj.rstrip(os.sep)))
+    pasta = os.path.join(os.path.expanduser("~"), "backups-ia")
     destino = os.path.join(pasta, "spec-kit-remocao-%s-%s.tgz" % (slug, time.strftime("%Y%m%d-%H%M%S")))
     registro = None
-    if configuracoes:
-        # o core.hooksPath sai do .git/config; o backup registra o valor e o comando de volta, sem
-        # copiar o .git/config inteiro, que pode ter credencial.
-        with tempfile.NamedTemporaryFile("w", delete=False, encoding="utf-8",
-                                         prefix="spec-kit-remocao-", suffix=".txt") as f:
-            registro = f.name
-            for a in configuracoes:
-                f.write("%s = %s\n" % (a["chave"], a["valor"]))
-                f.write("Restaurar: git config %s %s\n" % (a["chave"], a["valor"]))
     try:
-        with tarfile.open(destino, "w:gz") as tar:
+        os.makedirs(pasta, mode=0o700, exist_ok=True)
+        if configuracoes:
+            # o core.hooksPath sai do .git/config; o backup registra o valor e o comando de volta, sem
+            # copiar o .git/config inteiro, que pode ter credencial.
+            with tempfile.NamedTemporaryFile("w", delete=False, encoding="utf-8",
+                                             prefix="spec-kit-remocao-", suffix=".txt") as f:
+                registro = f.name
+                for a in configuracoes:
+                    f.write("%s = %s\n" % (a["chave"], a["valor"]))
+                    f.write("Restaurar: git config %s %s\n" % (a["chave"], a["valor"]))
+        fd = os.open(destino, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        os.fchmod(fd, 0o600)  # o arquivo que já existia mantém o modo dele no open
+        with os.fdopen(fd, "wb") as bruto, tarfile.open(fileobj=bruto, mode="w:gz") as tar:
             for c in caminhos:
                 if os.path.lexists(c):
                     if c.startswith(proj + os.sep):
                         nome = os.path.relpath(c, proj)
                     else:
                         nome = os.path.relpath(c, os.path.expanduser("~"))
-                    tar.add(c, arcname=nome)
+                    tar.add(c, arcname=nome, recursive=False)
             if registro:
                 tar.add(registro, arcname="spec-kit-remocao-config.txt")
     except (OSError, tarfile.TarError):
