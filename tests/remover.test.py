@@ -182,6 +182,8 @@ def main():
                  codigo == 0 and os.path.exists(os.path.join(proj, "spec/_fontes/um.txt"))
                  and "remoção cancelada: nada foi removido" in saida)
         codigo, saida = pty_rodar(kit, proj, b"\x1b")
+        conferir("num terminal, o remover abre com uma linha, sem o painel do instalar",
+                 " · remoção" in saida and "SPEC-KIT" not in saida and "O QUE O KIT ENTREGA" not in saida)
         conferir("Esc na confirmação sai 130, diz que nada foi removido e não remove",
                  codigo == 130 and "remoção cancelada: nada foi removido" in saida
                  and os.path.exists(os.path.join(proj, "spec/_fontes/um.txt")))

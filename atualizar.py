@@ -923,9 +923,8 @@ def main(argv=None, resultado=None):
     antes = json.dumps(gravado, sort_keys=True)
     itens, parados = diagnosticar(proj, gravado)
     enfeita, ui_mod = em_tty()
-    if enfeita and ui_mod is not None:
-        for linha in ui_mod.abertura(KIT, versao, "diagnóstico e atualização do ambiente de IA"):
-            print(linha)
+    if enfeita and ui_mod is not None:  # uma linha de abertura: o painel inteiro e do instalar
+        print(ui_mod.linha_de_abertura(versao, "atualização"))
         contexto = ["projeto: " + proj,
                     "instalado: " + (gravado.get("versao") or "versão não gravada"),
                     "disponível: " + versao]

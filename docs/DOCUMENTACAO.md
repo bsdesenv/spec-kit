@@ -1350,8 +1350,10 @@ spec-kit --help | --version
 
 ### 16B.3. A abertura, as perguntas e a divisão com o agente
 
-O terminal abre com uma caixa: versão, o que o kit é, o que ele instala, o repositório, a licença
-e o autor (lido do `LICENSE`). O `remover` usa a mesma caixa com "remoção". As perguntas são
+Num terminal, o `instalar` abre com uma caixa: versão, o que o kit é, o que ele instala, o
+repositório, a licença e o autor (lido do `LICENSE`). Em pipe, chamado pelo `atualizar`, no
+`atualizar` e no `remover`, a abertura é uma linha só, `spec-kit v1.6.0 · remoção`: a caixa
+empurrava para fora da tela o plano do que sai. As perguntas são
 menus: `↑/↓` move, espaço marca (`runtimes` e módulos), Enter confirma, `←` ou Backspace volta à
 pergunta anterior (com a resposta dada como padrão; no modo linha, `<`), Esc/Ctrl-C cancela. Na
 escolha múltipla, o marcado aparece como `[✓]`, em verde, e o desmarcado como `[ ]`, esmaecido fora

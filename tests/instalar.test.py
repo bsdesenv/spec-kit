@@ -514,12 +514,11 @@ def provas():
     conferir("em pipe, nenhuma linha passa de 80 colunas, nem a caixa com as pendências da memória",
              not largas and "~/.claude/projects/" in r.stdout)
     conferir("o cabeçalho traz versão, projeto e runtime",
-             "instalação do ambiente de IA" in r.stdout and "runtime   claude, opencode" in r.stdout)
-    conferir("a abertura diz o que é, o repositório e a licença",
-             "travas de commit · custo e memória" in r.stdout
-             and "Claude Code + OpenCode · npmjs.com/package/@bsdesenv/spec-kit" in r.stdout
-             and "github.com" not in r.stdout
-             and "MIT · " in r.stdout)
+             " · instalação" in r.stdout and "runtime   claude, opencode" in r.stdout)
+    conferir("em pipe, o painel dá lugar a uma linha com a versão e a operação",
+             r.stdout.splitlines()[0].startswith("spec-kit ")
+             and r.stdout.splitlines()[0].endswith(" · instalação")
+             and "travas de commit · custo e memória" not in r.stdout)
 
     arq_kit = os.path.join(p, "spec", "_fontes", "kit.json")
     kj = ler_json(arq_kit)
@@ -934,6 +933,8 @@ def provas():
              codigo == 130 and "Quais assistentes" in saida and foto(pctrl) == antes_ctrl
              and "instalação cancelada: nada foi escrito" in saida
              and foto(HOME) == antes_home_ctrl)
+    conferir("num terminal, o instalar abre com o painel de apresentação",
+             "SPEC-KIT" in saida and "travas de commit · custo e memória" in saida)
 
 
 def main():

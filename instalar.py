@@ -192,9 +192,14 @@ def uma_linha(texto):
     return " ".join(str(texto).split())
 
 
-def cabecalho(proj, simular):
-    for linha in ui.abertura(KIT, versao.do_kit(KIT), "instalação do ambiente de IA"):
-        print(linha)
+def cabecalho(proj, simular, painel):
+    """O painel de apresentação só num terminal e quando a pessoa chamou o instalar; em pipe ou
+    chamado pelo atualizar, uma linha com a versão e a operação."""
+    if painel:
+        for linha in ui.abertura(KIT, versao.do_kit(KIT), "instalação do ambiente de IA"):
+            print(linha)
+    else:
+        print(ui.linha_de_abertura(versao.do_kit(KIT), "instalação"))
     sufixo = "  (simulação: nada é escrito)" if simular else ""
     print(ui.fraco("  projeto   " + proj + sufixo))
 
@@ -606,7 +611,7 @@ def main(argv=None):
                          + ", ".join(sujas) + "; commite ou descarte no kit antes de instalar",
                          1, "kit-sujo")
 
-    cabecalho(proj, a.simular)
+    cabecalho(proj, a.simular, painel=ui.em_terminal(sys.stdout) and not a.pelo_atualizar)
     tty = tem_terminal()
     interativo = tty and not a.sem_perguntas and not a.simular
     perguntar = None

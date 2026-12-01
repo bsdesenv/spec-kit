@@ -149,6 +149,9 @@ def main():
     conferir("abertura: divisórias e largura responsiva no modo ASCII",
              sum(1 for l in abertura if l.startswith("+")) >= 5
              and all(len(l) <= 80 for l in abertura))
+    conferir("linha de abertura: versão e operação numa linha, sem a versão quando falta",
+             ui.linha_de_abertura("v1.6.0", "remoção", saida=sem, erro=sem) == "spec-kit v1.6.0 · remoção"
+             and ui.linha_de_abertura("", "atualização", saida=sem, erro=sem) == "spec-kit · atualização")
     abertura_remover = ui.abertura(AQUI, "v1.6.0", "remoção do ambiente de IA", saida=sem, erro=sem)
     conferir("abertura: o fluxo de remoção também identifica a operação atual",
              "Remoção do ambiente de IA" in "\n".join(abertura_remover))

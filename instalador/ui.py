@@ -17,7 +17,8 @@ Funções:
 - caixa(titulo, linhas)               caixa arredondada (ASCII sem TTY), conteúdo envolto
 - barra(atual, total, largura)        "████░░  14/17" (ASCII sem TTY)
 - autor(kit)                          o titular do LICENSE, ou "spec-kit"
-- abertura(kit, versao, verbo)        a caixa de apresentação do instalador/remover
+- abertura(kit, versao, verbo)        o painel de apresentação, só do instalar num terminal
+- linha_de_abertura(versao, operacao) "spec-kit v1.6.0 · remoção": a abertura nos outros casos
 - simbolo(tipo)                       "✓" (ok), "!" (aviso), "✗" (erro), "·" (ja), "○" (plano),
                                       "◆" (feito), "◇" (andamento)
 - largura(saida)                      colunas para envolver: piso 60, teto 100; 80 sem TTY
@@ -352,6 +353,12 @@ def abertura(kit, versao, verbo="instalação do ambiente de IA", saida=None, er
         for rotulo in ("OPERAÇÃO", "O QUE O KIT ENTREGA", "AGENTES SUPORTADOS"):
             painel[i] = _colorir_trecho(painel[i], rotulo, acento, saida, erro)
     return painel
+
+
+def linha_de_abertura(versao, operacao, saida=None, erro=None):
+    """Uma linha só, "spec-kit v1.6.0 · remoção". O painel inteiro é do instalar num terminal: no
+    pipe, no remover e no atualizar, ele empurrava o que importa para fora da tela."""
+    return acento("spec-kit" + ((" " + versao) if versao else "") + " · " + operacao, saida, erro)
 
 
 def pendencias(itens, largura=None):

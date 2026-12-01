@@ -144,8 +144,9 @@ def confirmar(mudancas):
 
 
 def cabecalho(proj, simulando):
-    for linha in ui.abertura(KIT, versao.do_kit(KIT), "remoção do ambiente de IA"):
-        print(linha)
+    """Uma linha com a versão e a operação: o painel é do instalar, e aqui empurrava o plano do que
+    sai para fora da tela."""
+    print(ui.linha_de_abertura(versao.do_kit(KIT), "remoção"))
     sufixo = "  (simulação: nada é escrito)" if simulando else ""
     print(ui.fraco("  projeto   " + proj + sufixo))
 

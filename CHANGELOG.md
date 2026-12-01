@@ -216,6 +216,10 @@ Quem atualiza regrava a linha de base do consumo depois (`python3 .claude/medir-
 - **Cancelar diz o que aconteceu.** Esc ou Ctrl-C nas perguntas do `instalar` saíam com 130 e uma
   linha em branco; agora dizem "instalação cancelada: nada foi escrito". O `remover` diz "remoção
   cancelada: nada foi removido" no não e no Esc, em vez de "nada removido" ou de nada.
+- **O painel de abertura é só do `instalar` num terminal.** Ele saía em toda execução do
+  `instalar` e do `remover`, também em pipe, e no `atualizar`, duas vezes quando ele reabria as
+  escolhas. No `remover`, "O QUE O KIT ENTREGA" aparecia logo antes de apagar. Nos outros casos, a
+  abertura é uma linha: `spec-kit v1.6.0 · remoção`.
 
 ## v1.5.1 (20/11/2026)
 
