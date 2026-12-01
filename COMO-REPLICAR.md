@@ -9,6 +9,24 @@
 
 ---
 
+## Retomar
+
+Para continuar uma instalação que ficou no meio, o `instalar` deduz o que falta do estado do projeto: não há arquivo de progresso. Na raiz do projeto:
+
+```bash
+K=${SPEC_KIT:-$(d=$PWD; while [ "$d" != / ]; do d=$(dirname "$d"); for n in spec-kit .spec-kit; do [ -f "$d/$n/COMO-REPLICAR.md" ] && echo "$d/$n" && exit; done; done)}
+[ -n "$K" ] || { echo "kit não achado: clone o spec-kit na raiz da pasta dos projetos, ou export SPEC_KIT=<caminho do kit>"; exit 1; }
+python3 "$K/instalar.py" --projeto . --simular
+```
+
+Leia as **pendências** e a última linha, a frase de passagem ("Continue a instalação do ambiente de IA. O kit está em ..."), e siga os passos deste roteiro que elas apontam. A frase basta sozinha: o agente não precisa da skill instalada. O `--simular` não escreve e não pergunta; para aplicar, siga para as chamadas por etapa dos Passos 2, 6 e 7, com as respostas que faltam.
+
+Se o `spec/_fontes/kit.json` ainda não tem `runtimes` (a interrupção foi antes do Passo 6), acrescente `--runtimes` à chamada com os runtimes do projeto: sem TTY, o `--simular` precisa deles para simular a etapa `maquina`.
+
+Esta seção vale para retomar uma instalação que ficou no meio **neste roteiro**. Se o projeto já tinha o ambiente antes de começar, pare e siga o [`ATUALIZAR.md`](ATUALIZAR.md): o teste do "Antes de tudo" decide, e rodar este roteiro num projeto com ambiente apaga trabalho.
+
+---
+
 ## Antes de tudo
 
 ```bash
@@ -162,15 +180,22 @@ A pasta `spec/` não é versionada. Rodar:
 git check-ignore -v spec 2>/dev/null || echo "NAO IGNORADO"
 ```
 
-Se não estiver coberta, perguntar ao usuário qual dos dois mecanismos da tabela abaixo ele quer e rodar o comando, com a aprovação dele no aviso de permissão. Para esta máquina só:
+Se não estiver coberta, perguntar ao usuário qual dos dois mecanismos da tabela abaixo ele quer. **A escolha é dele, não sua.** Com a resposta, o trabalho mecânico é do `instalar`:
 
 ```bash
-echo 'spec/' >> .git/info/exclude
+K=${SPEC_KIT:-$(d=$PWD; while [ "$d" != / ]; do d=$(dirname "$d"); for n in spec-kit .spec-kit; do [ -f "$d/$n/COMO-REPLICAR.md" ] && echo "$d/$n" && exit; done; done)}
+[ -n "$K" ] || { echo "kit não achado: clone o spec-kit na raiz da pasta dos projetos, ou export SPEC_KIT=<caminho do kit>"; exit 1; }
+python3 "$K/instalar.py" --projeto . --etapa ignorar --ignorar maquina
 ```
 
-Cobrir também `.claude`, `.opencode`, `CLAUDE.md`, `AGENTS.md`, `.mcp.json`, `opencode.json` e **`docs/`**, que guarda plano, análise, script de schema e suíte de teste: material de processo, não de produto.
+Troque `maquina` por `time` ou `nao`, conforme a resposta. Sem resposta, rode a mesma chamada sem `--ignorar`: o `instalar` imprime o que escreveria e lista a pendência. Não escreva no `.git/info/exclude` nem no `.gitignore` por conta própria.
 
-**`docs/` vai sempre no `.gitignore`, não é escolha.** Cobertura de time, em todo projeto. O motivo é o alcance do estrago: `docs/` guarda plano, script de schema e suíte de teste, é a pasta que mais recebe arquivo no dia a dia, e é a que um `git add .` distraído commita inteira. Cobertura local não protege o colega, e é justamente o colega que vai clonar e commitar sem saber.
+Junte `--versionar nenhum|spec|docs|ambos` para dizer o que vai ao repositório: `spec/`, `docs/`, os dois ou nenhum. Sem a flag, a pendência pede a escolha, e os dois ficam fora do git até lá.
+
+O `instalar` cobre também `.claude`, `.opencode`, `CLAUDE.md`, `AGENTS.md`, `.mcp.json`, `opencode.json` e **`docs/`**, que guarda plano, análise, script de schema e suíte de teste: material de processo, não de produto.
+
+**`docs/` vai no `.gitignore` do time**, salvo quando `--versionar docs` ou `--versionar ambos` o
+leva ao repositório. Fora isso, não é escolha. O motivo é o alcance do estrago: `docs/` guarda plano, script de schema e suíte de teste, é a pasta que mais recebe arquivo no dia a dia, e é a que um `git add .` distraído commita inteira. Cobertura local não protege o colega, e é justamente o colega que vai clonar e commitar sem saber.
 
 Para o **resto** (`spec/`, `.claude`, `.opencode`, `CLAUDE.md`, `AGENTS.md`, `.mcp.json`, `opencode.json`), há dois mecanismos e a escolha é do usuário, não sua:
 
@@ -183,7 +208,7 @@ Para o **resto** (`spec/`, `.claude`, `.opencode`, `CLAUDE.md`, `AGENTS.md`, `.m
 
 **Três armadilhas, as três já morderam:**
 
-1. **Ignorar não destrava o que já está rastreado.** Conferir com `git ls-files docs/ | head`. Se voltar arquivo, avisar: tirar do índice é `git rm --cached` mais commit, e isso remove o arquivo para todo mundo.
+1. **Ignorar não destrava o que já está rastreado.** Conferir com `git ls-files docs/ | head`. Se voltar arquivo, avisar: tirar do índice é `git rm --cached` mais commit, e isso remove o arquivo para todo mundo. O `instalar` não põe no ignore o `spec/` ou o `docs/` que o projeto já versiona enquanto a escolha de versionar está sem resposta: pergunte ao usuário e responda com `--versionar`.
 2. **Padrão de conteúdo não é padrão de diretório.** `**/docs/*` cobre tudo dentro de `docs/` sem casar com o diretório em si. Ler o `.gitignore` de olho e concluir que falta cobertura é erro fácil.
 3. **`git check-ignore` esconde a cobertura de time quando existe entrada local.** Se o `exclude` casa no diretório, o git para ali e nunca reporta o `.gitignore`. Conferir com a checagem 6B do `spec-analyze`, que trata os dois casos, em vez de olhar a saída crua.
 
@@ -217,8 +242,8 @@ Só o que o código **não** responde. Perguntar em blocos pequenos, uma decisã
 7. **Direção atual.** No que está trabalhando, o que acabou de entregar, o que está pela metade.
 8. **Lacunas conhecidas.** O que está errado ou faltando e ele já sabe. Cada uma vira `Q-xxx` em `estado.md`.
 9. **Restrições de processo.** Arquivos de outro setor que não se toca, política de versionamento, quem faz backup.
-10. **Modelos disponíveis** em cada runtime, para a tabela de `roteamento.md` e para os agents do opencode.
-11. **Runtimes e opcionais.** Quais runtimes o projeto usa. A marca do Claude Code no commit e no PR (`Co-Authored-By`) não é pergunta: nenhum projeto a leva, e o `settings.json` do kit já vem com o `attribution` vazio. E os **opcionais**, ligados por padrão: `custo` (o medidor, o rodapé, os avisos de consumo e a skill `consumo`) e `release` (commitlint, `pre-push` e `ci/`). A trava de comando destrutivo (`safety-net`, nos dois runtimes) não é opcional: barra comando genérico, de dano irreversível, e não gasta token enquanto não bloqueia. As respostas vão para `spec/_fontes/kit.json` (`{"runtimes": ["claude", "opencode"], "opcionais": {"custo": true, "release": false}}`), e o `atualizar.py` aplica as que são dele.
+10. **Modelos disponíveis** em cada runtime, para a tabela de `roteamento.md` e para os agents do OpenCode.
+11. **Runtimes e opcionais.** Quais runtimes o projeto usa. A marca do Claude Code no commit e no PR (`Co-Authored-By`) não é pergunta: nenhum projeto a leva, e o `settings.json` do kit já vem com o `attribution` vazio. Os **opcionais** e o padrão de cada um estão no catálogo do manifesto (`maquina.json`) e em `python3 "$K/instalar.py" --help`; não há lista para decorar aqui. A trava de comando destrutivo (`safety-net`, nos dois runtimes) não é opcional: barra comando genérico, de dano irreversível, e não gasta token enquanto não bloqueia. As respostas vão para `spec/_fontes/kit.json`, gravadas pelo `instalar` (os runtimes e os opcionais respondidos), e o `atualizar.py` aplica as que são dele.
 
 ## Passo 5 — Escrever a `spec/`
 
@@ -256,65 +281,34 @@ K=${SPEC_KIT:-$(d=$PWD; while [ "$d" != / ]; do d=$(dirname "$d"); for n in spec
 [ -n "$K" ] || { echo "kit não achado: clone o spec-kit na raiz da pasta dos projetos, ou export SPEC_KIT=<caminho do kit>"; exit 1; }
 
 MEM=~/.claude/projects/$(pwd | sed 's/[^A-Za-z0-9]/-/g')/memory
-
-mkdir -p spec/_fontes/hooks spec/features .claude/skills/spec .claude/skills/spec-analyze .claude/skills/consumo \
-         .claude/agents .claude/hooks .opencode/agents .opencode/plugins docs/plans "$MEM"
-
-# instancias: copiadas aqui, preenchidas nos passos seguintes
-cp "$K/spec/analyze/SKILL.md"      .claude/skills/spec-analyze/SKILL.md
-cp "$K/spec/templates/feature.md"  spec/_fontes/feature.md
-cp "$K/backup.sh"                  spec/_fontes/backup.sh
-cp "$K/verificar-inventario.sh"    spec/_fontes/verificar-inventario.sh
-cp "$K/hooks/spec-acompanha"       spec/_fontes/hooks/spec-acompanha
-cp "$K/claude/settings.json"       .claude/settings.json
-cp "$K/claude/settings.local.json" .claude/settings.local.json
-cp "$K/claude/hooks/safety-net.fixtures.txt" .claude/hooks/safety-net.fixtures.txt
-cp "$K/claude/agents/mecanico.md"  .claude/agents/mecanico.md
-cp "$K/claude/agents/pleno.md"     .claude/agents/pleno.md
-cp "$K/claude/agents/levantamento.md" .claude/agents/levantamento.md
-# condicional: só com MCP de navegador e a skill <projeto>-qa instalada
-cp "$K/claude/agents/navegador.md" .claude/agents/navegador.md
-cp "$K/opencode/agents/mecanico.md" .opencode/agents/mecanico.md
-# condicional: só com MCP de navegador e a skill <projeto>-qa instalada
-cp "$K/opencode/agents/navegador.md" .opencode/agents/navegador.md
-cp "$K/opencode/agents/pleno.md"    .opencode/agents/pleno.md
-cp "$K/mcp/mcp.json"               .mcp.json
-cp "$K/mcp/opencode.json"          opencode.json
-chmod +x spec/_fontes/backup.sh spec/_fontes/verificar-inventario.sh spec/_fontes/hooks/spec-acompanha
-
-# as respostas do Passo 4 (runtimes, opcionais) em spec/_fontes/kit.json; depois, as copias diretas
-# do maquina.json com o modo de cada uma, e as respostas aplicadas (o settings.json ja existe)
-python3 "$K/atualizar.py" --aplicar
+python3 "$K/instalar.py" --projeto . --etapa maquina --etapa modelos --runtimes claude,opencode --opcional custo=sim --opcional release=nao --opcional verificar-entrega=sim --opcional navegador=nao
 ```
 
-**Os verificadores estáticos entram por escolha, não em bloco.** Cada um só vale onde tem alvo real; verificador sem alvo não reprova nada e dá falsa sensação de cobertura:
+**O `instalar` também pergunta o modelo de cada papel em cada runtime** — a sessão principal, o leve (`mecanico`, `navegador` e a leitura) e o pleno. O modelo é resposta do usuário, não decisão do agente: ele sabe o que tem assinado e configurado. No terminal a pergunta é um seletor com os aliases do Claude (haiku, sonnet, opus, fable) ou a lista de `opencode models`; no pipe/CI, passe `--modelo HARNESS:PAPEL=ID` por resposta. Sem resposta, o padrão do Claude entra (`haiku` no leve, `sonnet` no pleno) e o resto fica pendente, listado no fim com o comando. No Claude Code o `model` da sessão não se impõe (quem escolhe é o dev no `/model`): o kit só registra. No OpenCode, o id tem de constar em `opencode models` desta máquina — id fora da lista o `instalar` recusa, porque fora da lista não é API configurada — e é gravado no `model` e no `small_model` do `opencode.json`, com o `explore` seguindo o principal. As respostas vão para o bloco `modelos` do `spec/_fontes/kit.json`, e quem grava nos arquivos é o `instalar`, nunca a IA.
 
-```bash
-cp "$K/verificar-comentarios.sh"  spec/_fontes/     # onde o codigo tem /** */ e //
-cp "$K/verificar-documentacao.sh" spec/_fontes/     # onde existem docs/dev/ e docs/uso/
-cp "$K/verificar-template.sh"     spec/_fontes/     # onde o front tem template declarativo
-cp "$K/verificar-entrega.sh"      spec/_fontes/     # o portao do fim da tarefa: quase sempre
-chmod +x spec/_fontes/verificar-*.sh
-# o validador de plano, o verificar.test.sh, as fixtures e a regua do portao ja vieram pelo atualizar.py
-```
+O `instalar` cria as pastas vazias, copia as instâncias, dá permissão de execução, grava as respostas no `spec/_fontes/kit.json` e chama o `atualizar.py --aplicar` para as peças do manifesto, a memória do runtime inclusive. **Não chame o `atualizar.py` à mão.** O que já existe não é sobrescrito; entra na lista do que foi pulado. A memória do projeto é `$MEM`; a tabela abaixo instancia nela só o que é do projeto.
 
-**O portão de entrega entra por último, porque encadeia os que existirem:** o lint do front e o formatador do back, nos arquivos alterados e novos, mais o inventário e a documentação. Roda todas as etapas, imprime só a que falha e fecha com `entrega verde` ou `entrega vermelha`. Etapa sem ferramenta se desliga com valor vazio, escrito de propósito, e a linha final diz que foi pulada; lacuna `<...>` esquecida no bloco de variáveis do topo faz o script sair 1 antes de rodar qualquer coisa, porque esquecer de preencher não pode virar etapa pulada.
+**Os opcionais que dependem do projeto são decisão do agente.** O catálogo, com o padrão e o que cada chave liga, está em `maquina.json` (a seção `opcionais`) e em `python3 "$K/instalar.py" --help`. Passe um `--opcional CHAVE=sim|nao` para cada decisão; a linha acima é exemplo, com os runtimes e os opcionais já respondidos — os do usuário no Passo 4 e os seus. Sem a resposta de um opcional do agente, o `instalar` lista a pendência e não copia a peça.
+
+**Os verificadores estáticos entram por escolha, não em bloco.** São os opcionais `verificar-comentarios`, `verificar-documentacao`, `verificar-template` e `verificar-entrega`: cada um só vale onde tem alvo real; verificador sem alvo não reprova nada e dá falsa sensação de cobertura. O validador de plano, o verificador de preâmbulo, o `verificar.test.sh`, as fixtures e a régua do portão vêm pelo `atualizar.py`, que o `instalar` chama.
+
+**O portão de entrega entra por último, porque encadeia os que existirem:** o lint do front e o formatador do back, nos arquivos alterados e novos, mais o inventário, a documentação e o preâmbulo (cinco etapas). Roda todas as etapas, imprime só a que falha e fecha com `entrega verde` ou `entrega vermelha`. Etapa sem ferramenta se desliga com valor vazio, escrito de propósito, e a linha final diz que foi pulada; lacuna `<...>` esquecida no bloco de variáveis do topo faz o script sair 1 antes de rodar qualquer coisa, porque esquecer de preencher não pode virar etapa pulada.
 
 Depois de preencher as lacunas de cada um, `sh spec/_fontes/verificar.test.sh` tem de sair com zero falhas — é a mesma regra do `safety-net`: régua sem fixture nos dois sentidos não é régua. O harness pula com aviso o bloco cujo verificador não foi instalado; não é preciso apagar bloco nem fixture. O mesmo vale para `sh spec/_fontes/verificar-entrega.test.sh`, a régua do portão, que não tem nada a apagar: ela troca cada etapa por `ENTREGA_*` num repositório temporário.
 
-O `mkdir` acima precisa incluir `.opencode/plugins`. E instalar a dependência do plugin, uma vez:
+Com o `opencode` nos runtimes, o `instalar` cria `.opencode/plugins` ao copiar o plugin. Instale a dependência dele, uma vez:
 
 ```bash
 cd .opencode && npm install && cd ..
 ```
 
-Sem nome de pacote, o `npm install` instala a versão que o `package.json` do kit fixa: a última da linha 1.x do opencode. O kit fica na 1.x porque o `safety-net.js` é da API de plugin da 1.x, e na 2.x a trava some sem erro; o `atualizar.py` acusa o CLI na 2.x. Com o nome do pacote, o npm buscaria a mais nova.
+Sem nome de pacote, o `npm install` instala a versão que o `package.json` do kit fixa: a última da linha 1.x do OpenCode. O kit fica na 1.x porque o `safety-net.js` é da API de plugin da 1.x, e na 2.x a trava some sem erro; o `atualizar.py` acusa o CLI na 2.x. Com o nome do pacote, o npm buscaria a mais nova.
 
 **Rodar os dois harness antes de seguir**, porque trava que ninguém testou não é trava:
 
 ```bash
 sh .claude/hooks/safety-net.test.sh            # as regras
-node .opencode/plugins/safety-net.test.mjs     # a ponte do opencode
+node .opencode/plugins/safety-net.test.mjs     # a ponte do OpenCode
 ```
 
 Os dois têm que sair com zero falhas. Se o projeto não usa opencode, apagar o plugin e o teste dele em vez de deixá-los quebrados.
@@ -327,15 +321,15 @@ Depois resolver as lacunas, todas do passo 1:
 |---|---|
 | `.claude/settings.json` | Trocar `"__FRONT_BUILD_DIRS__"` pelas entradas `Read/Edit/Write` dos diretórios de build do front. Se não houver, remover a linha |
 | `.claude/settings.json` | Trocar `"__COMANDOS_DE_VERIFICACAO__"` pelos comandos de verificação obrigatória deste stack (linter, formatador, suíte), no formato `"Bash(<comando>:*)"`. **Só o que não escreve fora do próprio artefato de build.** Sem isso, cada lint pedido pelo checklist gasta um turno de permissão, e turno negado paga o contexto inteiro sem produzir nada |
-| `.claude/statusline.py`, `.claude/medir-consumo.py` e `.claude/medir-mcp.py` | Rodar `python3 .claude/medir-mcp.py` depois de resolver o `.mcp.json` e anotar o total no `AMBIENTE-IA.md`: é o custo fixo que cada server cobra em toda chamada, e sem o número alguém desliga o server errado. Fora isso, nada a preencher: os três descobrem o projeto sozinhos. Conferir que o rodapé aparece, com `echo '{"model":{"display_name":"x"},"transcript_path":""}' \| python3 .claude/statusline.py` |
+| `.claude/statusline.py`, `.claude/medir-consumo.py` e `.claude/medir-mcp.py` | Rodar `python3 .claude/medir-mcp.py` depois de resolver o `.mcp.json` e anotar o total no `AMBIENTE-IA.md`: é o custo fixo que cada server cobra em toda chamada, e sem o número alguém desliga o server errado. Fora isso, nada a preencher: os três descobrem o projeto sozinhos. O `.claude/precos.json` (opcional `custo`) quem escreve é você, por último, com o preço de cada modelo registrado no bloco `modelos` do `spec/_fontes/kit.json`, buscado na página de preços do provedor: modelo sem preço fica `SEM PRECO` no medidor e `US$ ?` no rodapé. Conferir que o rodapé aparece, com `echo '{"model":{"display_name":"x"},"transcript_path":""}' \| python3 .claude/statusline.py` |
 | `.mcp.json` | `<CAMINHO_ABSOLUTO_ARTISAN>`. Remover servidor que o projeto não usa. O `browserUrl` vem preenchido com `127.0.0.1:9222`, a porta de depuração de costume: apontar para um navegador aberto com `--remote-debugging-port=9222`, ou trocar a porta |
-| `opencode.json` | `<CAMINHO_ABSOLUTO_ARTISAN>`, `<MODELO_MEDIO>` no `model` da sessão e no `agent.explore`, e `<MODELO_LEVE>` no `small_model`. A sessão do opencode é o degrau médio; o `mecanico`/`navegador` são o leve e o `pleno` é o topo. O bloco `compaction` (`auto`, `prune` e `reserved: 10000`: compacta sozinho, poda resultado antigo de ferramenta e reserva espaço para a compactação) vem pronto e é ajustável |
-| `.opencode/agents/mecanico.md`, `navegador.md` e `pleno.md` | `<NOME DO PROJETO>`, `<MODELO_LEVE>` (mecanico e navegador), `<MODELO_PLENO>` (pleno) e, no navegador, `<projeto>` da skill de QA |
-| `.claude/agents/navegador.md` e `levantamento.md` | `<NOME DO PROJETO>`, `<projeto>` da skill de QA e `<MODELO_LEVE>`. O `navegador` só entra com MCP de navegador |
+| `opencode.json` | `<CAMINHO_ABSOLUTO_ARTISAN>`. O `model` da sessão, o `small_model` e o `model` do `agent.explore` o `instalar` gravou com as respostas do passo de modelos (sem resposta, ficam pendentes e o `instalar` lista o comando): a sessão é a que você escolheu, e o kit recomenda o degrau forte; o `mecanico`/`navegador` são o leve e o `pleno` é o topo. O bloco `compaction` (`auto`, `prune` e `reserved: 10000`: compacta sozinho, poda resultado antigo de ferramenta e reserva espaço para a compactação) vem pronto e é ajustável |
+| `.opencode/agents/mecanico.md`, `navegador.md` e `pleno.md` | `<NOME DO PROJETO>` e, no navegador, `<projeto>` da skill de QA. O `model` de cada agente o `instalar` gravou com as respostas do passo de modelos |
+| `.claude/agents/navegador.md` e `levantamento.md` | `<NOME DO PROJETO>` e `<projeto>` da skill de QA; o `model` o `instalar` gravou. O `navegador` só entra com MCP de navegador |
 | `.claude/agents/pleno.md` | A lista `mcp__*` do `tools:` acompanha os servers que ficaram no `.mcp.json` |
 | `.claude/settings.json` | Os valores do `env` (auto-compact em 200000 e saída do Bash em 15000) e o `deny` dos quatro agentes embutidos (`Explore`, `Plan`, `general-purpose` e `claude`) vêm prontos e são ajustáveis. Não acrescentar ferramenta comum nem `Skill(...)` ao `deny` para encurtar o preâmbulo: em 07/10/2026 só o `Agent(...)` saiu da lista que o modelo recebe |
 | `~/.claude/settings.json`, que é da máquina e não do projeto | `effortLevel` em `high`, uma vez por máquina: é o esforço padrão da sessão principal que o `roteamento.md` descreve, com `xhigh` só para plano, arquitetura e debug não óbvio. O roteiro não escreve nas configurações do usuário: conferir com `grep effortLevel ~/.claude/settings.json` e, se faltar, dizer ao usuário o que pôr |
-| `.claude/agents/mecanico.md` e `pleno.md` | `<NOME DO PROJETO>` e o modelo de cada tier no runtime Claude Code. **Conferir que os dois arquivos existem antes de escrever a tabela de `roteamento.md`:** nomear tier sem instanciar agente faz toda tarefa trivial rodar no principal, e o sintoma não aparece, só a fatura |
+| `.claude/agents/mecanico.md` e `pleno.md` | `<NOME DO PROJETO>` (o `model` de cada agente o `instalar` gravou com as respostas do passo de modelos). **Conferir que os dois arquivos existem antes de escrever a tabela de `roteamento.md`:** nomear tier sem instanciar agente faz toda tarefa trivial rodar no principal, e o sintoma não aparece, só a fatura |
 | `spec/_fontes/verificar-inventario.sh` | O diretório da skill de inventário e um `conferir()` por categoria de nome que o inventário cita, com o comando que lista o que existe no disco. **Rodar antes de gravar**, e corrigir o inventário até sair limpo: a primeira rodada quase sempre acha nome morto |
 | `spec/_fontes/feature.md` | Trocar o exemplo genérico de perfil pelos perfis reais |
 | `spec/_fontes/verificar-comentarios.sh` | Os caminhos de código e as extensões deste stack. O teto de 8 linhas de prosa só se mexe com motivo escrito |
@@ -361,7 +355,7 @@ Tudo o que é condicional, num lugar só. O sinal vem do passo 1; na dúvida, pe
 | `verificar-template.sh` | O front tem template declarativo com expressão embutida | Apagar arquivo e fixtures; o harness pula o bloco com aviso |
 | `verificar.test.sh` e `fixtures/` | Sempre: o validador do grafo entra em todo projeto | Não se aplica |
 | `verificar-entrega.sh` e `verificar-entrega.test.sh` | Há ao menos uma etapa com alvo: lint do front, formatador do back, inventário ou documentação. Quase sempre | Não instalar, e apagar a linha "Fim de toda tarefa" de `convencoes.md` e a do portão na checklist do `CLAUDE.md`. O fim da tarefa volta a ser um comando por verificação |
-| Plugin do opencode | O projeto usa o segundo runtime | Apagar plugin e teste, em vez de deixá-los quebrados |
+| Plugin do OpenCode | O projeto usa o segundo runtime | Apagar plugin e teste, em vez de deixá-los quebrados |
 | Suíte, na seção de teste de `convencoes.md` | O projeto tem runner de teste | Apagar a seção, e dizer isso em uma linha |
 | Regra de dialeto de banco | O banco tem versão ou sintaxe restrita | Não escrever regra de um banco que o projeto não usa |
 | `hooks/pre-push`, e a config do commitlint que liga a segunda parte do `commit-msg` | O projeto versiona pelo commit — tem config do commitlint ou tag `v*` — ou decide adotar agora | Não instalar o `pre-push`. O `commit-msg` entra assim mesmo, porque carrega a spec; sem config do commitlint, a parte do versionamento sai da frente. A checagem 7D do `spec-analyze` fica `PENDENTE`, e a pendência fica à vista em toda auditoria |
@@ -387,7 +381,7 @@ O template de inventário abre com duas regras que a auditoria depende: nome lit
 
 Skill de QA num projeto sem navegador descreve um procedimento impossível. **Não instalar é a resposta certa**, não instalar vazia.
 
-E instanciar o review a partir de `spec/templates/review.md`: preencher as lacunas `<...>` com o vocabulário real (camadas de autorização e seus códigos de erro, padrões de front, camada de reuso, comandos de verificação), gravar em `spec/_fontes/review.md`, criar os dois frontmatters ao lado, cada um com o `model:` do degrau de revisão daquele runtime — leve no Claude Code, médio no opencode — (nunca `inherit`, que roda o review no tamanho do principal), e rodar `./spec/_fontes/instalar-review.sh`.
+E instanciar o review a partir de `spec/templates/review.md`: preencher as lacunas `<...>` com o vocabulário real (camadas de autorização e seus códigos de erro, padrões de front, camada de reuso, comandos de verificação), gravar em `spec/_fontes/review.md`, criar os dois frontmatters ao lado, cada um com o `model:` do degrau de revisão daquele runtime — leve no Claude Code, médio no OpenCode — (nunca `inherit`, que roda o review no tamanho do principal), e rodar `./spec/_fontes/instalar-review.sh`.
 
 ### Que skill entra, e qual não entra
 
@@ -408,13 +402,15 @@ Antes de ativar, **conferir se já existe hook em uso**, porque `core.hooksPath`
 ls .git/hooks/ | grep -v '\.sample$'
 ```
 
-Se listar algo, **perguntar antes**: o `core.hooksPath` faz esses hooks pararem de rodar, e movê-los para `spec/_fontes/hooks/` é decisão do usuário. Se vier vazio, rodar, com a aprovação dele no aviso de permissão:
+Se listar algo, **perguntar antes**: o `core.hooksPath` faz esses hooks pararem de rodar, e movê-los para `spec/_fontes/hooks/` é decisão do usuário. **A escolha é dele, não sua.** Com a resposta, o trabalho mecânico é do `instalar`:
 
 ```bash
-git config core.hooksPath spec/_fontes/hooks
+K=${SPEC_KIT:-$(d=$PWD; while [ "$d" != / ]; do d=$(dirname "$d"); for n in spec-kit .spec-kit; do [ -f "$d/$n/COMO-REPLICAR.md" ] && echo "$d/$n" && exit; done; done)}
+[ -n "$K" ] || { echo "kit não achado: clone o spec-kit na raiz da pasta dos projetos, ou export SPEC_KIT=<caminho do kit>"; exit 1; }
+python3 "$K/instalar.py" --projeto . --etapa trava --trava sim
 ```
 
-É escrita em `.git/config`, local a este clone e nunca commitada: por isso a aprovação vem antes.
+Troque `sim` por `nao`, conforme a resposta. Sem resposta, rode a mesma chamada sem `--trava`: o `instalar` imprime o que faria e lista a pendência. O `--trava sim` grava `core.hooksPath = spec/_fontes/hooks` no `.git/config`, local a este clone e nunca commitado; por isso a aprovação vem antes. Se já houver hook próprio ou outro `core.hooksPath`, o `instalar` não mexe e lista o que fazer.
 
 Testar depois de ativar, sem sujar o repositório:
 
@@ -466,9 +462,9 @@ job acrescentado ao `.gitlab-ci.yml` no GitLab.
 
 **O `CLAUDE.md` entra em toda chamada de todo agente**, o subagente barato inclusive, e toda sessão nova o grava de novo no cache. Por isso nele fica só o que muda decisão: a tabela completa de travas, com o que cada uma faz e quando dispara, vai para a seção 3.7 do `AMBIENTE-IA.md`, e a medição que sustenta as regras de economia vai para a 3.10. Foi o corte que levou o arquivo do projeto de origem de 18 para 13 KB, cerca de 1,4k tokens a menos em cada chamada.
 
-Na checklist entram, além de uma linha por regra inviolável: o portão de entrega verde (`sh spec/_fontes/verificar-entrega.sh`, que já traz o lint, o formatador, o inventário e a documentação, e vai também em "Stack e comandos"), o teste da camada tocada, onde o critério de `convencoes.md` o pedir, e — onde houver documentação fora da `spec/` — a linha de que a página de uso e o capítulo de dev mudam no **mesmo commit** que o código que eles cobrem. O harness de cada trava instalada fica na seção das travas, junto do comando que o roda. Checklist que não cobra a doc é a que deixa a doc envelhecer em silêncio.
+Na checklist entram, além de uma linha por regra inviolável: o portão de entrega verde (`sh spec/_fontes/verificar-entrega.sh`, que já traz o lint, o formatador, o inventário, a documentação e o preâmbulo, e vai também em "Stack e comandos"), o teste da camada tocada, onde o critério de `convencoes.md` o pedir, e — onde houver documentação fora da `spec/` — a linha de que a página de uso e o capítulo de dev mudam no **mesmo commit** que o código que eles cobrem. O harness de cada trava instalada fica na seção das travas, junto do comando que o roda. Checklist que não cobra a doc é a que deixa a doc envelhecer em silêncio.
 
-A seção **Operação barata** não se escreve do zero: colar de `spec/templates/operacao-barata.md`, que já traz a conta (releitura, gravação e saída), as sete regras na ordem do impacto medido — a 6, "Delegar é o padrão", com os embutidos `Explore`, `Plan`, `general-purpose` e `claude` negados, e a 7, "O preâmbulo pesa" —, mais a tabela de output. **É a seção de maior retorno do arquivo inteiro**, e tem que estar no `CLAUDE.md` em vez de numa skill porque regra que decide como cada chamada é feita precisa estar carregada antes da primeira chamada. O texto aponta para a seção 3.10 do `AMBIENTE-IA.md`, que o passo 9 escreve. Depois da primeira medição no projeto (`python3 .claude/medir-consumo.py`), trocar os números do projeto de origem pelos daqui.
+A seção **Operação barata** não se escreve do zero: colar de `spec/templates/operacao-barata.md`, que já traz a conta (releitura, gravação e saída), as sete regras na ordem do impacto medido — a 6, "Delegar é o padrão", com os embutidos `Explore`, `Plan`, `general-purpose` e `claude` negados, e a 7, "O preâmbulo pesa" —, mais a tabela de output. **É a seção de maior retorno do arquivo inteiro**, e tem que estar no `CLAUDE.md` em vez de numa skill porque regra que decide como cada chamada é feita precisa estar carregada antes da primeira chamada. O texto aponta para a seção 3.10 do `AMBIENTE-IA.md`, que o passo 9 escreve. A conta do cache (camadas, TTL, o que o quebra, as regras de sessão do humano) está no capítulo "O cache de contexto" da `DOCUMENTACAO.md` do kit, e não se copia para o projeto. Depois da primeira medição no projeto (`python3 .claude/medir-consumo.py`), trocar os números do projeto de origem pelos daqui.
 
 Não duplicar as regras nos arquivos de agent: cópia inline é a duplicação que mais deriva, porque ninguém a audita.
 
@@ -480,9 +476,9 @@ Criar como **symlink** para o `CLAUDE.md`, sempre, mesmo em projeto que hoje só
 ln -s CLAUDE.md AGENTS.md
 ```
 
-Um conteúdo, dois nomes. O Claude Code procura `CLAUDE.md`; o opencode, o Codex, o Cursor e o Gemini CLI procuram `AGENTS.md`. Cada um acha o seu e carrega o mesmo texto uma vez.
+Um conteúdo, dois nomes. O Claude Code procura `CLAUDE.md`; o OpenCode, o Codex, o Cursor e o Gemini CLI procuram `AGENTS.md`. Cada um acha o seu e carrega o mesmo texto uma vez.
 
-**Não usar a linha `instructions` do `opencode.json` para isso**, que é o desvio óbvio e está errado: o opencode já varre `AGENTS.md` e `CLAUDE.md` sozinho e **soma** o que estiver em `instructions`. Com a linha, o arquivo entra duas vezes no contexto, em todo turno. Foi o que aconteceu no projeto de origem até 11/08/2026, e ninguém percebeu porque o sintoma é só a conta no fim do mês.
+**Não usar a linha `instructions` do `opencode.json` para isso**, que é o desvio óbvio e está errado: o OpenCode já varre `AGENTS.md` e `CLAUDE.md` sozinho e **soma** o que estiver em `instructions`. Com a linha, o arquivo entra duas vezes no contexto, em todo turno. Foi o que aconteceu no projeto de origem até 11/08/2026, e ninguém percebeu porque o sintoma é só a conta no fim do mês.
 
 Conferir que `AGENTS.md` está coberto pelo ignore junto com o resto (passo 2) e que `ls -l AGENTS.md` mostra o link.
 
@@ -528,11 +524,11 @@ Rodar os quinze, e não declarar pronto sem eles:
 6. **Doc do ambiente honesta:** ler `spec/_IAdoc/AMBIENTE-IA.md` do começo ao fim procurando o que ela afirma e não existe. Todo link relativo resolve, toda contagem confere, a seção 5 usa nomes de arquivo reais deste repositório. Um marcador `<...>` esquecido reprova.
 7. **Travas testadas:** `sh .claude/hooks/safety-net.test.sh`, `node .opencode/plugins/safety-net.test.mjs`, `python3 .claude/hooks/aviso-lote.test.py`, `python3 .claude/hooks/aviso-delegacao.test.py`, `python3 .claude/hooks/aviso-contexto.test.py`, `python3 .claude/hooks/aviso-leitura.test.py`, `python3 .claude/hooks/aviso-plano.test.py`, `python3 .claude/hooks/aviso-consumo.test.py`, `python3 .claude/hooks/aviso-kit.test.py`, `python3 .claude/hooks/aviso-travas.test.py` e `python3 .claude/hooks/trava-pleno.test.py`, todos com zero falhas, o de shell do `safety-net` com timeout longo (pode passar de um minuto). Trava que ninguém rodou não conta como instalada.
 8. **Backup de pé:** `./spec/_fontes/backup.sh` gera o tar, `tar -tzf` mostra a `spec/`, o arquivo de instrução e a pasta de memória, e a data entra em `estado.md`. Só se aplica onde a camada de IA não é versionada, que é o caso padrão deste kit.
-9. **Executor existe de verdade:** para cada tier nomeado na tabela de `spec/roteamento.md`, conferir que o arquivo do agente está no disco (`ls .claude/agents/ .opencode/agents/`). O `explore` do opencode não tem arquivo: é declarado no `opencode.json`, e se confere com `grep explore opencode.json`. Tabela que promete executor barato inexistente faz toda tarefa trivial rodar no modelo principal, e isso não gera erro nenhum: só fatura. Foi o defeito mais caro e mais invisível que este kit já produziu.
+9. **Executor existe de verdade:** para cada tier nomeado na tabela de `spec/roteamento.md`, conferir que o arquivo do agente está no disco (`ls .claude/agents/ .opencode/agents/`). O `explore` do OpenCode não tem arquivo: é declarado no `opencode.json`, e se confere com `grep explore opencode.json`. Tabela que promete executor barato inexistente faz toda tarefa trivial rodar no modelo principal, e isso não gera erro nenhum: só fatura. Foi o defeito mais caro e mais invisível que este kit já produziu.
 10. **Inventário não mente:** `sh spec/_fontes/verificar-inventario.sh` sem nenhuma `FALHA`. Se o projeto não tem inventário, esta e a anterior sobre inventário não se aplicam, e o `spec-analyze` reporta `N/A` na checagem 3.
 11. **Verificadores com fixture:** `sh spec/_fontes/verificar-plano.sh` sem nenhuma falha (sem grafo, ele diz que não há o que validar), `sh spec/_fontes/verificar.test.sh` com zero falhas, e `sh spec/_fontes/verificar-documentacao.sh` verde onde houver documentação. Rodam antes do `spec-analyze`, que é o passo mais caro.
 12. **Medidor e rodapé conferidos:** `python3 .claude/medir-consumo.test.py` e `python3 .claude/statusline.test.py`, com zero falhas. Medidor errado dá número plausível, e só a fixture mostra que a conta está certa; rodapé com faixa errada manda `/clear` na hora errada.
-13. **Review no degrau de revisão:** `grep -H '^model:' spec/_fontes/review-frontmatter-*.txt .claude/agents/review.md .opencode/agents/review.md` mostra cada runtime com o modelo do degrau (leve no Claude, médio no opencode), igual à fonte, e nenhum `inherit`.
+13. **Review no degrau de revisão:** `grep -H '^model:' spec/_fontes/review-frontmatter-*.txt .claude/agents/review.md .opencode/agents/review.md` mostra cada runtime com o modelo do degrau (leve no Claude, médio no OpenCode), igual à fonte, e nenhum `inherit`.
 14. **Portão de entrega:** `sh spec/_fontes/verificar-entrega.test.sh` com zero falhas e `sh spec/_fontes/verificar-entrega.sh` fechando em `entrega verde`, sem nenhuma linha `instancia incompleta`. A régua prova o mecanismo, não a instância: só rodar o portão de verdade prova que as pastas, as extensões e os comandos preenchidos são os do projeto.
 15. **Embutido caro negado:** `grep -c 'Agent(claude)' .claude/settings.json` devolve 1, junto de `Agent(Explore)`, `Agent(Plan)` e `Agent(general-purpose)`. O embutido herda o modelo da sessão, e sem o `deny` a tarefa cai nele sem erro nenhum: só a fatura mostra.
 

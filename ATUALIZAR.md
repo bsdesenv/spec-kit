@@ -2,8 +2,13 @@
 
 > Procedimento para rodar **no Claude, dentro do projeto que vai ser atualizado**.
 >
-> **Uso:** com o kit clonado na raiz da pasta dos projetos, abrir o agente na raiz do projeto e dizer:
+> **Uso:** abrir o agente na raiz do projeto e dizer:
 > *"Instale o ambiente de IA a partir do projeto spec-kit."* A mesma frase serve aqui: o teste abaixo decide.
+>
+> A atualização roda pelo npx, com a versão fixada, ou pelo clone. O npx dispensa o kit clonado:
+> `npx @bsdesenv/spec-kit@1.6.0 atualizar` só diagnostica, e `--aplicar` escreve. Pelo clone, os
+> mesmos comandos são `python3 "$K/atualizar.py"` e `python3 "$K/atualizar.py" --aplicar`. O `git` e
+> o `python3` continuam requisitos nos dois caminhos.
 
 ---
 
@@ -23,12 +28,17 @@
 [ -f spec/produto.md ] && echo "JA TEM: siga este ATUALIZAR.md" || echo "NAO TEM -> PARE: o roteiro e o COMO-REPLICAR.md"
 ```
 
-**Depois, traga o kit em dia e confira a máquina**, antes de ler o resto:
+**Depois, confira a máquina e deixe o kit em dia**, antes de ler o resto. Com o kit clonado, o bloco faz o pull; sem clone, ele usa o pacote do npx:
 
 ```bash
 K=${SPEC_KIT:-$(d=$PWD; while [ "$d" != / ]; do d=$(dirname "$d"); for n in spec-kit .spec-kit; do [ -f "$d/$n/COMO-REPLICAR.md" ] && echo "$d/$n" && exit; done; done)}
-[ -n "$K" ] || { echo "kit não achado: clone o spec-kit na raiz da pasta dos projetos, ou export SPEC_KIT=<caminho do kit>"; exit 1; }
-if [ -z "$(git -C "$K" status --porcelain --untracked-files=no)" ]; then GIT_TERMINAL_PROMPT=0 git -C "$K" pull --ff-only --quiet || echo "kit: o pull não avançou; segue com o kit como está"; else echo "kit: há mudança local no kit; segue sem pull"; fi
+if [ -z "$K" ] && command -v npx >/dev/null 2>&1; then K=$(npx --yes @bsdesenv/spec-kit@1.6.0 caminho 2>/dev/null) || K=; fi
+[ -n "$K" ] || { echo "kit não achado: clone o spec-kit na raiz da pasta dos projetos (ou export SPEC_KIT=<caminho do kit>), ou instale o Node para usar o npx"; exit 1; }
+if [ -d "$K/.git" ]; then
+  if [ -z "$(git -C "$K" status --porcelain --untracked-files=no)" ]; then GIT_TERMINAL_PROMPT=0 git -C "$K" pull --ff-only --quiet || echo "kit: o pull não avançou; segue com o kit como está"; else echo "kit: há mudança local no kit; segue sem pull"; fi
+else
+  echo "kit: pacote npm, sem pull; a versão é a do pacote"
+fi
 sh "$K/conferir-maquina.sh"
 ```
 
@@ -42,7 +52,8 @@ Inegociável, e é o primeiro passo porque, onde a camada de IA não é versiona
 
 ```bash
 K=${SPEC_KIT:-$(d=$PWD; while [ "$d" != / ]; do d=$(dirname "$d"); for n in spec-kit .spec-kit; do [ -f "$d/$n/COMO-REPLICAR.md" ] && echo "$d/$n" && exit; done; done)}
-[ -n "$K" ] || { echo "kit não achado: clone o spec-kit na raiz da pasta dos projetos, ou export SPEC_KIT=<caminho do kit>"; exit 1; }
+if [ -z "$K" ] && command -v npx >/dev/null 2>&1; then K=$(npx --yes @bsdesenv/spec-kit@1.6.0 caminho 2>/dev/null) || K=; fi
+[ -n "$K" ] || { echo "kit não achado: clone o spec-kit na raiz da pasta dos projetos (ou export SPEC_KIT=<caminho do kit>), ou instale o Node para usar o npx"; exit 1; }
 bash "$K/backup.sh"
 ```
 
@@ -58,16 +69,23 @@ As **cópias diretas** estão no `maquina.json` do kit, e o `atualizar.py` diz o
 
 ```bash
 K=${SPEC_KIT:-$(d=$PWD; while [ "$d" != / ]; do d=$(dirname "$d"); for n in spec-kit .spec-kit; do [ -f "$d/$n/COMO-REPLICAR.md" ] && echo "$d/$n" && exit; done; done)}
-[ -n "$K" ] || { echo "kit não achado: clone o spec-kit na raiz da pasta dos projetos, ou export SPEC_KIT=<caminho do kit>"; exit 1; }
+if [ -z "$K" ] && command -v npx >/dev/null 2>&1; then K=$(npx --yes @bsdesenv/spec-kit@1.6.0 caminho 2>/dev/null) || K=; fi
+[ -n "$K" ] || { echo "kit não achado: clone o spec-kit na raiz da pasta dos projetos (ou export SPEC_KIT=<caminho do kit>), ou instale o Node para usar o npx"; exit 1; }
 MEM=~/.claude/projects/$(pwd | sed 's/[^A-Za-z0-9]/-/g')/memory
-python3 "$K/atualizar.py"   # so diagnostica: ok, modo, defasada, falta, editada, adaptada, merge, fora e sobra
+python3 "$K/atualizar.py"   # so diagnostica: ok, modo, defasada, falta, editada, migrar, fora e sobra
+```
+
+Sem o kit clonado, o mesmo diagnóstico sai pelo npx — e ele também não escreve nada:
+
+```bash
+npx @bsdesenv/spec-kit@1.6.0 atualizar
 ```
 
 A cópia sem edição se reconhece pelo histórico do git do kit: `defasada` é igual a uma versão antiga
-da origem, e `editada` é diferente de todas, ou seja, alguém a mudou aqui. O Passo 3 troca a
-primeira e nunca a segunda. A `editada` que o projeto adaptou de propósito e registrou (`--portada`)
-aparece como `adaptada` enquanto o kit não mexe na origem, e como `merge` quando mexe: o Passo 3
-traz a mudança por merge de três vias.
+da origem, e `editada` é diferente de todas — pode ser edição local ou cópia de instalação antiga
+que o histórico não conhece. O kit é soberano nas peças dele: o Passo 3 troca a primeira sozinho, e a
+segunda só com o sim de quem atualiza. Cada estado tem roteiro em `npx @bsdesenv/spec-kit@1.6.0 problemas` (a lista inteira está em
+`PROBLEMAS.md`).
 
 E as **instâncias** que podem não existir neste projeto, porque entraram no kit depois que ele foi instalado (as cópias diretas que faltam o `atualizar.py` já mostrou). Estas são as que mais custam quando faltam:
 
@@ -82,7 +100,8 @@ for alvo in \
   "spec/convencoes-processo.md|estilo de plano, separado de convencoes.md" \
   "spec/_fontes/verificar-documentacao.sh|trava que impede a doc de mentir sobre o codigo" \
   "spec/_fontes/verificar-comentarios.sh|trava contra comentario que virou artigo" \
-  "spec/_fontes/verificar-entrega.sh|portao de entrega: lint, formatador, inventario e documentacao num comando" \
+  "spec/_fontes/verificar-entrega.sh|portao de entrega: lint, formatador, inventario, documentacao e preambulo num comando" \
+  "spec/_fontes/verificar-preambulo.sh|orcamento do preambulo, a quinta etapa do portao" \
 ; do
   arq="${alvo%%|*}"; desc="${alvo#*|}"
   [ -e "$arq" ] && printf "  ok     %s\n" "$arq" || printf "  FALTA  %-42s (%s)\n" "$arq" "$desc"
@@ -121,7 +140,7 @@ echo "=== as fixtures do safety-net cobrem o git grep? ==="
 grep -qF '{REPO}' .claude/hooks/safety-net.fixtures.txt 2>/dev/null && echo "  ok     bloco {REPO} (git grep)" \
   || echo "  FALTA  o bloco {REPO} em .claude/hooks/safety-net.fixtures.txt (Passo 4: acrescentar como veio, com os dois harnesses novos copiados antes)"
 
-echo "=== as fixtures do safety-net cobrem a escrita do opencode? ==="
+echo "=== as fixtures do safety-net cobrem a escrita do OpenCode? ==="
 grep -qF 'apply_patch:' .claude/hooks/safety-net.fixtures.txt 2>/dev/null && echo "  ok     bloco de escrita (edit, write, apply_patch)" \
   || echo "  FALTA  o bloco de escrita em .claude/hooks/safety-net.fixtures.txt (Passo 4: acrescentar; seeders e factories viram PASSA se o projeto os tirou do deny)"
 ```
@@ -143,7 +162,7 @@ E as que **não** se compara assim, porque foram escritas para este projeto:
 | `.claude/skills/spec-analyze/SKILL.md` | As checagens 1 a 4 com os comandos que rodam aqui |
 | `.claude/skills/<projeto>/SKILL.md` e as `references/` | O inventário |
 | `.claude/skills/<projeto>-qa/SKILL.md` | O procedimento de QA |
-| `.claude/agents/mecanico.md` `pleno.md` `navegador.md` `levantamento.md` e `.opencode/agents/mecanico.md` `navegador.md` `pleno.md` | O nome do projeto e o modelo de cada tier: `<MODELO_LEVE>` no mecânico, no levantamento, no `mecanico` e no `navegador`; `<MODELO_MEDIO>` no pleno do Claude e no `review` do opencode; `<MODELO_PLENO>` no `pleno` |
+| `.claude/agents/mecanico.md` `pleno.md` `navegador.md` `levantamento.md` e `.opencode/agents/mecanico.md` `navegador.md` `pleno.md` | O nome do projeto. O modelo é do instalador: placeholder antigo (`<MODELO_LEVE>`, `<MODELO_MEDIO>`, `<MODELO_PLENO>`, `<MODELO_PRINCIPAL>`) vira pendência, e `spec-kit instalar --etapa modelos --modelo HARNESS:PAPEL=ID` grava o valor. O `<MODELO_MEDIO>` legado é lido pelo destino: pleno no `.claude/agents/pleno.md` e no `.opencode/agents/pleno.md`; principal no `opencode.json` e no agente de review |
 | `spec/_fontes/verificar-inventario.sh` | Os caminhos e as categorias de nome deste stack |
 | `spec/_fontes/verificar-documentacao.sh` `verificar-comentarios.sh` `verificar-template.sh` | Os caminhos, as extensões e os arquivos de menu e de rota deste stack |
 | `spec/_fontes/verificar-entrega.sh` | O bloco de variáveis do topo: o lint, as pastas e extensões do front, o formatador do back e as pastas e extensões dele |
@@ -156,47 +175,43 @@ E as que **não** se compara assim, porque foram escritas para este projeto:
 
 **Nessas, a novidade do kit entra por edição pontual, nunca por `cp`.** O passo 4 lista o que procurar em cada uma.
 
+**Escolhas.** Em terminal, o `--aplicar` pergunta a escolha nova que o kit trouxe (hoje, versionar `spec/` e `docs/`) e oferece reabrir as anteriores (agentes, módulos, ignore, versionar, trava), com a resposta atual como padrão. Quem não está em terminal lê a linha `escolhas` do diagnóstico, que diz o gravado e o comando: `python3 <kit>/instalar.py --projeto . --reconfigurar`. Escolha não se muda por edição de arquivo.
+
 ## Passo 3 — Trazer as cópias diretas
 
 ```bash
 python3 "$K/atualizar.py" --aplicar
 ```
 
-Copia o que está `defasada`, `falta` ou `modo`, com o modo da origem, e não toca no resto. Toda peça
-trocada era igual a uma versão do kit, e por isso nada se perde que o git do kit não guarde. Pelo
-mesmo motivo, **com o kit sujo em peça do manifesto o comando recusa** (`--aplicar`, `--portada` e
-`--trocar`): cópia suja não bate com commit nenhum e viraria `editada` inexplicável no projeto —
-commitar ou descartar no kit antes. Fica para a mão:
+Sem o kit clonado, o mesmo `--aplicar` pelo npx:
 
-- **`editada`**: o núcleo do kit chega a todo projeto; a adaptação local é para as características
-  do projeto, nunca uma recusa da atualização. **Peça `core`** (marcada no `maquina.json`: as
-  travas, os validadores e as receitas) não tem adaptação local nenhuma: mecanismo ou política nova
-  se muda **no spec-kit** e desce a todos pela atualização, senão cada projeto, atualizando pelo
-  mesmo kit, anda com uma receita diferente. A peculiaridade do projeto entra pela instância que o
-  core lê (fixtures, listas, conf) e, se não tem onde morar, isso é lacuna do kit: abre-se o ponto
-  de calibração lá. Nessas peças o `--portada` recusa, registro antigo aparece como `fork` (sai com
-  `--trocar` depois de levar o diff ao kit), e a `editada` tem uma saída só. Nas demais, a `editada`
-  tem duas saídas, e as duas são do script, nunca `cp` à mão:
-  - a edição não vale guardar (comentário, nome local, versão velha de um harness): `--trocar
-    <caminho>` põe a cópia do kit;
-  - a edição é adaptação do projeto: ver o diff com a origem, portar a mudança do kit sem perder a do
-    projeto, rodar o harness da peça e registrar com `--portada <caminho>`. O `kit.json` guarda o blob
-    local e o da origem (`adaptadas`), e a peça passa a `adaptada`: conta como em dia, e a versão é
-    gravada. Na próxima vez que o kit mexer na origem, ela aparece como `merge`, e o `--aplicar` faz o
-    merge de três vias com a base exata registrada, sem a mão. Só o conflito volta como `editada`,
-    com o blob da base na dica: `git -C "$K" cat-file blob <base> > /tmp/base && git merge-file
-    <caminho> /tmp/base "$K/<origem>"` deixa as marcas no arquivo; resolver mantendo a mudança do kit
-    e reaplicando a adaptação, rodar o harness e `--portada` de novo. Mexer na cópia depois de
-    registrada também a devolve a `editada`.
+```bash
+npx @bsdesenv/spec-kit@1.6.0 atualizar --aplicar
+```
 
-  As peças do mesmo grupo esperam junto, porque o `maquina.json` agrupa o que só funciona junto: o
-  validador de plano com o harness e as fixtures, cada hook com o teste dele, o medidor com o teste
-  (que fixa a tabela de preços) e o `safety-net` com os dois harnesses. O caso comum é o
-  `pre-commit`, onde o projeto versiona material de IA: ali o `NAO_VERSIONAR` é instância, o Passo 4
-  porta o mecanismo `VERSIONAR_APESAR`, o `--portada` registra, e o `versionamento.test.sh`, que
-  testa esse mecanismo, é cópia direta e anda no mesmo grupo.
-- **`sobra`**: arquivo que o kit apagou de uma pasta de cópia direta, como as fixtures. Sai à mão,
-  um a um, porque o `safety-net` barra `rm -r`.
+O diagnóstico do Passo 2 não escreve; é o `--aplicar` que escreve. Ele copia o que está `defasada`,
+`falta` ou `modo`, com o modo da origem: toda peça dessas era igual a uma versão do kit, e nada se
+perde que o git do kit não guarde. Pelo mesmo motivo, **com o kit sujo em peça do manifesto o comando
+recusa** (`--aplicar`, `--trocar` e `--aceitar`): cópia suja não bate com commit nenhum e viraria
+`editada` inexplicável no projeto — commitar ou descartar no kit antes.
+
+- **`editada`** e **`sobra`**: o kit é soberano nas peças dele, e a escolha é de quem atualiza, não do
+  agente. Num terminal, o `--aplicar` pergunta peça por peça se troca pela versão do kit (ou apaga a
+  sobra) ou mantém a cópia do projeto. **O agente não porta, não mescla e não decide**: ele mostra ao
+  usuário o que o diagnóstico listou e pede que rode o `--aplicar` no terminal; ou, com o sim dele na
+  conversa, roda `--trocar <caminho>` para uma peça ou `--aceitar` para todas. A cópia que sai vai
+  antes a um `tgz` em `~/backups-ia`, com o caminho na tela. No `pre-commit` trocado, as listas do
+  projeto passam antes ao `kit.json` (`git.naoversionar`, `git.liberar`, `git.versionar_apesar`),
+  também com o resto da cópia editado. A peça mantida fica desatualizada, a versão gravada não avança,
+  e o grupo dela espera junto, porque o `maquina.json` agrupa o que só funciona junto: o validador de
+  plano com o harness e as fixtures, cada hook com o teste dele, o medidor com o teste e com o
+  `precos.json` e o `safety-net` com os dois harnesses. Não há porte à mão nem registro de
+  adaptação: o `adaptadas` de versões antigas é ignorado e sai no `--aplicar`. Peculiaridade do
+  projeto entra pela instância que a peça lê (fixtures, listas, conf); se não tem onde morar, é lacuna
+  do kit, e a mudança se faz no spec-kit, que desce a todos pela atualização.
+- **`migrar`**: o kit deixou de portar à mão algo que este projeto fazia. Hoje, duas coisas: o `pre-commit` com listas próprias (as listas vão para o `kit.json`, e a cópia do kit entra) e a feature com grafo pendente e sem `devs:` (ganha `devs: 1`, um dev sem frentes). O `--aplicar` faz as duas e diz o que mudou; sem ele, o diagnóstico só aponta.
+- **`sobra`**: arquivo que o kit apagou de uma pasta de cópia direta, como as fixtures. A mesma
+  escolha da `editada`: no terminal o `--aplicar` pergunta se apaga, e o `--aceitar` apaga com backup.
 - **Fora do manifesto:** o `spec/_fontes/hooks/pre-push`, que só entra onde o projeto versiona pelo
   commit (`chmod +x`), e o `spec/_fontes/backup.sh`, que é instância.
 
@@ -211,7 +226,7 @@ mkdir -p .opencode/plugins
 cd .opencode && npm install && cd ..
 ```
 
-Sem nome de pacote, o `npm install` instala a versão que o `package.json` do kit fixa: a última da linha 1.x do opencode. O kit fica na 1.x porque o `safety-net.js` é da API de plugin da 1.x, e na 2.x a trava some sem erro; o `atualizar.py` acusa o CLI na 2.x. Com o nome do pacote, o npm buscaria a mais nova.
+Sem nome de pacote, o `npm install` instala a versão que o `package.json` do kit fixa: a última da linha 1.x do OpenCode. O kit fica na 1.x porque o `safety-net.js` é da API de plugin da 1.x, e na 2.x a trava some sem erro; o `atualizar.py` acusa o CLI na 2.x. Com o nome do pacote, o npm buscaria a mais nova.
 
 ## Passo 4 — Portar à mão o que é instância
 
@@ -219,10 +234,10 @@ Para cada item abaixo, **conferir se já existe antes de acrescentar**. Projeto 
 
 | Onde | O que procurar, e acrescentar se faltar |
 |---|---|
-| `.claude/agents/` e `.opencode/agents/` | Os executores **`mecanico`** e **`pleno`**, os mesmos papéis no opencode, mais o **`levantamento`** e o **`navegador`** (este só com MCP de navegador e skill de QA instalada; o `explore` do opencode não tem arquivo, é declarado no `opencode.json`). No opencode, os arquivos são `mecanico.md`, `navegador.md` e `pleno.md`; o `navegador.md` também é condicional ao MCP de navegador. Copiar do kit e preencher nome do projeto e modelo. **É a correção de maior retorno deste roteiro**: sem eles a tabela de `roteamento.md` promete executor barato que não existe |
+| `.claude/agents/` e `.opencode/agents/` | Os executores **`mecanico`** e **`pleno`**, os mesmos papéis no OpenCode, mais o **`levantamento`** e o **`navegador`** (este só com MCP de navegador e skill de QA instalada; o `explore` do OpenCode não tem arquivo, é declarado no `opencode.json`). No OpenCode, os arquivos são `mecanico.md`, `navegador.md` e `pleno.md`; o `navegador.md` também é condicional ao MCP de navegador. Copiar do kit, preencher o nome do projeto e deixar o modelo para o instalador. **É a correção de maior retorno deste roteiro**: sem eles a tabela de `roteamento.md` promete executor barato que não existe |
 | `spec/roteamento.md` | A tabela de decisão nomeando **subagente**, não modelo solto, mais a segunda tabela dizendo onde cada nome é declarado nos dois runtimes. Modelo em `spec/templates/roteamento.md` |
 | `spec/roteamento.md` | Na delegação: o gatilho do `review` restrito a **3 ou 4 fases ou antes de fechar feature**. Se estiver escrito "qualquer tarefa de subagente", trocar: o revisor relê a spec inteira a cada chamada |
-| `spec/_fontes/review.md` | A seção **"Quando você roda"** e a **tabela de leitura proporcional ao diff** no lugar da lista de quatro arquivos. Conferir também o `model:` dos dois `review-frontmatter-*.txt`: o modelo do degrau de revisão de cada runtime (leve no Claude Code, médio no opencode), porque `inherit` faz o review rodar no tamanho do principal. Corpo em `spec/templates/review.md`. Reinstalar com `./spec/_fontes/instalar-review.sh` |
+| `spec/_fontes/review.md` | A seção **"Quando você roda"** e a **tabela de leitura proporcional ao diff** no lugar da lista de quatro arquivos. Conferir também o `model:` dos dois `review-frontmatter-*.txt`: o modelo do degrau de revisão de cada runtime (leve no Claude Code, médio no OpenCode), porque `inherit` faz o review rodar no tamanho do principal. Corpo em `spec/templates/review.md`. Reinstalar com `./spec/_fontes/instalar-review.sh` |
 | `spec/convencoes.md` | Na seção de verificação: a linha **"rodar só a camada que o diff tocou"**. Sem ela um diff de front dispara a suíte inteira do backend |
 | `.claude/skills/<projeto>/` | Inventário em **carga sob demanda**: `SKILL.md` com o que não se descobre por comando mais a tabela "considere derivar do código", e `references/backend.md` e `references/frontend.md` com o resto. Modelo em `spec/templates/inventario.md` |
 | `spec/_fontes/verificar-inventario.sh` | Copiar do kit e preencher. **Rodar antes de dar por pronto:** a primeira rodada quase sempre acha nome morto, e corrigir o inventário faz parte da atualização |
@@ -234,7 +249,7 @@ Para cada item abaixo, **conferir se já existe antes de acrescentar**. Projeto 
 | `spec/estado.md` | Se as lacunas fechadas já passarem de umas dez, mover o texto delas para `spec/_arquivo/lacunas-fechadas.md`, deixando no `estado.md` a direção atual, as abertas e as restrições. Ele é o arquivo mais relido da `spec/`: no projeto de origem eram 65 KB lidos 379 vezes, dos quais 55 KB já decididos. Deixar o ponteiro para o arquivo, e ajustar a checagem 7 do `spec-analyze` para varrer os dois |
 | `spec/convencoes-processo.md` | Seção **"Onde grava: os dois artefatos"**, separando `docs/plans/` de `spec/features/`. Modelo em `spec/templates/convencoes-processo.md`; em `convencoes.md` fica só o ponteiro. **Sem ela a `spec/features/` fica vazia para sempre**, que é o defeito que motivou esta atualização |
 | `spec/convencoes.md` | Na seção de verificação: os dois comandos de harness do `safety-net` |
-| `spec/regras.md` | Regra nova: a trava de comando vale nos dois runtimes, e o plugin do opencode não duplica regra. Modelo da razão em "A trava do comando" de `spec/templates/ambiente-ia.md`, e da regra de teste no parágrafo "Trava sem fixture não é trava" de `spec/templates/regras.md` |
+| `spec/regras.md` | Regra nova: a trava de comando vale nos dois runtimes, e o plugin do OpenCode não duplica regra. Modelo da razão em "A trava do comando" de `spec/templates/ambiente-ia.md`, e da regra de teste no parágrafo "Trava sem fixture não é trava" de `spec/templates/regras.md` |
 | `spec/estado.md` | Nas restrições de processo: por que nada é versionado, e a linha do último backup |
 | `.claude/skills/spec-analyze/SKILL.md` | Checagem **7B** (backup), e a nota na checagem 8 de que `features/` vazia é `DIVERGE`, não `N/A`. Modelo em `spec/analyze/SKILL.md` |
 | `.claude/hooks/safety-net.conf` | Se este projeto liberou `migrate`/`db:seed` **editando o `safety-net.sh`** (fork de política, que o kit não admite mais): criar o conf ao lado do hook com `BANCO_NASCE_DE_MIGRATION=1`, conferir que a decisão está registrada em `spec/regras.md`, rodar `--trocar .claude/hooks/safety-net.sh` e manter nas fixtures os casos `PASSA` de migrate/seed, que agora passam pela calibração. O hook volta a ser cópia idêntica do kit, e a política local vive na instância |
@@ -250,11 +265,14 @@ Para cada item abaixo, **conferir se já existe antes de acrescentar**. Projeto 
 | `spec/convencoes.md` | Seção **"Documentação: o que muda junto com o código"**, se o projeto tiver doc fora da `spec/`: a tabela de gatilho, o contrato `cobre:` e as regras de escrita. Modelo em `spec/templates/convencoes.md`. **Sem o `cobre:` não há como saber que uma página envelheceu**, e doc que ensina errado custa mais que doc que não existe |
 | `spec/convencoes.md` | Na seção **Comentários**: os sete critérios e a régua "trava nova nasce com fixture nos dois sentidos". Modelo em `spec/templates/convencoes.md` |
 | `spec/_fontes/` | Os verificadores que tiverem alvo aqui — `verificar-documentacao.sh`, `verificar-comentarios.sh`, `verificar-template.sh` — mais `verificar.test.sh` e `fixtures/`. Preencher as lacunas e rodar o harness até sair com zero falhas; o harness pula com aviso o bloco de verificador não instalado, então não é preciso apagar bloco nem fixture. Verificador sem fixture nos dois sentidos não entra |
+| `spec/_fontes/kit.json` | O bloco `modelos` com o que o instalador gravou por harness e papel. Quem grava é `spec-kit instalar --etapa modelos --modelo HARNESS:PAPEL=ID` (ou a pergunta no terminal); o padrão aplicado não se grava, e a pendência de placeholder aparece enquanto o papel estiver sem resposta |
 | `.claude/skills/spec-analyze/SKILL.md` | Checagem **7** com o inverso (lacuna fechada citada como aberta em arquivo normativo), checagem **7C** (status de feature contra a realidade) e checagem **10** (documentação contra o código). Modelo em `spec/analyze/SKILL.md` |
 | `spec/_fontes/feature.md` | `Q-` mora no `estado.md` e a feature só cita; pergunta que só existe na entrega é `QF-`. Sem essa separação as duas numerações colidem e a lacuna real some do `estado.md`. E a seção **`## Grafo de execução`** com o bloco `plano`, no lugar de `## Tarefas`: é dela que saem as ondas, os donos de arquivo e os contratos. Modelo em `spec/templates/feature.md` |
 | `spec/roteamento.md` | A seção **`## Paralelismo seguro`**: validador antes de gastar token, onda 1 inteira até o `limite`, worker não commita, orquestrador integra e verifica uma vez, falha sobe tier. E a delegação lendo o campo `executor:` do grafo, com a linha `Executor:` do plano como fallback. Modelo em `spec/templates/roteamento.md` |
-| `.claude/agents/` e `.opencode/agents/` | O teto de turnos no frontmatter de cada executor, logo abaixo do `model:`: `maxTurns:` no Claude Code (`mecanico` 30, `pleno` 60, `levantamento` 40; o `navegador` já tinha 40), `steps:` no opencode (`mecanico` 30, `pleno` 60, `navegador` 40; o `maxSteps` antigo está obsoleto). Sem teto, worker que não converge queima token até alguém interromper. São instâncias: acrescentar a linha, sem copiar o arquivo. Modelo nos agentes do kit |
-| `.claude/agents/` e `.opencode/agents/` | O degrau pelo que resta decidir, não pelo tamanho: a `description` do `mecanico` e do `pleno` dos dois runtimes como a do kit (tarefa já desenhada é do `mecanico` em qualquer número de arquivos; o `pleno` pede a linha `Decidir:`), as regras 1, 2 e 7 do `pleno`, `Agent` no `tools:` do `pleno` do Claude Code, `effort:` logo abaixo do `model:` em cada executor do Claude Code (`mecanico` e `pleno` em `high`, `levantamento` e `navegador` em `medium`; sem ele, o `xhigh` da sessão de plano vaza para quem executa), e no opencode o `permission.task` do `pleno` (`"*": deny`, `mecanico` e `explore` em `allow`) e `task: deny` no `mecanico`, que sem ele chama qualquer agente, inclusive o de cima. Conferir no opencode com `opencode debug agent pleno`. São instâncias: editar os trechos, sem copiar o arquivo. Modelo nos agentes do kit |
+| `spec/_fontes/feature.md` e `spec/roteamento.md` | **Porte das frentes entre devs, no template.** Em `spec/_fontes/feature.md`, acrescentar `devs: <n>` no exemplo do bloco `plano`, o campo `frente:` em cada tarefa (a frente 0 é a fundação; de 1 a `devs`, cada dev) e `hubs:` quando houver arquivo central; a tabela de campos acompanha. Em `spec/roteamento.md`, o parágrafo **"Frentes entre devs"**. Modelos em `spec/templates/feature.md` e `spec/templates/roteamento.md`. Sem esse porte, feature nova criada pelo template antigo nasce sem `devs:` e o `verificar-plano.sh` novo a reprova; a instância não se atualiza sozinha, então é edição sua |
+| `spec/_fontes/feature.md` | **O mapa opcional de devs por frente.** Acrescentar `dev_<n>: <nome>` no cabeçalho do exemplo (`dev_0` é a fundação), a linha na tabela de campos e, em `spec/roteamento.md`, a frase do mapa. O `verificar-plano.sh` novo já aceita o campo e confere índice, nome vazio, lacuna, campo repetido e o mesmo nome em duas frentes; sem o porte, a feature antiga continua válida, mas o template não mostra o mapa. O mapa se preenche quando cada dev assume a frente; não é obrigatório no planejamento |
+| `.claude/agents/` e `.opencode/agents/` | O teto de turnos no frontmatter de cada executor, logo abaixo do `model:`: `maxTurns:` no Claude Code (`mecanico` 30, `pleno` 60, `levantamento` 40; o `navegador` já tinha 40), `steps:` no OpenCode (`mecanico` 30, `pleno` 60, `navegador` 40; o `maxSteps` antigo está obsoleto). Sem teto, worker que não converge queima token até alguém interromper. São instâncias: acrescentar a linha, sem copiar o arquivo. Modelo nos agentes do kit |
+| `.claude/agents/` e `.opencode/agents/` | O degrau pelo que resta decidir, não pelo tamanho: a `description` do `mecanico` e do `pleno` dos dois runtimes como a do kit (tarefa já desenhada é do `mecanico` em qualquer número de arquivos; o `pleno` pede a linha `Decidir:`), as regras 1, 2 e 7 do `pleno`, `Agent` no `tools:` do `pleno` do Claude Code, `effort:` logo abaixo do `model:` em cada executor do Claude Code (`mecanico` e `pleno` em `high`, `levantamento` e `navegador` em `medium`; sem ele, o `xhigh` da sessão de plano vaza para quem executa), e no OpenCode o `permission.task` do `pleno` (`"*": deny`, `mecanico` e `explore` em `allow`) e `task: deny` no `mecanico`, que sem ele chama qualquer agente, inclusive o de cima. Conferir no OpenCode com `opencode debug agent pleno`. São instâncias: editar os trechos, sem copiar o arquivo. Modelo nos agentes do kit |
 | `spec/roteamento.md` e `spec/_fontes/feature.md` | Na tabela "Quem executa", a linha do `mecanico` por "já desenhado, em qualquer número de arquivos" e a do `pleno` por "resta decisão, nomeada em `Decidir:`"; os parágrafos "O degrau sai do que resta decidir", "O `pleno` também desce" e "O prompt decide sem escrever o código", a "Falsa segurança" e o parágrafo do esforço reescritos. No template da feature, o campo `decidir` na tabela e no exemplo. Modelo nos templates do kit |
 | `spec/features/*.md` com bloco `plano` | Tarefa aberta com `executor` `pleno`, `sessao` ou `principal` ganha `decidir:`, a decisão que fica com o executor; sem decisão para nomear, o executor desce para `mecanico`. O validador reprova sem isso; tarefa `[concluida]` fica de fora. Conferir com `sh spec/_fontes/verificar-plano.sh` |
 | `spec/_fontes/verificar-plano.sh` e `spec/_fontes/fixtures/plano/` | Cópia direta: o validador e as fixtures não levam nome de projeto. O bloco `fixtures/plano` do `verificar.test.sh` vem junto (cópia direta do Passo 2/3) e roda mesmo sem nenhum verificador estático instalado. |
@@ -266,26 +284,27 @@ Para cada item abaixo, **conferir se já existe antes de acrescentar**. Projeto 
 | `spec/_fontes/verificar-documentacao.sh` | A saída com motivo **`Doc-OK`** (nasceu num projeto e subiu ao kit em 13/11/2026): o `MOTIVO_MINIMO=10` na configuração, o bloco `SAIDA_DOC` logo depois do `falhar()`, a função `data_do_codigo` nova (segundo argumento) e o ` saida` nos dois pontos que calculam a data do **código** coberto — nunca no do capítulo. Copiar do modelo, sem tocar no preenchido. O `verificar.test.sh` novo (cópia direta do Passo 3) cobra os casos: com a instância antiga eles falham, e o porte é o que os faz passar. A regra para quem escreve vai em `spec/convencoes.md` (modelo em `spec/templates/convencoes.md`) |
 | `.claude/skills/spec-analyze/SKILL.md` | Checagens **9B** (economia contra a linha de base, na saída da 9) e **10B** (tabelas do banco contra a tabela de siglas). Modelo em `spec/analyze/SKILL.md` |
 | `.claude/skills/spec-analyze/SKILL.md` | Na checagem **8**: o grafo obrigatório para feature `pronta`/`em-implementacao`, o `PENDENTE` da antiga que ainda vai rodar (a `implementada` fica com `## Tarefas`), o `DIVERGE` da seção vazia ou duplicada em prosa, e a chamada a `sh spec/_fontes/verificar-plano.sh` com zero falhas e o resumo de ondas no relatório. Modelo em `spec/analyze/SKILL.md` |
+| `.claude/precos.json` | **Não é peça do kit.** É arquivo do projeto, escrito pela IA depois da instalação com os preços dos modelos registrados no bloco `modelos` do `spec/_fontes/kit.json`, buscados na página do provedor. Modelo sem preço fica `SEM PRECO` no medidor e `US$ ?` no rodapé. Detalhe em `DOCUMENTACAO.md`, capítulo "O cache de contexto" |
 | `.claude/consumo-baseline.json` | Nasce com `python3 .claude/medir-consumo.py --dias 14 --gravar-baseline`, depois de uma mudança deliberada. Vai no commit só onde a camada de IA é versionada; nos demais é estado local. Se já existia, **regravar depois de aplicar o regime de 07/10/2026**: a linha de base passou a guardar a saída média da sessão principal, e uma antiga só compara as métricas que tem. Regravar de novo depois do `medir-consumo.py` de 13/10/2026 (preço da leitura de cache do `claude-sonnet-5-5` corrigido, passo 3): a antiga guarda as fatias do custo pelo preço velho |
 | `.claude/consumo-kit` | Opcional, uma linha: o commit do kit que o projeto toma como marco, para o `RETRABALHO antes do kit` do medidor (`git rev-parse --short HEAD` do projeto no dia em que o kit foi aplicado). É dado do projeto: a atualização do kit não o cria nem sobrescreve. Sem ele e sem `--kit`, a linha não sai |
-| `spec/_fontes/verificar-entrega.sh` | O **portão de entrega**: copiar do kit e preencher o bloco de variáveis do topo (`LINT`, `LINT_PASTAS`, `LINT_EXTENSOES`, `FORMATADOR`, `FORMATADOR_PASTAS`, `FORMATADOR_EXTENSOES`). Variável vazia desliga a etapa (menos `FORMATADOR_PASTAS`, que vazia tira o filtro de pasta), e marcador `<...>` esquecido sai vermelho. Num comando ele roda o lint nos arquivos alterados e novos, o formatador, o inventário e a documentação que existirem, e fecha com `entrega verde` ou `entrega vermelha`. O `verificar-entrega.test.sh` já veio como cópia direta no Passo 2: rodar até zero falhas, e depois o portão no projeto. Se o portão do projeto já existia sem a `FORMATADOR_PASTAS`, o harness só passa depois do porte dela, na linha da `FORMATADOR_PASTAS` mais abaixo neste passo |
+| `spec/_fontes/verificar-entrega.sh` | O **portão de entrega**: copiar do kit e preencher o bloco de variáveis do topo (`LINT`, `LINT_PASTAS`, `LINT_EXTENSOES`, `FORMATADOR`, `FORMATADOR_PASTAS`, `FORMATADOR_EXTENSOES`). Variável vazia desliga a etapa (menos `FORMATADOR_PASTAS`, que vazia tira o filtro de pasta), e marcador `<...>` esquecido sai vermelho. Num comando ele roda o lint nos arquivos alterados e novos, o formatador, o inventário e a documentação que existirem, e fecha com `entrega verde` ou `entrega vermelha`. O `verificar-entrega.test.sh` já veio como cópia direta no Passo 2: rodar até zero falhas, e depois o portão no projeto. Se o portão do projeto já existia sem a `FORMATADOR_PASTAS`, o harness só passa depois do porte dela, na linha da `FORMATADOR_PASTAS` mais abaixo neste passo **O portão do projeto é instância (lacunas preenchidas), e por isso a etapa `PREAMBULO` não chega sozinha pelo `atualizar.py`**: com o `verificar-preambulo.sh` já copiado (ele é cópia direta, `core`), portar do modelo do kit, sem tocar nas variáveis preenchidas, a linha `PREAMBULO=${ENTREGA_PREAMBULO-sh spec/_fontes/verificar-preambulo.sh}` no bloco do topo, a chamada `verificador preambulo "$PREAMBULO"` depois da de documentação. A etapa não tem lacuna a preencher: as seis variáveis do topo continuam as mesmas. `ENTREGA_PREAMBULO` vazio desliga a etapa. Se o `CLAUDE.md` do projeto já estoura o orçamento, a etapa sai vermelha de cara: cortar o que não muda decisão (passo 4, linha do `CLAUDE.md`), e só em último caso subir a variável `PREAMBULO_CLAUDE_MD` de propósito |
 | `spec/convencoes.md` | Na seção de verificação: a linha **"Fim de toda tarefa"**, com o `sh spec/_fontes/verificar-entrega.sh` e o que ele não roda (a suíte de teste e os verificadores de comentário e de template). Modelo em `spec/templates/convencoes.md` |
 | `CLAUDE.md` | O portão em **Stack e comandos**, e na checklist uma linha só com ele verde no lugar das linhas soltas de lint, formatador, inventário e documentação |
 | `CLAUDE.md` e `spec/_IAdoc/AMBIENTE-IA.md` | **Tirar do `CLAUDE.md` o que não muda decisão.** Ele entra em toda chamada de todo agente. Se ainda traz a tabela completa de travas (cada uma, quando dispara e o que faz) e a medição que sustenta as regras, mover a primeira para a seção 3.7 do `AMBIENTE-IA.md` e a segunda para a 3.10, que é nova, e deixar no `CLAUDE.md` só as travas que mudam decisão, com os comandos dos harnesses. No projeto de origem foi de 18 para 13 KB, uns 1,4k tokens a menos por chamada. Se a 3.10 já existe, conferir só os números |
 | `spec/roteamento.md` | O `claude` entre os embutidos que nunca se usam, ao lado de `Explore`, `Plan` e `general-purpose`, e o parágrafo **"Esforço de raciocínio"**: sessão em `high`, `xhigh` para plano, arquitetura e debug não óbvio, e por que o esforço não se escolhe por disparo. Modelo em `spec/templates/roteamento.md` |
 | `spec/regras.md` | Na regra dos arquivos intocáveis: a frase que estende o `safety-net` ao `git grep` cujo pathspec alcança arquivo rastreado da lista. O `safety-net.sh` novo e os dois harnesses vêm pelo Passo 3 e as fixtures pela linha delas acima. No texto da regra de delegar, o `claude` entre os embutidos negados. Modelo em `spec/templates/regras.md` |
-| `opencode.json` | O `model` de sessão no topo no degrau médio, o `small_model` no leve e o `agent.explore.model` no médio; a sessão do opencode é o degrau médio, desce ao `mecanico`/`navegador` no leve e sobe ao `pleno` no topo. O bloco **`compaction`** com `auto`, `prune` e `reserved: 10000`: o `auto` compacta sozinho quando o contexto enche, o `prune` descarta resultado antigo de ferramenta e o `reserved` é o buffer de tokens que a compactação usa. Modelo em `mcp/opencode.json` do kit, com `<MODELO_LEVE>`, `<MODELO_MEDIO>` e `<MODELO_PLENO>` trocados pelos modelos deste projeto |
+| `opencode.json` | O `model` e o `small_model` de hoje usam os placeholders `<MODELO_PRINCIPAL>` e `<MODELO_LEVE>`, e o `explore` segue o principal; o instalador grava as respostas do bloco `modelos` do `kit.json`. O bloco **`compaction`** com `auto`, `prune` e `reserved: 10000`: o `auto` compacta sozinho quando o contexto enche, o `prune` descarta resultado antigo de ferramenta e o `reserved` é o buffer de tokens que a compactação usa. Modelo em `mcp/opencode.json` do kit |
 | `~/.claude/settings.json`, que é da máquina e não do projeto | `effortLevel` em `high`, uma vez por máquina. Este roteiro não escreve nas configurações do usuário: conferir com `grep effortLevel ~/.claude/settings.json` e, se faltar, dizer ao usuário o que pôr |
 | `.claude/skills/spec-analyze/SKILL.md` | Na checagem **9B**: a nota de que as linhas `COMPOSICAO DO CUSTO`, `SAIDA`, `PREAMBULO`, `RACIOCINIO`, `GRAVACAO` e `CUSTO POR ENTREGA` do medidor entram no relatório com o número, sem reprovar sozinhas. Modelo em `spec/analyze/SKILL.md` |
 | `spec/_fontes/verificar-entrega.sh` | A variável **`FORMATADOR_PASTAS`**: os prefixos de pasta cujos arquivos o formatador recebe, no formato de `LINT_PASTAS` (ex.: `backend`). Sem ela o formatador recebe todo arquivo alterado com a extensão certa, de qualquer pasta, e reescreve no lugar até as fixtures de `spec/_fontes/fixtures/`, que são a entrada dos verificadores. Conferir com `grep -q FORMATADOR_PASTAS spec/_fontes/verificar-entrega.sh`; se faltar, guardar os valores das outras cinco variáveis, copiar o do kit por cima, repô-los no bloco do topo e preencher a nova com as pastas do back. Vazia, ela **não** pula a etapa: tira o filtro e vale para todas as pastas, como era antes da variável. O `verificar-entrega.test.sh` (cópia direta, que o Passo 3 traz) exercita este arquivo vizinho, e com a instância antiga os casos do formatador falham: rodá-lo só depois deste porte, até zero falhas, e então o portão no projeto |
 | `spec/_fontes/backup.sh` | O bloco **`CAMADA`**: a lista das peças da camada de IA que vão no pacote além da memória do runtime. Não é cópia direta, e por isso fica fora do `maquina.json`. Onde a camada é versionada, `CAMADA` fica **vazio**: o git já guarda o histórico dela, e o pacote leva só a memória, que mora em `~/.claude/projects/`, fora do repositório. Onde não é, vale o valor do kit, como veio. A linha que pede registrar a data em `spec/estado.md` só sai quando o pacote leva alguma peça além da memória. Conferir com `grep -q '^CAMADA=' spec/_fontes/backup.sh`; se faltar, copiar o do kit por cima, `chmod +x` e esvaziar o valor onde a camada é versionada. O Passo 1 segue rodando o do kit, de `CAMADA` cheio |
-| `spec/_fontes/hooks/pre-commit` | O mecanismo do **`VERSIONAR_APESAR`**, **antes** de copiar o `versionamento.test.sh` e **preservando o `NAO_VERSIONAR` deste projeto**. São três peças. O laço da exceção no começo do `while read` dos intrusos, com o idioma `${VERSIONAR_APESAR[@]+"${VERSIONAR_APESAR[@]}"}`, porque array vazio sob `set -u` aborta com `unbound variable` no bash anterior ao 4.4 (o macOS traz o 3.2). O título "E cobrir de vez", que só sai quando há comando embaixo (o kit junta os comandos na variável `COBRIR` antes de imprimir). E o bloco `VERSIONAR_APESAR`, logo abaixo do `NAO_VERSIONAR`: vazio no kit, mas **sempre presente**, em duas linhas (`VERSIONAR_APESAR=(` e `)`, cada uma sozinha), porque é o único formato que o awk do harness reconhece, e sem o bloco o caso do `.env.example` falha. Preenche-se só com caminho exato que um prefixo do `NAO_VERSIONAR` barraria sem querer (ex.: `backend/.env.example`, modelo sem segredo e versionado, com `backend/.env` na lista: o prefixo o barraria junto com o `backend/.env.production`, que esse sim continua barrado). Conferir com `grep -q VERSIONAR_APESAR spec/_fontes/hooks/pre-commit`; onde o `pre-commit` é cópia direta, o passo 3 já o trouxe e a conferência basta; onde é instância, o caminho curto é copiar o do kit por cima e repor o `NAO_VERSIONAR` do projeto. **Só depois** copiar o `versionamento.test.sh` do kit (`chmod +x`) e rodar até zero falhas: ele agora testa o `pre-commit`, trocando as duas listas por listas de fixture, e com um `pre-commit` sem o bloco os casos da exceção falham |
+| `spec/_fontes/hooks/pre-commit` | **Não se porta à mão.** O `pre-commit` é peça core: o mesmo hook em todo projeto. As listas do projeto (o que ele soma ao `NAO_VERSIONAR` do kit, o que tira dele e o `VERSIONAR_APESAR`) moram no `spec/_fontes/kit.json`, no bloco `git`: `naoversionar`, `liberar` e `versionar_apesar`. Se a cópia deste projeto tinha lista própria e mais nada diferente, o `--aplicar` leva as listas para o kit.json e troca a cópia pela do kit, sem perguntar (estado `migrar`). Se tinha outra edição, fica `editada`: aceita a troca, as listas vão ao kit.json do mesmo jeito; mantida, ela fica desatualizada. Conferir depois com `grep -c '"naoversionar"\|"liberar"\|"versionar_apesar"' spec/_fontes/kit.json`, quando a lista do projeto existia; a escolha de versionar fica em `git.versionar`. Depois copiar o `versionamento.test.sh` do kit (`chmod +x`) e rodar até zero falhas |
 | `.claude/skills/spec-analyze/SKILL.md` | Na checagem **6** (links entre arquivos da spec): o `-not -path 'spec/_backup-*'` no `find`, e o aviso, depois do parágrafo do `case`, de que `spec/_backup-*` fica de fora. O backup é cópia literal do que existia antes da instalação, com os links relativos à raiz de onde veio: não se corrige, e varrê-lo dá falso positivo a cada rodada. Conferir com `grep -c '_backup-' .claude/skills/spec-analyze/SKILL.md`: 0 é o que falta. Modelo em `spec/analyze/SKILL.md` |
 | `.claude/settings.json` | Em `hooks`, a chave **`SessionStart`** do `aviso-consumo` (matcher de `startup` e `clear`, timeout 20), copiada do `claude/settings.json` do kit sem mexer nas outras. No mesmo `SessionStart`, a entrada do `aviso-kit` (timeout 10), que avisa o usuário quando o kit tem tag mais nova que a gravada no `spec/_fontes/kit.json`. Conferir com `grep -c 'aviso-consumo\|aviso-kit' .claude/settings.json`: 2. A fiação do `aviso-travas` (no mesmo `SessionStart`, timeout 20, e no `Stop`) e o `onFailure` das travas, o `atualizar.py --aplicar` do Passo 3 já pôs; com formato próprio, colar o trecho que ele imprimiu. Conferir com `grep -c 'hooks/aviso-travas.py' .claude/settings.json`: 2, e `grep -c '"onFailure": "block"' .claude/settings.json`: 2 |
 | `spec/roteamento.md` | Depois do parágrafo "Fica na sessão principal só o que nenhum degrau abaixo resolve": o parágrafo do parecer de consumo, que é do `pleno` pela skill `consumo`. Modelo em `spec/templates/roteamento.md` |
 | `.claude/skills/spec-analyze/SKILL.md` | Na checagem **9B**: o parágrafo final que entrega o juízo à skill `consumo`. Modelo em `spec/analyze/SKILL.md` |
 | `CLAUDE.md` | `consumo` na lista de harnesses de aviso, onde ela existir |
-| `.claude/consumo-baseline.json` | Regravar depois da atualização, porque a base antiga não tem as chaves de qualidade (`custo_chamada`, `pct_erros`, `git.pct_retrabalho`). Usar só a janela posterior à atualização e esperar 100 chamadas: `python3 .claude/medir-consumo.py --dias <n> --gravar-baseline` |
+| `.claude/consumo-baseline.json` | Regravar depois da atualização, porque a base antiga não tem as chaves de qualidade (`custo_chamada`, `pct_erros`, `git.pct_retrabalho`) nem as da taxa de acerto do cache (`acerto_principal`, `acerto_subagentes`). Usar só a janela posterior à atualização e esperar 100 chamadas: `python3 .claude/medir-consumo.py --dias <n> --gravar-baseline` |
 | `.claude/skills/spec-analyze/SKILL.md` | Na checagem **1**: a linha que pula o que não é tabela, logo depois do `for`, e o parágrafo que a explica, depois de "Procurar pelo nome da tabela". Em PHP: `grep -qE '^(abstract class|interface|trait|enum) ' "$f" && continue`. Sem ela, interface, trait, enum ou classe abstrata na pasta dos models sai como entidade ausente, e o relatório passa a ter falso positivo. Conferir com `sed -n '/### 1\./,/### 2\./p' .claude/skills/spec-analyze/SKILL.md | grep -c continue`: 0 é o que falta. Rodar o comando antes de gravar. Modelo em `spec/analyze/SKILL.md` |
 | `spec/_fontes/hooks/spec-acompanha` | A função **`mtime`**, que lê a data do arquivo pelo `stat -c %Y` do GNU e, no macOS, pelo `stat -f %m` do BSD: sem ela, no macOS, todo doc parecia de 1970 e o commit era barrado com a spec em dia. Pôr a função acima do `mtime_do_doc` e trocar nele as duas chamadas `stat -c %Y ... \|\| echo 0` por `mtime`, **sem tocar no bloco `GATILHOS`**. Modelo em `hooks/spec-acompanha` do kit. Conferir com `grep -c 'stat -f %m' spec/_fontes/hooks/spec-acompanha`: 1. O `versionamento.test.sh` novo tem o caso do macOS e falha até este porte |
 | `spec/_IAdoc/AMBIENTE-IA.md` | **Por último**, como sempre. Refletir o que passou a existir: trava nos dois runtimes, harness, `AGENTS.md`, backup, os dois artefatos de plano, o portão de entrega na seção 3.7, o `Agent(claude)` negado, a seção 3.10 de consumo, o "Contém" do `CLAUDE.md` dizendo o que ficou nele e o que foi para a 3.7 e a 3.10, e nos comandos da seção 9 o portão e o `git config push.followTags true`; o `VERSIONAR_APESAR` ao lado do `NAO_VERSIONAR`, na descrição do `pre-commit`; e, onde a camada de IA é versionada, o backup só da memória; e a seção 3.9 como a do modelo, que diz que trava, validador e receita se mudam no kit, nunca no projeto. **Não passa do tamanho do modelo** (regra 3 de `spec/templates/ambiente-ia.md`): comparar com `wc -c spec/_IAdoc/AMBIENTE-IA.md "$K/spec/templates/ambiente-ia.md"` e, se passar, enxugar levando para link o que já está em outro arquivo (a `spec/`, o script, o harness), nunca copiando. É `spec/`: o texto novo vai ao usuário antes de gravar. Modelo em `spec/templates/ambiente-ia.md`. E o ciclo de consumo: a skill `consumo` na 3.4, o `aviso-consumo` na 3.7, o parágrafo do ciclo na 3.10 e o harness na seção 9, com o modelo em `spec/templates/ambiente-ia.md`. |
@@ -299,7 +318,7 @@ ln -s CLAUDE.md AGENTS.md
 git check-ignore -v AGENTS.md          # tem que casar; se nao, cobrir no ignore
 ```
 
-E **remover** a linha `"instructions": ["CLAUDE.md"]` do `opencode.json`, se houver. Com o `AGENTS.md` presente, ela faz o arquivo entrar duas vezes no contexto em todo turno: o opencode já varre `AGENTS.md` e `CLAUDE.md` sozinho e soma o que está em `instructions`.
+E **remover** a linha `"instructions": ["CLAUDE.md"]` do `opencode.json`, se houver. Com o `AGENTS.md` presente, ela faz o arquivo entrar duas vezes no contexto em todo turno: o OpenCode já varre `AGENTS.md` e `CLAUDE.md` sozinho e soma o que está em `instructions`.
 
 ## Passo 6 — Verificar
 
@@ -307,8 +326,7 @@ Nenhuma atualização conta como pronta sem isto:
 
 ```bash
 sh .claude/hooks/safety-net.test.sh            # tem que sair com zero falhas; pode passar de um minuto
-sh spec/_fontes/hooks/versionamento.test.sh    # idem, com o pre-commit já portado (Passo 4) antes de copiar este harness:
-                                               # sem o bloco VERSIONAR_APESAR, os casos da exceção falham
+sh spec/_fontes/hooks/versionamento.test.sh    # idem, depois do --aplicar: o pre-commit já é o do kit, e as listas do projeto estão no kit.json
 node .opencode/plugins/safety-net.test.mjs     # idem, se o projeto usa opencode
 sh spec/_fontes/verificar-inventario.sh        # sem nenhuma FALHA, se o projeto tem inventário
 sh spec/_fontes/verificar-plano.sh             # zero falhas em spec/features; sem grafo, diz que nao ha o que validar
@@ -346,7 +364,7 @@ E, por último, rodar a skill `spec-analyze` inteira, que é o passo mais caro. 
 
 Relatar: o que foi substituído, o que foi portado à mão, o que ficou pendente do usuário (só o que pede decisão dele) e onde está o tar do passo 1.
 
-**A lista do que chegou, para o parecer de consumo.** A skill `consumo` fecha o ciclo anterior pelas correções de consumo que o kit fez desde o parecer anterior, e o `pleno` que a roda em segundo plano pode não ter permissão para ler fora da raiz. A atualização deixa a lista no projeto, regravada a cada vez; ela vai no commit só onde a camada de IA é versionada, como a linha de base:
+**A lista do que chegou, para o parecer de consumo.** A skill `consumo` fecha o ciclo anterior pelas correções de consumo que o kit fez desde o parecer anterior, e o `pleno` que a roda em segundo plano pode não ter permissão para ler fora da raiz. A atualização deixa a lista no projeto, regravada a cada vez; ela vai no commit só onde a camada de IA é versionada, como a linha de base. Com o kit vindo do npx, não há o histórico de commits do kit: esta lista pede o clone:
 
 ```bash
 K=${SPEC_KIT:-$(d=$PWD; while [ "$d" != / ]; do d=$(dirname "$d"); for n in spec-kit .spec-kit; do [ -f "$d/$n/COMO-REPLICAR.md" ] && echo "$d/$n" && exit; done; done)}

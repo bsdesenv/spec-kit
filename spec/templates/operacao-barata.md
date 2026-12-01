@@ -6,6 +6,7 @@
 > numa skill: regra que decide **como** cada chamada é feita tem de estar carregada antes da
 > primeira chamada. Ajustar os números do projeto depois da primeira medição
 > (`python3 .claude/medir-consumo.py`); até lá, valem os do projeto de origem, que estão datados.
+> A conta do cache mora no capítulo "O cache de contexto" da `DOCUMENTACAO.md` do kit.
 > Os agentes citados são os do kit; sem MCP de navegador, apagar a regra 5 e o `navegador` da 6.
 
 ---
@@ -115,32 +116,9 @@ de cache de 1 hora a 2×, como o medidor faz desde então, 22%, 40% e 38%, na li
 
 ---
 
-## O que **não** funciona, e já foi tentado
+## O que **não** funciona, e o cache
 
-- **Enxugar o `CLAUDE.md` antes de encurtar as sessões.** Com o contexto médio em 243k, o preâmbulo
-  fixo era 35k, e cortar 1 KB ali devolvia 0,1% da conta. Com as sessões curtas (70k), o preâmbulo
-  virou a peça maior e enxugar passou a pagar. A ordem importa: primeiro a sessão curta, depois o
-  arquivo curto, tirando o que não muda decisão, nunca a regra.
-- **Pedir "seja conciso" para cortar a saída.** Em 01/09 a saída era 12% da conta; em 07/10, 35%, e
-  quase toda raciocínio, que o texto da resposta não mostra. A alavanca é o esforço da sessão, não
-  o tamanho da resposta.
-- **Desligar MCP server para economizar preâmbulo.** Parece a economia óbvia e quase nunca é: no
-  projeto de origem os três servers somavam 10,2k de um preâmbulo que ia de 35k a 208k — 5% no
-  melhor caso, contra perder a verificação em tela que o checklist exige. Em 07/10/2026 as
-  ferramentas dos MCPs já entravam adiadas, só pelo nome. Medir com `medir-mcp.py` **antes** de
-  desligar qualquer um, e só desligar server grande cuja ferramenta a tarefa não vá tocar.
-- **Negar ferramenta embutida ou skill no `permissions.deny` para encurtar o preâmbulo.** Testado
-  em 07/10/2026: ferramenta embutida e `Skill(...)` negadas continuam na lista que o modelo recebe.
-  Saem dela só o `Agent(...)` e o servidor MCP negado inteiro (`mcp__<servidor>`), e este encurta
-  de fato: conector sem uso leva junto ferramentas que entram com o schema inteiro.
-- **Regra sem trava.** As regras acima envelhecem em duas semanas se ninguém medir. Três sinais as
-  mantêm vivas: o rodapé a cada turno; o `.claude/hooks/aviso-lote.py`, que no Claude Code põe uma
-  linha no contexto a cada três respostas seguidas com uma ferramenta só — a regra do lote,
-  sozinha, chegou a 96,3% de respostas solitárias; o `.claude/hooks/aviso-contexto.py`, que avisa,
-  no fim de cada resposta acima de 120k, que tarefa nova pede `/clear` e quanto a pausa regrava; o
-  `.claude/hooks/aviso-leitura.py`, que avisa quando um resultado
-  de leitura passa de 8 KB na sessão principal; o `.claude/hooks/aviso-delegacao.py`, que avisa
-  quando a sessão principal dirige o navegador; e o `medir-consumo.py`, que compara com a linha
-  de base em `.claude/consumo-baseline.json` sempre que ela existe e é cobrado pela checagem 9B do
-  `spec-analyze`. O custo é por tarefa: o tier mais barato compatível executa, na escada do
-  `roteamento.md`, e a medição reporta a fatia delegada a subagente contra a meta.
+Os becos já tentados (enxugar o `CLAUDE.md` antes de encurtar as sessões, pedir "seja conciso",
+desligar MCP, negar ferramenta embutida) e as travas que mantêm as regras vivas estão na seção 13 da
+`DOCUMENTACAO.md` do kit. O cache de contexto (camadas, TTL, o que o quebra, regras de sessão) tem
+um capítulo só, "O cache de contexto", na mesma seção: não repetir aqui.

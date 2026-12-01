@@ -71,7 +71,7 @@ Ele confronta cada nome **citado** no inventário e nas suas referências com o 
 
 **Por que existe.** O arquivo cuja única função é dar o nome exato é o que envelhece mais rápido, porque muda a cada commit e ninguém relê. Nos dois projetos onde a checagem foi rodada pela primeira vez ela achou nome morto de cara: em um, 13 nomes herdados de um rename que chegou ao código e não à skill; no outro, 8, entre store comentada, arquivo movido para a pasta de código morto e componentes que nunca existiram. Nos dois casos o agente que perguntasse "o nome exato" receberia o errado e gastaria o turno atrás de um arquivo inexistente.
 
-**Se o projeto ainda não tem o script**, copiar `verificar-inventario.sh` do kit para `spec/_fontes/` e preencher as lacunas. Enquanto não tiver, conferir seção por seção contra a fonte correspondente, à mão.
+**Se o projeto ainda não tem o script**, copiar `scripts/projeto/verificar-inventario.sh` do kit para `spec/_fontes/` e preencher as lacunas. Enquanto não tiver, conferir seção por seção contra a fonte correspondente, à mão.
 
 **O script não cobre omissão** (o que existe no disco e não está citado). Para isso, rodando com `bash`, não com `sh`:
 
@@ -288,7 +288,7 @@ Três números decidem, e os três estão nas primeiras linhas da saída:
 
 O custo de uma sessão é a soma do contexto de cada chamada, e o contexto só cresce: dobrar o número de idas ao servidor mais que dobra a conta. Por isso o primeiro sinal vale mais que os outros dois somados.
 
-As linhas `COMPOSICAO DO CUSTO`, `SAIDA`, `PREAMBULO`, `RACIOCINIO`, `GRAVACAO` e `CUSTO POR ENTREGA` não reprovam sozinhas: entram no relatório com o número, para comparar com a linha de base o efeito do esforço de raciocínio e do `CLAUDE.md` curto.
+As linhas `COMPOSICAO DO CUSTO`, `SAIDA`, `PREAMBULO`, `RACIOCINIO`, `GRAVACAO` e `CUSTO POR ENTREGA` não reprovam sozinhas: entram no relatório com o número, para comparar com a linha de base o efeito do esforço de raciocínio e do `CLAUDE.md` curto. As do cache (`TAXA DE ACERTO do cache`, `REGRAVACOES inteiras`, `TTL recomendado`) também entram com o número, e o `ALERTA` da taxa, quando sair, vai no relatório com a causa que o script der; o que elas significam está no capítulo "O cache de contexto" da `DOCUMENTACAO.md` do kit.
 
 **Reportar o número, nunca só o veredito.** "92,5% das respostas com uma ferramenta" muda comportamento; "está caro" não.
 
@@ -309,7 +309,7 @@ Reportar ao usuário, sempre com o número e nunca só o veredito:
 - os **três maiores ofensores** de `O QUE OCUPA O CONTEXTO`;
 - cada meta que o script marca **VIOLADA**: lote e, no Claude Code, delegação a subagente (≥ 50% das chamadas);
 - no bloco do Claude Code, as linhas `AGENTE <tipo>`: a divisão por tipo e o degrau que nunca aparece (ex.: tela pesada no contexto e nenhum `AGENTE navegador`);
-- a linha `DELTA`, quando houver linha de base, e qualquer modelo em `SEM PRECO`.
+- a linha `DELTA`, quando houver linha de base, e qualquer modelo em `SEM PRECO`; linha de base sem `acerto_principal` é anterior à taxa de acerto e pede regravação.
 
 A linha de base só muda com `--gravar-baseline`, depois de uma mudança deliberada; onde a camada de IA é versionada, ela vai no commit. Sem os arquivos de sessão que o script lê, `N/A`.
 
@@ -329,7 +329,7 @@ A última é a que importa: as outras achatam erro de digitação, esta acha doc
 
 Rodou verde? A doc está viva. Reprovou em "vencida"? Ler o `git log` do que a página cobre antes de tocar no texto: metade das vezes a mudança foi interna e só a data precisa subir; a outra metade é tela que mudou e ninguém contou a quem usa.
 
-**Se o projeto ainda não tem o script**, copiar `verificar-documentacao.sh` do kit para `spec/_fontes/` e preencher as lacunas. Sem ele esta checagem é `N/A`, e a doc envelhece sem nada avisar.
+**Se o projeto ainda não tem o script**, copiar `scripts/projeto/verificar-documentacao.sh` do kit para `spec/_fontes/` e preencher as lacunas. Sem ele esta checagem é `N/A`, e a doc envelhece sem nada avisar.
 
 ### 10B. Tabelas do banco contra a tabela de siglas
 

@@ -3,9 +3,11 @@
 
 Prova os dois sentidos (avisa quando a ultima tag e mais nova, cala quando o projeto esta nela ou
 depois dela) e o silencio em todo caso sem dado: sem kit.json, sem kit, sem tag, kit.json quebrado.
+Na porta npm, sem kit clonado, um npm falso no PATH diz a versao do registro, uma vez por dia.
 """
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -22,7 +24,7 @@ def conferir(nome, ok):
 
 
 def git(cwd, *args):
-    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=cwd, check=True,
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args], cwd=cwd, check=True,
                    capture_output=True)
 
 
@@ -114,6 +116,102 @@ with tempfile.TemporaryDirectory() as tmp:
     os.makedirs(os.path.join(fundo, "spec", "_fontes"))
     conferir("acha .spec-kit, de projeto numa subpasta",
              "disponível" in aviso(rodar({"versao": "v1.0.0"}, pasta=fundo)[1]))
+
+    # Porta npm: projeto do npx, sem kit clonado. O npm falso anota cada chamada e responde o que
+    # NPM_VERSAO manda; NPM_MODO=falha sai com erro e NPM_MODO=trava nunca responde.
+    falso = os.path.join(tmp, "npm-falso")
+    os.makedirs(falso)
+    chamadas = os.path.join(tmp, "npm-chamadas.txt")
+    with open(os.path.join(falso, "npm"), "w") as f:
+        f.write(f'#!/bin/sh\necho "$npm_config_update_notifier $*" >> "{chamadas}"\n'
+                'case "$NPM_MODO" in\nfalha) exit 1 ;;\ntrava) exec sleep 30 ;;\nesac\necho "$NPM_VERSAO"\n')
+    os.chmod(os.path.join(falso, "npm"), 0o755)
+    com_npm = falso + os.pathsep + os.environ.get("PATH", "")
+    sem_npm = os.path.join(tmp, "sem-npm")
+    os.makedirs(sem_npm)
+    os.symlink(shutil.which("git"), os.path.join(sem_npm, "git"))
+
+    def projeto_npx(nome):
+        p = os.path.join(tmp, "npx", nome)
+        os.makedirs(os.path.join(p, "spec", "_fontes"))
+        git(p, "init", "-q")
+        return p
+
+    def marca_de(p):
+        return os.path.join(p, ".git", "spec-kit-busca")
+
+    def ler(caminho):
+        with open(caminho) as f:
+            return f.read()
+
+    def chamadas_npm():
+        return ler(chamadas).splitlines() if os.path.exists(chamadas) else []
+
+    a = projeto_npx("a")
+    rc, out = rodar({"versao": "v2.0.0", "porta": "npm"}, pasta=a, PATH=com_npm, NPM_VERSAO="2.2.0")
+    conferir("porta npm sem kit: busca o registro e avisa com as duas versoes",
+             rc == 0 and "v2.2.0 disponível" in aviso(out) and "está em v2.0.0" in aviso(out))
+    conferir("porta npm: o aviso dá o comando do npx na versão nova, e não o ATUALIZAR.md do kit",
+             "npx @bsdesenv/spec-kit@2.2.0 atualizar --aplicar" in aviso(out)
+             and "npx @bsdesenv/spec-kit@2.2.0 caminho" in aviso(out) and "ATUALIZAR.md" not in aviso(out))
+    conferir("a busca e um npm view do pacote, com o aviso do npm desligado",
+             chamadas_npm() == ["false view @bsdesenv/spec-kit version"])
+    conferir("a marca guarda a versao lida do registro, sem o v", ler(marca_de(a)) == "2.2.0")
+    rc, out = rodar({"versao": "v2.0.0", "porta": "npm"}, pasta=a, PATH=com_npm, NPM_VERSAO="9.9.9")
+    conferir("segunda sessao no mesmo dia: nao chama o npm e avisa pela marca",
+             "v2.2.0 disponível" in aviso(out) and len(chamadas_npm()) == 1)
+    os.utime(marca_de(a), (velho, velho))
+    rc, out = rodar({"versao": "v2.0.0", "porta": "npm"}, pasta=a, PATH=com_npm, NPM_MODO="falha")
+    conferir("marca de mais de um dia e registro fora do ar: sai 0 em silencio, marca guarda a versao antiga",
+             (rc, out) == (0, "") and len(chamadas_npm()) == 2 and ler(marca_de(a)) == "2.2.0"
+             and time.time() - os.path.getmtime(marca_de(a)) < 60)
+    os.utime(marca_de(a), (velho, velho))
+    rc, out = rodar({"versao": "v2.0.0", "porta": "npm"}, pasta=a, PATH=com_npm, NPM_VERSAO="2.3.0")
+    conferir("marca velha busca de novo e avisa a versao nova",
+             "v2.3.0 disponível" in aviso(out) and len(chamadas_npm()) == 3)
+
+    f1 = projeto_npx("falha")
+    conferir("npm que falha: sai 0 em silencio",
+             rodar({"versao": "v2.0.0", "porta": "npm"}, pasta=f1, PATH=com_npm, NPM_MODO="falha") == (0, ""))
+    conferir("a falha conta o dia: a sessao seguinte nao chama o npm",
+             rodar({"versao": "v2.0.0", "porta": "npm"}, pasta=f1, PATH=com_npm, NPM_MODO="falha") == (0, "")
+             and len(chamadas_npm()) == 4)
+    t1 = projeto_npx("trava")
+    inicio = time.time()
+    rc, out = rodar({"versao": "v2.0.0", "porta": "npm"}, pasta=t1, PATH=com_npm, NPM_MODO="trava")
+    conferir("npm que nao responde: corta em 5 s e sai 0 em silencio", (rc, out) == (0, "") and time.time() - inicio < 8)
+    s1 = projeto_npx("sem-npm")
+    conferir("sem npm no PATH: sai 0 em silencio e nao gasta o dia",
+             rodar({"versao": "v2.0.0", "porta": "npm"}, pasta=s1, PATH=sem_npm) == (0, "")
+             and not os.path.exists(marca_de(s1)))
+
+    i1 = projeto_npx("igual")
+    conferir("registro com a mesma versao: cala",
+             rodar({"versao": "v2.3.0", "porta": "npm"}, pasta=i1, PATH=com_npm, NPM_VERSAO="2.3.0") == (0, ""))
+    m1 = projeto_npx("menor")
+    conferir("registro com versao menor: cala",
+             rodar({"versao": "v2.3.0", "porta": "npm"}, pasta=m1, PATH=com_npm, NPM_VERSAO="2.2.9") == (0, ""))
+    n1 = projeto_npx("numerica")
+    conferir("versao do registro comparada como numero: 2.10.0 e mais nova que 2.9.0",
+             "v2.10.0 disponível" in aviso(rodar({"versao": "v2.9.0", "porta": "npm"}, pasta=n1, PATH=com_npm,
+                                                 NPM_VERSAO="2.10.0")[1]))
+
+    antes = len(chamadas_npm())
+    semgit = os.path.join(tmp, "npx", "sem-git")
+    os.makedirs(os.path.join(semgit, "spec", "_fontes"))
+    conferir("projeto sem git: sai 0 em silencio, sem npm",
+             rodar({"versao": "v2.0.0", "porta": "npm"}, pasta=semgit, PATH=com_npm, NPM_VERSAO="2.2.0") == (0, "")
+             and len(chamadas_npm()) == antes)
+    c1 = projeto_npx("clone")
+    conferir("porta clone sem kit achado: silencio, sem npm",
+             rodar({"versao": "v1.9.0", "porta": "clone"}, pasta=c1, PATH=com_npm, NPM_VERSAO="9.9.9") == (0, "")
+             and len(chamadas_npm()) == antes)
+    conferir("porta clone com o kit achado segue como hoje",
+             "v1.10.0 disponível" in aviso(rodar({"versao": "v1.9.0", "kit": kit, "porta": "clone"})[1]))
+    conferir("porta npm com o kit achado segue como hoje, sem npm",
+             "v1.10.0 disponível" in aviso(rodar({"versao": "v1.9.0", "kit": kit, "porta": "npm"},
+                                                 PATH=com_npm, NPM_VERSAO="9.9.9")[1])
+             and len(chamadas_npm()) == antes)
 
 print(f"aviso-kit: {len(falhas)} falha(s)")
 sys.exit(1 if falhas else 0)

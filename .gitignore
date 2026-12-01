@@ -15,3 +15,10 @@ __pycache__/
 
 # Resultados das rodadas de avaliação: ficam na máquina que rodou
 avaliacao/*/resultados/
+
+# Pacote npm: o histórico e o tarball saem do prepack, não se versionam
+/historico/
+*.tgz
+
+# Pastas de estudos e notas de pesquisa: material de trabalho, nao versionado
+docs/estudos/

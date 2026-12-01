@@ -22,7 +22,7 @@ Apagar este comentário.
 >
 > `<Se algum runtime for cego (modelo sem visão), dizer aqui que ele usa snapshot no lugar de screenshot. Se todos enxergam, apagar esta linha.>`
 >
-> No opencode o Chrome pode vir da config global (`~/.config/opencode/opencode.json`), e lá só `take_snapshot`. Quem executa roteiro de tela é o `navegador` nos dois runtimes; a sessão principal não dirige o navegador.
+> No OpenCode o Chrome pode vir da config global (`~/.config/opencode/opencode.json`), e lá só `take_snapshot`. Quem executa roteiro de tela é o `navegador` nos dois runtimes; a sessão principal não dirige o navegador.
 
 ## Protocolo de execução
 

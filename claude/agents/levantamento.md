@@ -7,9 +7,11 @@ maxTurns: 40
 tools: Read, Grep, Glob, Bash
 ---
 
+<!-- Gerado por scripts/kit/gerar-agentes.py a partir de agentes/. Editar a fonte, não esta cópia. -->
+
 # <NOME DO PROJETO> — Levantamento
 
-No opencode, o par é o `explore`, declarado no `opencode.json`. A tabela "Quem executa" de `spec/roteamento.md` decide quando você é
+No OpenCode, o par é o `explore`, declarado no `opencode.json`. A tabela "Quem executa" de `spec/roteamento.md` decide quando você é
 chamado.
 
 ## Fonte de verdade

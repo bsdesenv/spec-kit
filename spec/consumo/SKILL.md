@@ -28,7 +28,7 @@ ambiente é atrito com a trava, não defeito de entrega.
    máximo 14 dias.
 2. Medir: `python3 .claude/medir-consumo.py --dias <dias da janela>`. A saída já traz a linha
    `DELTA` contra a base. Nunca usar `--gravar-baseline`: gravar a base é decisão do usuário (seção 5).
-3. **Nunca ler transcript cru** (`~/.claude/projects/**/*.jsonl`, o banco do opencode) nem o
+3. **Nunca ler transcript cru** (`~/.claude/projects/**/*.jsonl`, o banco do OpenCode) nem o
    conteúdo das sessões. Ele custa contexto e pode trazer dado pessoal que as sessões leram. Quando
    falta um número para decidir, a melhoria proposta é uma métrica nova no medidor.
 4. Abaixo de 100 chamadas na janela, a amostra é pequena. O parecer registra os números, não propõe
@@ -76,6 +76,8 @@ Correção que piorou a qualidade é a primeira linha do parecer novo, antes de 
 | Contexto médio alto, muitas chamadas no amarelo do rodapé | A disciplina do `/clear`, a janela de autocompact no `settings.json`, as leituras grandes na sessão principal |
 | `GRAVACAO`: compactação alta | O `/clear` no fim da tarefa (regra 2 da "Operação barata") e as faixas do rodapé, que avisam antes dela |
 | `GRAVACAO`: regravação por pausa alta | O custo da pausa no aviso de fim de resposta do `aviso-contexto` e o `/clear` antes de parar |
+| `TAXA DE ACERTO` da principal abaixo de 90% (o `ALERTA` da linha, só com 100 chamadas ou mais) | Ler `REGRAVACOES inteiras`, que lista cada regravação com a causa e a prova: `pausa` (intervalo acima do TTL vigente; vence a troca de modelo ou de versão que veio junto), `troca de modelo` (o cache é por modelo: `opusplan`, `/model` no meio da sessão), `troca de versao` (atualização do Claude Code no meio da sessão), `compactacao` e `desconhecida`. Só a principal tem piso: o subagente abre transcript novo e a taxa dele é informativa. Muita `desconhecida` é achado: prefixo que muda entre chamadas (MCP que entra ou sai, `CLAUDE.md` editado, ferramenta nova) |
+| `TTL recomendado` (uma linha por balde) | O kit não muda o TTL: a recomendação é conta, não ordem. `1 h` vale quando há uma pausa de 5 a 60 min a cada 1,6 × C ÷ n turnos (a linha traz C, n e o limite). Só vira proposta se diferir do que `TTL de 1 h em X% dos tokens` mostra que está em uso, e como experimento, com `promptCacheTtl` ou `subagentPromptCacheTtl` no `settings.json` do projeto, e `pct_1h_*` e `acerto_*` de indicador |
 | `GRAVACAO`: início alto | Sessão nova demais para pouco trabalho, preâmbulo que muda entre chamadas |
 | `RACIOCINIO` alto | O esforço da sessão principal contra a regra do `spec/roteamento.md`: o `effortLevel` do projeto, o `modelSettings` da máquina e o `max` ligado à mão com `/effort max`, que o rodapé mostra em vermelho |
 | `O QUE OCUPA O CONTEXTO`, pelo agente e pela cabeça do Bash | A leitura grande no agente que domina (o `aviso-leitura` e a delegação ao `levantamento` na principal), o `\| head` e o `BASH_MAX_OUTPUT_LENGTH` na cabeça que domina. As sublinhas `resultado:Bash por agente` e `resultado:Read por agente` dizem se o resultado pesa na principal ou no subagente |

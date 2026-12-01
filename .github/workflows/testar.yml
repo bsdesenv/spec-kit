@@ -37,9 +37,9 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          sh verificar-generico.sh
+          sh scripts/kit/verificar-generico.sh
           if [ -n "$BASE" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            sh verificar-generico.sh --commits "$BASE..HEAD"
+            sh scripts/kit/verificar-generico.sh --commits "$BASE..HEAD"
           else
-            sh verificar-generico.sh --commits "HEAD^!"
+            sh scripts/kit/verificar-generico.sh --commits "HEAD^!"
           fi

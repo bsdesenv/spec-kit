@@ -4,6 +4,195 @@ Uma seção por versão, e cada versão é uma tag. O `atualizar.py` grava a ver
 (`spec/_fontes/kit.json`) quando todas as cópias diretas ficam em dia, e o `aviso-kit.py` avisa o
 usuário, na abertura da sessão, quando sai tag mais nova.
 
+## Não lançado
+
+Quem atualiza regrava a linha de base do consumo depois (`python3 .claude/medir-consumo.py --dias <n>
+--gravar-baseline`): a base antiga não tem a taxa de acerto do cache.
+
+- **O instalar e o remover param na ação que falha, e dizem o que ficou.** Permissão negada,
+  disco cheio ou o git do projeto que recusa saem com `✗` e o motivo, numa caixa que conta o que já
+  foi aplicado, com o roteiro `acao-falhou`, e a saída é 1. Rodar de novo refaz só o que falta. O
+  remover mostra o caminho do backup antes de apagar. Ctrl-C na execução sai 130 com a contagem, e a
+  pendência do `atualizar` cita a peça pelo caminho, não o cabeçalho dele.
+- **A tela do instalador cabe no terminal e mostra o estado certo.** A caixa final e as pendências
+  ficam na largura, com `~` no lugar da pasta pessoal e o caminho quebrado depois de `/`. Cada ação
+  sai com o glifo do que aconteceu: `✓` escrita, `·` já estava, `!` pendência, `○` no plano e `✗`
+  falhou. O projeto em dia vira uma linha só, e o plano e o resumo contam arquivos. O seletor não
+  perde o alinhamento ao mover. O painel e os resumos apontam para a página do pacote no npm.
+- **Perguntas e teclado.** `--reconfigurar --etapa modelos` volta a perguntar os modelos, com a
+  numeração sem buraco. Shift+↑, F1 e Home não cancelam a instalação nem marcam tudo. A flag de um
+  papel só (`--modelo claude:leve=...`) não apaga os outros modelos gravados. `--simular` sem
+  `--runtimes` sai 2 também no terminal. Reabrir as escolhas pelo `atualizar` não imprime mais a
+  frase para o agente no meio da atualização.
+- **O que o projeto já versiona e o worktree.** Sem resposta de versionar, o `spec/` e o `docs/` que o
+  projeto já versiona não vão ao ignore nem ganham sugestão de `git rm --cached`. Num worktree, a
+  pergunta da trava e a etapa trava olham os mesmos hooks. O remover confirma num terminal com
+  `NO_COLOR` ou `TERM=dumb`, em vez de pedir `--sem-perguntas`.
+- **O kit é soberano nas peças dele.** A atualização não manda mais portar à mão, levar o diff ao
+  spec-kit nem registrar adaptação. A peça editada no projeto, core ou não, e o arquivo que o kit
+  não tem mais: no terminal, o `--aplicar` pergunta, peça por peça, se troca pela versão do kit (ou
+  apaga) ou mantém. Sem terminal, mantém e avisa. `--trocar <caminho>` troca uma, e `--aceitar` troca
+  todas, os dois já aplicando. A cópia que sai vai antes a um backup em `~/backups-ia`. No
+  `pre-commit` trocado, as listas do projeto passam antes ao `kit.json`, também com o resto da cópia
+  editado. A peça mantida fica desatualizada, e o grupo dela espera junto. Saem o `--portada`, os
+  estados `adaptada`, `merge` e `fork`, o merge de três vias e o registro `adaptadas`, que, vindo de
+  versões antigas, é ignorado e sai no `--aplicar`.
+- **O `pre-commit` libera uma pasta inteira.** A exceção do `VERSIONAR_APESAR` (e do
+  `git.versionar_apesar`) terminada em `/` libera a pasta, como uma skill do projeto dentro de
+  `.claude/`.
+- **As perguntas do instalador falam a língua de quem não conhece o kit.** Dizem o que a escolha
+  faz, não o nome interno: "Quais assistentes de IA você usa?", "Mostrar quanto cada conversa
+  custa?", "Barrar commit de arquivo que não deve ir ao git?". Cada opção mostra o efeito
+  ao lado, também no modo linha, e "deixar pendente" virou "decidir depois".
+- **As perguntas do instalador voltam.** `←` ou Backspace refaz a pergunta anterior, com a resposta
+  dada como padrão (no modo linha, `<`). A confirmação "Seguir com a instalação?" ganha "voltar e
+  corrigir", que refaz as perguntas sem escrever nada. Errar uma resposta não obriga mais a cancelar.
+- **No clone, o roteiro manda rodar o `python3` do kit.** Antes de a versão ir ao npm, o `npx` dava 404.
+- **A escolha múltipla do instalador marca com `[✓]` e `[ ]`.** O par `◉`/`○` só diferia pelo ponto
+  de dentro, e com tudo marcado por padrão não se via o que estava marcado. Agora o marcado sai em
+  verde, o desmarcado esmaecido, o rodapé conta os marcados, e as dicas das opções se alinham.
+- **O aviso de versão nova, no projeto instalado pelo npx, dá o comando do npx.** Antes, ele
+  mandava ler o `ATUALIZAR.md` e o `CHANGELOG.md` do kit, que quem usa o npx não tem. Agora diz
+  `npx @bsdesenv/spec-kit@<versão> atualizar` e `--aplicar`, e onde está o `CHANGELOG.md` do pacote.
+- **O instalador aceita os modelos que o Claude Code aceita.** No leve e no pleno, `fable` e
+  `inherit` passam a valer, além de `haiku`, `sonnet`, `opus` e dos ids `claude-...`; na sessão
+  principal, também `best`, `opusplan`, `default` e as variantes `[1m]`. O seletor oferece `fable`.
+  O valor que só vale no outro papel e o erro de digitação de um alias são recusados, com a sugestão.
+  O nome de modelo do provedor ou do gateway entra com aviso.
+- **O pacote não leva o conteúdo de versão antiga que a trava de genérico acusa.** O prepack passa
+  cada versão das peças pela trava, e 19 versões antigas ficam sem conteúdo no `historico/`. O hash
+  delas continua lá: a cópia igual a uma delas segue `defasada` e se atualiza como antes. Só a
+  cópia adaptada a partir de uma dessas versões perde a base do merge e vira pendência para portar à
+  mão, o mesmo caminho de base que não está no pacote.
+- **Todo problema de instalar, atualizar e remover tem roteiro.** A lista mora em
+  `instalador/problemas.py` e sai em `spec-kit problemas`, com `spec-kit problemas <id>` para o
+  detalhe; o `PROBLEMAS.md` é gerado da mesma lista. Os três comandos citam o id quando detectam o
+  caso: no `atualizar`, o `editada` de peça core agora diz que o conteúdo pode ser cópia de
+  instalação antiga, não só edição local, e aponta o roteiro; o `instalar` e o `remover` ligam
+  falhas e pendências aos mesmos ids. Todos os comandos dos roteiros usam `npx`.
+- **O instalador pergunta os modelos, e cada runtime aceita o que sabe.** Pergunta nova por papel
+  (sessão principal, leve, pleno) e por harness habilitado, em seletor no terminal — nunca
+  digitação —, com a flag `--modelo HARNESS:PAPEL=ID` e a resposta no bloco `modelos` do
+  `kit.json`. O seletor mostra os aliases do Claude e a lista de `opencode models`; um id
+  `claude-...` fora dos aliases entra pela flag. No Claude Code, alias (`haiku`, `sonnet`, `opus`) ou
+  id `claude-...`, com o padrão do kit aplicado ao papel sem resposta (`haiku` no leve, `sonnet` no
+  pleno); a sessão não tem padrão. No OpenCode, o id tem de constar em `opencode models` da máquina,
+  senão é recusado: fora da lista não é API configurada. Quem grava nos agentes e no `opencode.json`
+  é o instalador, nunca a IA, e o `remover` reconhece a própria gravação (o mesmo critério das
+  `adaptadas`). A tabela de preço saiu do kit: o `precos.json` é do projeto, e a IA o escreve por
+  último com os preços dos modelos escolhidos, buscados na página do provedor; modelo sem preço fica
+  `SEM PRECO`, e o rodapé mostra `US$ ?`. O instalar avisa o que sabe ler no próprio nome: degrau
+  invertido no Claude (leve em tier acima do pleno) e degraus fundidos (o mesmo id no leve e no
+  pleno); entre provedores não avisa o que não sabe. Para mudar o modelo depois, `--etapa modelos
+  --modelo ...` regrava por cima, sem reinstalar. Sem flag ou resposta no terminal, o padrão só
+  preenche placeholder do kit: o `model:` que o projeto escreveu fica intocado.
+- **Versionar é escolha da instalação.** Uma pergunta nova, `versionar` (`--versionar nenhum|spec|docs|ambos`),
+  diz o que vai ao repositório: `spec/`, `docs/`, os dois ou nenhum. Vai ao `kit.json` em `git.versionar`,
+  sai do `.gitignore` e do `.git/info/exclude`, e o `pre-commit` lê a escolha, sem fork do hook. Sem
+  resposta, os dois ficam fora do git, como antes, e a pendência pede a escolha. Ao mudar uma escolha
+  gravada, o instalar remove dos dois arquivos as linhas exatas que ele escreveu antes, e só elas:
+  linha de terceiros fica, e o `git check-ignore` passa a refletir a resposta.
+- **Frentes entre devs no plano.** A fase TASKS pergunta quantos devs trabalham na frente (1, 2, 3...), salvo
+  se a pessoa já disse. O grafo grava `devs:` e, com 2 ou mais, leva `frente:` em cada tarefa: a 0 é a
+  fundação, que entra antes, e de 1 a N cada dev. O `verificar-plano.sh` confere a divisão (frente
+  ausente, dependência entre frentes, arquivo em duas frentes, `possui` e `hubs` fora da fundação, frente
+  vazia) e imprime a divisão de cada dev. Feature com tarefa pendente sem `devs:` fica vermelha até o
+  `atualizar` pôr `devs: 1`.
+- **O plano grava quem pega cada frente.** O cabeçalho do bloco `plano` aceita `dev_<n>: <nome>`
+  (`dev_0` é a fundação). Quando o dev diz "sou o Fulano, frente 2", a skill grava `dev_2: Fulano` e,
+  nas próximas sessões, lê o mapa em vez de perguntar. Sem o nome no mapa, ela não executa tarefa de
+  frente: confirma o nome e a frente, grava e segue, e nunca escolhe por eliminação.
+  O `verificar-plano.sh` confere índice (0 a `devs`), nome vazio, lacuna, frente repetida e o mesmo
+  nome em duas frentes (a fundação pode repetir), e imprime o nome na divisão.
+- **Atualizar ajusta o que o kit mudou, não só copia.** O `pre-commit` é peça core, com as listas do
+  projeto no `kit.json` (`naoversionar`, `liberar`, `versionar_apesar`): quem tinha a lista copiada e
+  editada tem as listas migradas no `--aplicar`, e a cópia do kit entra. Só edição fora das listas
+  fica para a mão. Feature com grafo pendente e sem `devs:` ganha `devs: 1`.
+- **A atualização reabre as escolhas.** Em terminal, o `--aplicar` pergunta a escolha nova (versionar) e
+  oferece mudar as anteriores. `instalar --reconfigurar` faz a mesma pergunta, com a resposta atual como
+  padrão; `atualizar --escolhas` abre só essa parte. Sem terminal, a linha `escolhas` do diagnóstico diz o
+  gravado e o comando.
+- **Instalar, atualizar e remover compartilham a mesma hierarquia visual.** O `atualizar` em terminal
+  apresenta o kit e o projeto, resume estados e contagens, mantém os detalhes por arquivo e fecha
+  com o próximo passo. `NO_COLOR` e `TERM=dumb` usam caixas ASCII; em pipe/CI, a saída existente
+  permanece intacta. O diagnóstico continua sem aplicar mudanças; só `--aplicar` escreve.
+- **A abertura vira um painel de produto compartilhado.** Marca e versão em destaque; operação,
+  capacidades do kit, agentes suportados, repositório, licença e mantenedor em seções delimitadas.
+  Acentos de cor organizam a leitura em TTY; o mesmo painel se mantém legível em ASCII.
+- **O instalador vira experiência de produto de verdade.** Abertura em caixa com versão, o que é,
+  o que entra, autor (do `LICENSE`), repositório e licença; perguntas com `◇`, trilho `│`, ponteiro
+  `❯` e checkbox `◉/○`, com setas, espaço, `a`, Enter e Esc/Ctrl-C; uma única pergunta de módulos;
+  tarefas com `◆`, spinner e barra de progresso; conclusão em caixa com a frase pronta. O `rodapé`
+  vira opcional separado do `custo`, com o `precos.json` compartilhado por `requer`; o `custo`
+  antigo do `kit.json` migra. Fora de TTY a saída segue linha, sem ANSI.
+- **O terminal do instalar vira produto.** Cabeçalho com versão, projeto e runtime; perguntas em
+  bloco, com título curto e a ajuda em linhas — nunca mais a linha de 200 caracteres; etapas ao
+  vivo com `✓` e contagem `X de Y`; o `atualizar.py` roda sob spinner, sem o dump; o resumo traz as
+  pendências numeradas e a frase para o agente em destaque. Cor só em terminal, com `NO_COLOR` e
+  `TERM=dumb` respeitados; fora dele a saída segue legível para máquina, e os greps dos harnesses
+  não mudaram.
+- **O remover entra.** `spec-kit remover` apaga só o que é do kit: peça cujo blob está no histórico
+  ou registrado em `adaptadas`; instância que ninguém preencheu. O que você editou fica, listado
+  como pendência. `spec/` inteira só com `--spec`; a memória do runtime, só com `--memoria`. Antes
+  de apagar, um tar com tudo que sai vai para `~/backups-ia/` com o nome do projeto; falha no tar
+  aborta tudo. A confirmação tem Enter valendo **não**; sem terminal, `--sem-perguntas`. O
+  `--simular` mostra o plano sem escrever. O README, a DOCUMENTACAO e o `--help` do shim mostram os
+  três verbos: instalar, atualizar e remover.
+- **Instalar e atualizar por linha de comando, com as escolhas na mão.** O `instalar.py` resolve as
+  respostas na ordem flag, `kit.json`, terminal e padrão, e faz o determinístico dos Passos 2, 6 e
+  7: pastas, cópias, permissão, `kit.json`, `atualizar.py --aplicar` e a trava. No terminal ele
+  pergunta só o que falta, mostra o resumo e só escreve depois de "Seguir? [S/n]"; sem TTY, as
+  flags respondem. O `--simular` não escreve e lista as ações, as pendências e a frase para
+  continuar com o agente. Nunca sobrescreve: o que já existe vai para "pulado", e resposta nova
+  que desliga algo deixa o que sobrou como pendência. A exceção é o campo `model:` dos agentes e as
+  chaves de modelo do `opencode.json`: flag ou resposta no TTY trocam; o padrão só preenche
+  placeholder do kit. A porta npm leva o mesmo motor com
+  `npx @bsdesenv/spec-kit@1.6.0 instalar`, sem dependência e sem script de instalação.
+- **O `atualizar.py` deixa de depender do git do kit.** O pacote leva `historico/pecas.json` e os
+  objetos de todas as versões das peças, e o modo pacote tira dali o histórico, a base do merge e
+  a versão do `package.json`; o `--aplicar` grava `porta` (`clone` ou `npm`), e o `git merge-file`
+  continua sendo o merge. O `.claude/medir-mcp.py` passa a ser peça do opcional `custo`; quem já o
+  tinha copiado à mão vai vê-lo como `editada`, e `--trocar .claude/medir-mcp.py` troca pela cópia
+  do kit.
+- **O aviso de versão nova enxerga o projeto instalado pelo npx.** Com `porta: npm` no `kit.json`
+  e sem kit clonado, o `aviso-kit` consulta `npm view @bsdesenv/spec-kit version` uma vez por dia,
+  com tempo curto, e guarda a marca e a versão no git do projeto; sem npm, sem git ou com falha,
+  fica em silêncio. A porta clone segue como hoje.
+- **A publicação é por tag da `main`, em stage e com 2FA.** O `publicar.yml` confere a `main`, roda
+  os testes, confere a versão e faz `npm stage publish` por OIDC, sem token; o mantenedor aprova
+  cada versão com 2FA. Tag feita em branch não publica, e o `verificar-versao.sh` barra tag,
+  `package.json`, CHANGELOG ou versão nas docs divergentes.
+- **O roteiro, o README, o ATUALIZAR e a DOCUMENTACAO acompanham.** O `COMO-REPLICAR` chama o
+  `instalar` nos Passos 2, 6 e 7, ganha a seção Retomar e aponta o catálogo no item 11; o README e
+  o ATUALIZAR mostram as três portas com a versão fixa; a DOCUMENTACAO ganha o capítulo 16B; a
+  skill `ambiente-ia` tenta o npx quando não acha o clone. O repositório ganha o `LICENSE` MIT.
+
+- **O cache de contexto tem um capítulo só.** A `DOCUMENTACAO.md` ganha "O cache de contexto": as
+  quatro camadas, o TTL por balde, o que quebra o cache, o que cada peça do kit faz e as sete regras
+  de sessão. Os outros documentos apontam para ele e não repetem a conta. A "Operação barata" do
+  projeto não cresce: o que ela repetia da `DOCUMENTACAO.md` saiu.
+- **Uma tabela de preço só.** O `claude/precos.json` (opcional `custo`) chega ao projeto como
+  `.claude/precos.json`, com `fonte` e `conferido_em`. Modelo fora da tabela fica sem preço (`SEM
+  PRECO`, `US$ ?`), e o Haiku 5.5 tem faixa acima de 100k tokens de prompt.
+- **O aviso de pausa usa o TTL real.** Ele lê o TTL da última chamada da conversa principal que
+  gravou cache e diz "5 min" ou "60 min", com o custo de regravar.
+- **O `aviso-consumo` avisa de configuração que quebra o cache**, só ao humano: cache desligado
+  (`DISABLE_PROMPT_CACHING` e variantes), `ENABLE_TOOL_SEARCH=false` e o modelo `opusplan`.
+- **O rodapé mostra custo e cache nativos.** Custo e contexto vêm do que o Claude Code manda, e o
+  segmento "cache 91% até 14:32" vira "cache frio" quando vence (`prompt_cache` exige Claude Code
+  2.1.251 ou mais novo; sem ele, cai no cálculo pela tabela).
+- **O medidor mede o cache.** `TAXA DE ACERTO` (total e por dia), `REGRAVACOES inteiras` com a causa e
+  a prova de cada uma e `TTL recomendado`, que é conta e não ordem: o kit não grava `promptCacheTtl`.
+  A linha de base ganha `acerto_principal` e `acerto_subagentes`.
+- **O portão de entrega ganha a etapa `PREAMBULO`**, com o `verificar-preambulo.sh`: orçamento de
+  bytes para o `CLAUDE.md` com os `@imports`, para a `description` e para o corpo de agente, e
+  `model:` em skill ou comando reprova. O script chega pelo `atualizar.py`; a etapa, não: o portão do
+  projeto é instância, e o `ATUALIZAR.md` diz o bloco a copiar.
+
+- **O repositório do kit ficou organizado por função.** Os destinos no projeto não mudam e a árvore instalada é a mesma de antes, comparada byte a byte na instalação limpa e na atualização a partir da versão anterior. Quem mantém o kit encontra os verificadores entregues em `scripts/projeto/`, as ferramentas só do kit em `scripts/kit/`, os testes em `tests/` e a referência técnica em `docs/DOCUMENTACAO.md`. A raiz tem uma trava (`tests/raiz.test.py`). Único texto entregue que muda: a instrução da skill `spec-analyze` sobre copiar os verificadores passa a apontar `scripts/projeto/`. Quem já instalou mantém o texto antigo, porque essa skill é copiada uma vez e não se atualiza.
+
+- **Agentes têm uma fonte só, e as regras de segurança valem nos dois runtimes.** Antes, os agentes do Claude Code e do OpenCode eram escritos à mão, duas vezes, e divergiam. O navegador do OpenCode clicava em Entrar com a senha salva; agora nenhum runtime tenta logar, e os dois devolvem `PASS`, `FAIL` ou `BLOCKED`. **Limite:** os agentes são instâncias, copiadas uma vez na instalação e nunca atualizadas. Instalações novas recebem a versão nova. Projetos que já têm os agentes continuam com a versão antiga até reinstalar ou ajustar à mão, e quem usa o `navegador` do OpenCode deve ajustar.
+
 ## v1.5.1 (20/11/2026)
 
 - **O medidor de consumo lê a data do git no fuso zero.** O git novo escreve o `+00:00` como `Z`, e
@@ -72,13 +261,13 @@ Requer o Claude Code 2.1.295 ou mais novo, pelo `onFailure` das travas.
   Agora barram, com o motivo. O hook ganhou o `"onFailure": "block"` (Claude Code 2.1.295 ou mais
   novo), que barra quando ele não inicia, estoura o tempo, sai com código inesperado ou devolve
   JSON inválido. O `safety-net.sh` barra sem `python3`, com entrada inválida e com erro do juiz de
-  arquivo intocável, e a `trava-pleno` barra em erro. O plugin do opencode barra quando não roda o
+  arquivo intocável, e a `trava-pleno` barra em erro. O plugin do OpenCode barra quando não roda o
   script, quando o código não é 0 e quando o JSON vem quebrado. Avisos e rodapé seguem calados em
   falha, porque não são trava.
 - **Trava desligada vira aviso ao usuário.** Trava que não está ligada não roda, então não tem como
   barrar. O hook novo `aviso-travas` avisa o usuário, na abertura da sessão e no fim de cada
   resposta, quando a trava de commit está desligada: `core.hooksPath` fora de `spec/_fontes/hooks`,
-  ou hook sem permissão de execução, que o git ignora. Na abertura, avisa também quando o opencode
+  ou hook sem permissão de execução, que o git ignora. Na abertura, avisa também quando o OpenCode
   de um projeto que o usa está na 2.x, onde o plugin não carrega.
 - **A atualização liga a fiação e a forma que barra.** O `atualizar.py --aplicar` liga no
   `settings.json` o hook do kit que falta (antes, só apontava a falta) e põe o `onFailure` nas
@@ -120,7 +309,7 @@ Requer o Claude Code 2.1.295 ou mais novo, pelo `onFailure` das travas.
   adaptar peça core; agora as duas apontam para o formato que `spec/convencoes-processo.md` fixa
   (`DDMMAA` por padrão), e a convenção local mora na instância, onde sempre devia estar.
 - **Ajuste que não é cópia não segura a versão.** Um `settings.json` de formato próprio (atribuição
-  "a mão"), um hook órfão ou o CLI do opencode na 2.x prendiam a gravação da versão para sempre, e o
+  "a mão"), um hook órfão ou o CLI do OpenCode na 2.x prendiam a gravação da versão para sempre, e o
   `aviso-kit` dizia "versão desconhecida" em toda sessão de um projeto com as cópias em dia. A
   versão agora é segurada só por cópia fora de dia; o ajuste continua avisando e saindo 1.
 - **`docs/plans` entra no backup padrão.** O `pre-commit` padrão mantém `docs/` fora do
@@ -184,21 +373,21 @@ Requer o Claude Code 2.1.295 ou mais novo, pelo `onFailure` das travas.
 - **Opcional `custo`** no `maquina.json`: com a resposta `false`, as peças do módulo ficam fora, e o
   hook do `settings.json` que ainda as chama vira pendência. A trava de comando destrutivo
   (`safety-net`) não é opcional: entra em todo projeto.
-- **O opencode deixa de escrever em arquivo intocável.** O plugin só entregava ao `safety-net.sh` as
-  ferramentas de leitura, e o `edit`, o `write` e o `apply_patch` do opencode escreviam no `.env`, no
+- **O OpenCode deixa de escrever em arquivo intocável.** O plugin só entregava ao `safety-net.sh` as
+  ferramentas de leitura, e o `edit`, o `write` e o `apply_patch` do OpenCode escreviam no `.env`, no
   `vendor/`, no `storage/` e nos seeders e factories, que o Claude Code barra pelos `Edit(...)` e
   `Write(...)` do `permissions.deny`. Agora o hook confere a escrita contra essa lista, inclusive
   cada arquivo e destino de renomeação do `apply_patch`. As fixtures ganham o bloco de escrita:
   projeto que tirou seeders ou factories do `deny` troca essas linhas para `PASSA`.
 - **Texto genérico nas regras de banco do `safety-net`:** `php artisan migrate` e `db:seed` seguem
   barrados, mas a mensagem não fala mais de um projeto só.
-- **O opencode fica na linha 1.x.** O `safety-net.js` é da API de plugin da 1.x, e na 2.x a trava some
+- **O OpenCode fica na linha 1.x.** O `safety-net.js` é da API de plugin da 1.x, e na 2.x a trava some
   sem erro. O plugin passa a `1.19.5`, a última da 1.x; a instalação roda `npm install` sem nome de
-  pacote, que respeita a versão fixada; e o `atualizar.py` acusa o CLI na 2.x onde o opencode vale.
+  pacote, que respeita a versão fixada; e o `atualizar.py` acusa o CLI na 2.x onde o OpenCode vale.
 - **O módulo de vídeo saiu do kit** para repositório próprio, com o histórico.
 - **A sincronização entre runtimes saiu do kit** para o container de desenvolvimento, assada na
   imagem: ela lê e grava as
-  tabelas do opencode e muda junto com a versão que o `Dockerfile` do ambiente fixa.
+  tabelas do OpenCode e muda junto com a versão que o `Dockerfile` do ambiente fixa.
 
 ## v1.1.0 (13/11/2026)
 

@@ -1,0 +1,49 @@
+{
+  "name": "@bsdesenv/spec-kit",
+  "version": "1.6.0",
+  "description": "Instala e atualiza o spec-kit no projeto: skills, hooks e regras para Claude Code e OpenCode.",
+  "license": "MIT",
+  "bin": {
+    "spec-kit": "bin/spec-kit.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "prepack": "python3 gerar-historico.py"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bsdesenv/spec-kit.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "bin/",
+    "claude/",
+    "opencode/",
+    "hooks/",
+    "mcp/",
+    "memory/",
+    "skills/",
+    "spec/",
+    "ci/",
+    "scripts/projeto/",
+    "instalador/",
+    "historico/",
+    "instalar.py",
+    "atualizar.py",
+    "remover.py",
+    "problemas.py",
+    "maquina.json",
+    "conferir-maquina.sh",
+    "COMO-REPLICAR.md",
+    "ATUALIZAR.md",
+    "PROBLEMAS.md",
+    "docs/DOCUMENTACAO.md",
+    "CHANGELOG.md",
+    "backup.sh",
+    "!**/__pycache__/"
+  ]
+}

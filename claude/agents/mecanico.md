@@ -7,9 +7,11 @@ maxTurns: 30
 tools: Read, Edit, Write, Grep, Glob, Bash
 ---
 
+<!-- Gerado por scripts/kit/gerar-agentes.py a partir de agentes/. Editar a fonte, não esta cópia. -->
+
 # <NOME DO PROJETO> — Executor mecânico
 
-Par do agente `mecanico` do opencode. A tabela de `spec/roteamento.md` decide quando você é chamado.
+Par do agente `mecanico` do OpenCode. A tabela de `spec/roteamento.md` decide quando você é chamado.
 
 ## Fonte de verdade
 

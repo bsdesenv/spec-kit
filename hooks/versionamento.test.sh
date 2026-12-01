@@ -59,6 +59,7 @@ if [ -f "$hooks/pre-commit" ]; then
   }
   fixture_precommit backend/.env.example >"$hooks/pre-commit"
   fixture_precommit "" >"$hooks/pre-commit-sem-apesar"
+  fixture_precommit pasta-local/liberada/ >"$hooks/pre-commit-pasta"
 fi
 if [ -f "$hooks/spec-acompanha" ]; then
   awk '
@@ -116,8 +117,8 @@ empurrar() {
 # $hooks/pre-commit-sem-apesar e a mesma com a VERSIONAR_APESAR sem elemento. Os nomes sao de
 # arquivo vazio: so o caminho conta.
 if [ -f "$hooks/pre-commit" ]; then
-  arquivos="backend/.env.example backend/.env backend/.env.production backend/leia-me.txt pasta-local/qualquer"
-  mkdir backend pasta-local
+  arquivos="backend/.env.example backend/.env backend/.env.production backend/leia-me.txt pasta-local/qualquer pasta-local/liberada/SKILL.md pasta-local/liberada-nao"
+  mkdir -p backend pasta-local/liberada
   for f in $arquivos; do : >"$f"; done
   # $1 = a copia do hook, $2 = o arquivo que vai ao stage. O stderr fica em $tmp/err.
   precommit() { git add -f "$2"; sh "$1" >/dev/null 2>"$tmp/err"; r=$?; git reset -q -- "$2"; return $r; }
@@ -132,6 +133,14 @@ if [ -f "$hooks/pre-commit" ]; then
   conferir "pre-commit barra o que mora na pasta da NAO_VERSIONAR (pasta-local/)" 1 $?
   precommit "$hooks/pre-commit" backend/leia-me.txt
   conferir "pre-commit deixa passar arquivo fora das duas listas" 0 $?
+
+  # Excecao terminada em /: libera a pasta inteira, e so ela (o prefixo sem a barra nao vale)
+  precommit "$hooks/pre-commit-pasta" pasta-local/liberada/SKILL.md
+  conferir "pre-commit deixa passar o que mora na pasta que a VERSIONAR_APESAR libera com /" 0 $?
+  precommit "$hooks/pre-commit-pasta" pasta-local/liberada-nao
+  conferir "pre-commit barra o vizinho com o mesmo comeco de nome, fora da pasta liberada" 1 $?
+  precommit "$hooks/pre-commit-pasta" pasta-local/qualquer
+  conferir "pre-commit com a pasta liberada ainda barra o resto da pasta da NAO_VERSIONAR" 1 $?
 
   # Lista de excecao sem elemento, que e o que o kit distribui. No bash anterior ao 4.4 (o macOS
   # traz o 3.2), o laco sem o + aborta aqui com "unbound variable".
@@ -169,6 +178,89 @@ if [ -f "$hooks/pre-commit" ]; then
   rmdir backend pasta-local
 else
   echo "pulado: casos do pre-commit (nao ha pre-commit ao lado do harness)"
+fi
+
+# --- pre-commit com a escolha de versionar (spec/_fontes/kit.json, git.versionar) ---
+
+# O hook do kit, sem a copia de fixture: a escolha do projeto e que tira spec/ e docs/ da lista. O
+# arquivo, quando falta ou nao tem a chave, deixa a lista como o kit a distribui.
+if [ -f "$orig/pre-commit" ]; then
+  mkdir -p spec/_fontes docs
+  : >spec/conteudo.md
+  : >docs/conteudo.md
+  escolha_kit() {
+    if [ -n "$1" ]; then
+      printf '{\n  "git": {\n    "versionar": "%s"\n  }\n}\n' "$1" >spec/_fontes/kit.json
+    else
+      rm -f spec/_fontes/kit.json
+    fi
+  }
+  real() { git add -f "$1"; sh "$orig/pre-commit" >/dev/null 2>"$tmp/err"; r=$?; git reset -q -- "$1"; return $r; }
+
+  escolha_kit ""
+  real spec/conteudo.md
+  conferir "sem kit.json: pre-commit barra spec/" 1 $?
+  real docs/conteudo.md
+  conferir "sem kit.json: pre-commit barra docs/" 1 $?
+  escolha_kit nenhum
+  real docs/conteudo.md
+  conferir "versionar nenhum: pre-commit barra docs/" 1 $?
+  escolha_kit spec
+  real spec/conteudo.md
+  conferir "versionar spec: pre-commit deixa passar spec/" 0 $?
+  real docs/conteudo.md
+  conferir "versionar spec: pre-commit segue barrando docs/" 1 $?
+  escolha_kit docs
+  real spec/conteudo.md
+  conferir "versionar docs: pre-commit segue barrando spec/" 1 $?
+  real docs/conteudo.md
+  conferir "versionar docs: pre-commit deixa passar docs/" 0 $?
+  escolha_kit ambos
+  real spec/conteudo.md
+  conferir "versionar ambos: pre-commit deixa passar spec/" 0 $?
+  real docs/conteudo.md
+  conferir "versionar ambos: pre-commit deixa passar docs/" 0 $?
+  escolha_kit ""
+  # As listas do projeto vivem no kit.json: somam, tiram e liberam sem editar o hook.
+  mkdir -p backend
+  : >backend/.env
+  : >backend/.env.example
+  : >backend/.env.production
+  : >spec/conteudo.md
+  printf '{"git": {"naoversionar": ["backend/.env"], "versionar_apesar": ["backend/.env.example"]}}\n' >spec/_fontes/kit.json
+  real backend/.env.example
+  conferir "kit.json: versionar_apesar libera o exemplo do prefixo que o projeto somou" 0 $?
+  real backend/.env.production
+  conferir "kit.json: naoversionar barra o que o versionar_apesar nao libera" 1 $?
+  real backend/.env
+  conferir "kit.json: naoversionar barra o proprio caminho somado" 1 $?
+  printf '{"git": {"liberar": ["spec/"]}}\n' >spec/_fontes/kit.json
+  real spec/conteudo.md
+  conferir "kit.json: liberar tira spec/ da lista do kit" 0 $?
+  printf '{"git": {"naoversionar": [], "liberar": []}}\n' >spec/_fontes/kit.json
+  real spec/conteudo.md
+  conferir "kit.json com listas vazias: a lista do kit vale" 1 $?
+  # JSON numa linha: a chave "liberar" vazia nao pode capturar as outras listas da linha
+  printf '{"git": {"liberar": [], "versionar": "nenhum", "naoversionar": ["backend/.env"]}}\n' >spec/_fontes/kit.json
+  : >backend/.env
+  real backend/.env
+  conferir "kit.json numa linha: liberar vazio nao engole o naoversionar" 1 $?
+  printf '{"git": {"versionar": "ambos"}}\n' >spec/_fontes/kit.json
+  real spec/conteudo.md
+  conferir "kit.json numa linha: versionar ambos libera spec/" 0 $?
+  real docs/conteudo.md
+  conferir "kit.json numa linha: versionar ambos libera docs/" 0 $?
+  printf '{"git": {"versionar": "nenhum"}}\n' >spec/_fontes/kit.json
+  real spec/conteudo.md
+  conferir "kit.json numa linha: versionar nenhum barra spec/" 1 $?
+  printf '{quebrado\n' >spec/_fontes/kit.json
+  real spec/conteudo.md
+  conferir "kit.json invalido nao quebra o commit e mantem a lista do kit" 1 $?
+  printf '[]\n' >spec/_fontes/kit.json
+  real spec/conteudo.md
+  conferir "kit.json que nao e objeto nao quebra o commit e mantem a lista do kit" 1 $?
+  rm -f spec/_fontes/kit.json backend/.env backend/.env.example backend/.env.production
+  rm -f spec/conteudo.md docs/conteudo.md
 fi
 
 # --- commit-msg ---

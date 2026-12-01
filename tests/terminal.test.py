@@ -1,0 +1,273 @@
+#!/usr/bin/env python3
+"""Prova o seletor de terminal em pty: setas, espaço, todos, Enter, Esc/Ctrl-C e o restauro.
+
+O filho do pty chama o seletor e imprime RESULT:<valor>; o pai envia as teclas e confere. O caso
+sem TTY confere que disponivel() é falso e o seletor devolve None. A mutação (tirar o restauro do
+termios) deixa o teste vermelho.
+"""
+import os
+import pty
+import select
+import signal
+import subprocess
+import sys
+import termios
+import time
+
+AQUI = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+RESULTADOS = []
+FALHAS = []
+
+CODIGO = r'''
+import os, sys, termios
+sys.path.insert(0, {kit!r})
+from instalador import terminal
+
+cena = sys.argv[1]
+if cena == "selecionar":
+    r = terminal.selecionar("Teste de seleção", [
+        {{"valor": "a", "rotulo": "claude", "dica": "detectado"}},
+        {{"valor": "b", "rotulo": "opencode"}},
+        {{"valor": "c", "rotulo": "nenhum"}}], 0)
+    print("RESULT:%s" % r, flush=True)
+elif cena == "multipla":
+    r = terminal.multiselecionar("Teste de módulos", [
+        {{"valor": "custo", "rotulo": "custo"}},
+        {{"valor": "rodape", "rotulo": "rodapé"}},
+        {{"valor": "release", "rotulo": "release"}}], ["custo"], minimo=1)
+    print("RESULT:%s" % ",".join(r), flush=True)
+elif cena == "confirmar":
+    r = terminal.confirmar("Confirma a ação?", False)
+    print("RESULT:%s" % r, flush=True)
+elif cena == "cancelar":
+    fd = sys.stdin.fileno()
+    antes = termios.tcgetattr(fd)
+    try:
+        terminal.selecionar("Cancela isto", [{{"valor": "a", "rotulo": "A"}}])
+        print("RESULT:nao-cancelou", flush=True)
+    except KeyboardInterrupt:
+        depois = termios.tcgetattr(fd)
+        print("RESULT:cancelou:%s" % (antes == depois), flush=True)
+        sys.exit(130)
+elif cena == "longa":
+    opcoes = [{{"valor": "op%d" % n, "rotulo": "opção %02d" % n}} for n in range(30)]
+    r = terminal.selecionar("Lista longa", opcoes, 0)
+    print("RESULT:%s" % r, flush=True)
+elif cena == "ajuda":
+    r = terminal.selecionar("Com ajuda", [
+        {{"valor": "a", "rotulo": "A"}},
+        {{"valor": "b", "rotulo": "B"}}], 0, ajuda=["o que a escolha muda", "quem é afetado"])
+    print("RESULT:%s" % r, flush=True)
+elif cena == "voltar":
+    try:
+        r = terminal.selecionar("Volta isto", [{{"valor": "a", "rotulo": "A"}}], 0, pode_voltar=True)
+        print("RESULT:nao-voltou:%s" % r, flush=True)
+    except terminal.Voltar:
+        print("RESULT:voltou", flush=True)
+elif cena == "sem-volta":
+    r = terminal.selecionar("Sem volta", [{{"valor": "a", "rotulo": "A"}}], 0)
+    print("RESULT:%s" % r, flush=True)
+elif cena == "minimo":
+    r = terminal.multiselecionar("Escolha ao menos um", [
+        {{"valor": "a", "rotulo": "A"}}, {{"valor": "b", "rotulo": "B"}}], [], minimo=1)
+    print("RESULT:%s" % ",".join(r), flush=True)
+else:
+    print("RESULT:disponivel:%s" % terminal.disponivel(), flush=True)
+    print("RESULT2:%s" % terminal.selecionar("X", [{{"valor": "a", "rotulo": "A"}}]), flush=True)
+'''
+
+
+def conferir(nome, ok):
+    RESULTADOS.append(nome)
+    print(("ok" if ok else "FALHA").ljust(7) + nome)
+    if not ok:
+        FALHAS.append(nome)
+
+
+def ler_ate(fd, alvo, prazo=15):
+    lido = bytearray()
+    fim = time.time() + prazo
+    while alvo not in lido and time.time() < fim:
+        prontos, _, _ = select.select([fd], [], [], 0.2)
+        if not prontos:
+            continue
+        try:
+            bloco = os.read(fd, 4096)
+        except OSError:
+            break
+        if not bloco:
+            break
+        lido.extend(bloco)
+    return bytes(lido)
+
+
+def cena(nome, teclas, espera=b"RESULT:", prazo=15):
+    """Roda uma cena do filho em pty, envia as teclas e devolve a saída inteira."""
+    pid, fd = pty.fork()
+    if pid == 0:
+        os.execve(sys.executable, [sys.executable, "-c", CODIGO.format(kit=AQUI), nome],
+                  dict(os.environ))
+    ler_ate(fd, b"\xe2\x97\x87")  # espera o bloco aparecer (◇)
+    os.write(fd, teclas)
+    saida = ler_ate(fd, espera, prazo)
+    if espera not in saida:  # filho travado: não deixa o teste pendurado
+        os.kill(pid, signal.SIGKILL)
+    _, status = os.waitpid(pid, 0)  # espera o filho antes de fechar o master (senão vem SIGHUP)
+    os.close(fd)
+    codigo = os.WEXITSTATUS(status) if os.WIFEXITED(status) else -1
+    return codigo, saida.decode("utf-8", "replace")
+
+
+def resultado(saida, marca="RESULT:"):
+    for linha in saida.splitlines():
+        if marca in linha:
+            return linha.split(marca, 1)[1].strip()
+    return None
+
+
+def main():
+    # --- seleção simples: desce uma e confirma ---
+    codigo, saida = cena("selecionar", b"\x1b[B\r")
+    conferir("selecionar: seta desce e Enter devolve a segunda opção", codigo == 0
+             and resultado(saida) == "b")
+    conferir("selecionar: o bloco mostra o trilho, o ponteiro e as opções",
+             "│" in saida and "❯" in saida and "claude" in saida and "opencode" in saida)
+    conferir("selecionar: linhas em modo raw começam na coluna zero",
+             "\r\n│" in saida)
+    conferir("selecionar: a pergunta vira linha de histórico",
+             "◆ Teste de seleção" in saida and "opencode" in saida.split("◆")[-1])
+
+    # --- múltipla: desmarca o primeiro, marca o segundo ---
+    codigo, saida = cena("multipla", b" \x1b[B \r")
+    conferir("multipla: espaço alterna, seta move e Enter devolve os marcados", codigo == 0
+             and resultado(saida) == "rodape")
+    conferir("multipla: as marcas aparecem como caixa, [✓] e [ ]", "[✓]" in saida and "[ ]" in saida)
+
+    # --- todos ---
+    codigo, saida = cena("multipla", b"a\r")
+    conferir("multipla: a marca todos", codigo == 0
+             and set(resultado(saida).split(",")) == {"custo", "rodape", "release"})
+
+    # --- confirmação com padrão não ---
+    codigo, saida = cena("confirmar", b"\r")
+    conferir("confirmar: Enter aceita o padrão não", codigo == 0 and resultado(saida) == "False")
+    codigo, saida = cena("confirmar", b"\x1b[A\r")
+    conferir("confirmar: seta para sim e Enter devolve verdadeiro", codigo == 0
+             and resultado(saida) == "True")
+
+    # --- mínimo ---
+    codigo, saida = cena("minimo", b"\r \r")
+    conferir("múltipla: Enter sem marca avisa e não fecha; depois marca e confirma",
+             codigo == 0 and resultado(saida) == "a" and "marque ao menos" in saida)
+
+    # --- a ajuda fica sob o título, antes das opções ---
+    codigo, saida = cena("ajuda", b"\x1b[B\r")
+    conferir("selecionar: a ajuda aparece sob o título, antes das opções",
+             codigo == 0 and resultado(saida) == "b"
+             and "o que a escolha muda" in saida and "quem é afetado" in saida)
+
+    # --- lista maior que a tela rola em janela ---
+    codigo, saida = cena("longa", b"\x1b[B" * 29 + b"\r")
+    conferir("lista longa: o cursor chega ao fim, com a janela rolando",
+             codigo == 0 and resultado(saida) == "op29"
+             and "acima" in saida and "abaixo" in saida)
+
+    # --- cancelamento e restauro ---
+    codigo, saida = cena("cancelar", b"\x1b")
+    conferir("Esc cancela com 130 e restaura o termios", codigo == 130
+             and resultado(saida) == "cancelou:True")
+    codigo, saida = cena("cancelar", b"\x03")
+    conferir("Ctrl-C cancela com 130 e restaura o termios", codigo == 130
+             and resultado(saida) == "cancelou:True")
+
+    # --- sem TTY: modo linha assume ---
+    r = subprocess.run([sys.executable, "-c", CODIGO.format(kit=AQUI), "sem-tty"],
+                       stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    conferir("sem TTY: disponivel() é falso e o seletor devolve None",
+             r.returncode == 0 and resultado(r.stdout) == "disponivel:False"
+             and resultado(r.stdout, "RESULT2:") == "None")
+
+    codigo, saida = cena("voltar", b"\x7f")
+    conferir("voltar: Backspace levanta Voltar", codigo == 0 and resultado(saida) == "voltou")
+    codigo, saida = cena("voltar", b"\x1b[D")
+    conferir("voltar: ← também volta", codigo == 0 and resultado(saida) == "voltou")
+    codigo, saida = cena("sem-volta", b"\x1b[D\r")
+    conferir("voltar: sem para onde voltar, ← não faz nada", codigo == 0 and resultado(saida) == "a")
+
+    # --- o desenho das linhas, sem pty: a opção não passa pelo envolver ---
+    sys.path.insert(0, AQUI)
+    from instalador import terminal
+
+    # --- sequências de tecla, alimentadas por um pipe: cada sequência é uma tecla só ---
+    def teclas(seq, n):
+        r, w = os.pipe()
+        os.write(w, seq)
+        os.close(w)
+        try:
+            return [terminal._ler_tecla(r) for _ in range(n)]
+        finally:
+            os.close(r)
+
+    conferir("tecla: ESC O A (seta em modo de aplicação) move para cima, sem cancelar",
+             teclas(b"\x1bOA", 1) == [terminal._CIMA])
+    conferir("tecla: ESC [ 1 ; 2 A (Shift+↑) é uma tecla só, e não marca nada",
+             teclas(b"\x1b[1;2A" + b"x", 2) == [terminal._CIMA, "outra"])
+    conferir("tecla: ESC [ B desce, e F1 (ESC O P) e Home (ESC [ H) são ignorados",
+             teclas(b"\x1b[B\x1bOP\x1b[H", 3) == [terminal._BAIXO, "outra", "outra"])
+    conferir("tecla: Esc sozinho cancela", teclas(b"\x1b", 1) == ["cancela"])
+
+    class Sem:
+        def isatty(self):
+            return False
+
+    opcoes = [{"valor": "claude", "rotulo": "Claude Code", "dica": "custo medidor e rodapé"},
+              {"valor": "opencode", "rotulo": "OpenCode"},
+              {"valor": "longo", "rotulo": "rótulo " + "comprido " * 8, "dica": "dica que não cabe"}]
+    linhas = terminal._linhas("Agentes", opcoes, 1, {"claude"}, True, "", 60, Sem())
+    das_opcoes = [l for l in linhas if l.startswith("│  ") and l[3] in "❯ "][:3]
+    colunas = {l.index(op["rotulo"][:6]) for l, op in zip(das_opcoes, opcoes)}
+    conferir("desenho: todas as opções com o rótulo na mesma coluna, com e sem o ponteiro",
+             len(das_opcoes) == 3 and len(colunas) == 1)
+    conferir("desenho: dois espaços, ao menos, entre o rótulo e a dica", "Claude Code  custo medidor e rodapé" in das_opcoes[0])
+    alinhadas = terminal._linhas("Módulos", [{"valor": "custo", "rotulo": "custo", "dica": "medidor"},
+                                             {"valor": "rodape", "rotulo": "rodapé", "dica": "statusline"},
+                                             {"valor": "release", "rotulo": "release", "dica": "commitlint"}],
+                                 0, set(), True, "", 60, Sem())
+    conferir("desenho: as dicas começam na mesma coluna",
+             len({l.index(d) for l, d in zip(alinhadas[1:4], ("medidor", "statusline", "commitlint"))}) == 1)
+    conferir("desenho: a opção que não cabe é cortada com …, e nenhuma linha passa da largura",
+             das_opcoes[2].endswith("…") and all(len(l) <= 60 for l in linhas))
+    rodape = linhas[linhas.index(next(l for l in linhas if l.startswith("│  1 de 3 marcado(s)"))):]
+    conferir("desenho: o rodapé conta os marcados, envolve na largura e mantém o trilho com dois espaços",
+             len(rodape) >= 2 and all(l.startswith("│  ") and len(l) <= 60 for l in rodape))
+    conferir("desenho: o rodapé oferece ← voltar só quando há para onde voltar",
+             any("← voltar" in l for l in terminal._linhas("T", opcoes, 0, set(), False, "", 80, Sem(), (), True))
+             and not any("← voltar" in l for l in terminal._linhas("T", opcoes, 0, set(), False, "", 80, Sem())))
+    conferir("desenho: o marcado sai com [✓], e o desmarcado com [ ]",
+             "[✓] Claude Code" in das_opcoes[0] and "[ ] OpenCode" in das_opcoes[1])
+
+    # com cor: o [✓] em verde; o desmarcado esmaecido, menos o que está sob o cursor
+    from instalador import ui as _ui
+    os.environ.pop("NO_COLOR", None)
+    os.environ["TERM"] = "xterm-256color"
+
+    class Tty:
+        def isatty(self):
+            return True
+
+    tty = Tty()
+    cor = terminal._linhas("Agentes", opcoes[:2] + [{"valor": "c", "rotulo": "Codex"}], 1, {"claude"},
+                           True, "", 80, tty)
+    das_opcoes_cor = [l for l in cor if _ui.sem_ansi(l)[3:4] in ("❯", " ") and "[" in l]
+    conferir("desenho com cor: o [✓] do marcado é verde",
+             _ui.ok("[✓]", tty, tty) in das_opcoes_cor[0] and "\x1b[" in das_opcoes_cor[0])
+    conferir("desenho com cor: o desmarcado sob o cursor não esmaece; o de fora do cursor, sim",
+             _ui.fraco("OpenCode", tty, tty) not in das_opcoes_cor[1]
+             and _ui.fraco("Codex", tty, tty) in das_opcoes_cor[2])
+
+    print("terminal: %d falha(s)   (%d ok)" % (len(FALHAS), len(RESULTADOS) - len(FALHAS)))
+    return 1 if FALHAS else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

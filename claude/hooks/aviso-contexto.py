@@ -20,19 +20,28 @@ import json
 import os
 import re
 import sys
+from pathlib import Path
 
-# Preco de input em US$/MTok, copiado de claude/medir-consumo.py (PRECO); modelo fora da tabela paga 5.
-PRECO_INPUT = {
-    "claude-fable-5-1": 10,
-    "claude-fable-5": 10,
-    "claude-opus-5-5": 4,
-    "claude-opus-5": 5,
-    "claude-sonnet-5-5": 2,
-    "claude-sonnet-5": 2,
-    "claude-haiku-5-5": 0.10,
-    "claude-haiku-4-5": 1,
-}
-TTL_MINUTOS = 60
+MINUTOS = {"5m": 5, "1h": 60}
+
+
+def carregar_precos():
+    """(modelos, gravacao) do precos.json, ao lado de claude/. Ausente ou invalido: sem modelos (todo
+    modelo fica sem custo) e a gravacao padrao, em silencio, porque hook que falha sai calado."""
+    try:
+        caminho = os.environ.get("SPEC_KIT_PRECOS") or Path(__file__).resolve().parent.parent / "precos.json"
+        with open(caminho, encoding="utf-8") as f:
+            dados = json.load(f)
+        modelos = dados["modelos"]
+        if not isinstance(modelos, dict):
+            raise ValueError("modelos")
+        gravacao = {"5m": float(dados["gravacao"]["5m"]), "1h": float(dados["gravacao"]["1h"])}
+        return modelos, gravacao
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}, {"5m": 1.25, "1h": 2.0}
+
+
+MODELOS, GRAVACAO = carregar_precos()
 
 
 def faixas():
@@ -47,8 +56,9 @@ def faixas():
 
 
 def ler(caminho):
-    """(contexto, modelo, houve gravacao de 1 h) da ultima chamada com usage."""
-    ctx, modelo, h1 = 0, None, False
+    """(contexto, modelo, TTL) da ultima chamada principal com usage. O TTL vem da ultima chamada
+    principal que gravou cache: leitura pura nao diz nada sobre ele. Sem gravacao, 5m."""
+    ctx, modelo, ttl = 0, None, "5m"
     for linha in open(caminho, errors="replace"):
         if '"usage"' not in linha:
             continue
@@ -56,22 +66,38 @@ def ler(caminho):
             d = json.loads(linha)
         except ValueError:
             continue
+        if d.get("isSidechain"):
+            continue
         m = d.get("message") or {}
         u = m.get("usage") or {}
-        cc = u.get("cache_creation")
-        if isinstance(cc, dict) and (cc.get("ephemeral_1h_input_tokens") or 0) > 0:
-            h1 = True
-        total = (u.get("cache_read_input_tokens") or 0) + (u.get("cache_creation_input_tokens") or 0) \
-            + (u.get("input_tokens") or 0)
+        cc = u.get("cache_creation_input_tokens") or 0
+        det = u.get("cache_creation")
+        cc1h = (det.get("ephemeral_1h_input_tokens") or 0) if isinstance(det, dict) else 0
+        if cc > 0:
+            ttl = "1h" if cc1h and 2 * cc1h >= cc else "5m"
+        total = (u.get("cache_read_input_tokens") or 0) + cc + (u.get("input_tokens") or 0)
         if total:
             ctx, modelo = total, m.get("model")
-    return ctx, modelo, h1
+    return ctx, modelo, ttl
 
 
-def custo(ctx, modelo, h1):
-    """US$ de regravar ctx tokens: input do modelo, x 2,0 se houve gravacao de 1 h, x 1,25 se nao."""
-    base = re.sub(r"-\d{8}$", "", str(modelo or ""))  # snapshot datado paga o preco do modelo
-    return ctx / 1e6 * PRECO_INPUT.get(base, 5) * (2.0 if h1 else 1.25)
+def preco_entrada(modelo, contexto):
+    """US$/MTok de entrada, ou None fora da tabela. Mesma busca do medir-consumo: ID exato, sem o
+    contexto `[...]` nem a data `-AAAAMMDD`; nunca prefixo. Faixa `acima_de` vale quando o contexto passa dela."""
+    linha = MODELOS.get(re.sub(r"-\d{8}$", "", re.sub(r"\[[^\]]*\]$", "", str(modelo or ""))))
+    if linha is None:
+        return None
+    if "acima_de" in linha and contexto > linha["acima_de"]:
+        linha = linha["acima"]
+    return linha.get("entrada")
+
+
+def custo(ctx, modelo, ttl):
+    """US$ de regravar ctx tokens: input do modelo x multiplicador de gravacao do TTL. None sem preco."""
+    entrada = preco_entrada(modelo, ctx)
+    if entrada is None:
+        return None
+    return ctx / 1e6 * entrada * GRAVACAO[ttl]
 
 
 def main():
@@ -80,16 +106,18 @@ def main():
     tp = e.get("transcript_path") or ""
     if evento not in ("Stop", "UserPromptSubmit") or not tp or not os.path.exists(tp):
         return
-    ctx, modelo, h1 = ler(tp)
+    ctx, modelo, ttl = ler(tp)
     amarelo, vermelho = faixas()
     if ctx <= amarelo:
         return
     n = ctx // 1000
     if evento == "Stop":
         faixa = "amarelo" if ctx <= vermelho else "vermelho"
+        valor = custo(ctx, modelo, ttl)
+        texto = "?" if valor is None else f"{valor:.2f}"
         print(json.dumps({"systemMessage":
             f"Contexto em {n}k ({faixa}). Tarefa nova? /clear e retome pelo plano em docs/plans/."
-            f" Pausa acima de {TTL_MINUTOS} min regrava ~{n}k (US$ {custo(ctx, modelo, h1):.2f})."}))
+            f" Pausa acima de {MINUTOS[ttl]} min regrava ~{n}k (US$ {texto})."}))
         return
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "UserPromptSubmit",

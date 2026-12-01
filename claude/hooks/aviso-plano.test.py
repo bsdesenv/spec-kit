@@ -19,7 +19,7 @@ import tempfile
 AQUI = os.path.dirname(os.path.abspath(__file__))
 HOOK = os.path.join(AQUI, "aviso-plano.py")
 VALIDADOR = next((c for c in (os.path.join(AQUI, "..", "..", "spec", "_fontes", "verificar-plano.sh"),
-                              os.path.join(AQUI, "..", "..", "verificar-plano.sh")) if os.path.isfile(c)), None)
+                              os.path.join(AQUI, "..", "..", "scripts", "projeto", "verificar-plano.sh")) if os.path.isfile(c)), None)
 casos = []
 
 
@@ -33,7 +33,7 @@ def tarefa(tid, st, escreve):
 
 
 def feature(*tarefas):
-    return ("# Feature: x\n\n#### AC-001 — A\n\n## Grafo de execução\n\n```plano\nlimite: 2\n"
+    return ("# Feature: x\n\n#### AC-001 — A\n\n## Grafo de execução\n\n```plano\nlimite: 2\ndevs: 1\n"
             "justificativa: tarefas independentes\n" + "".join(tarefas) + "```\n")
 
 

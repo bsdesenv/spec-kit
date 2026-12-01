@@ -14,7 +14,7 @@ pesa o preambulo de cada agente e quanto do trabalho desceu para subagente. Com
 substitui, para a referencia nao andar sozinha a cada medicao.
 
 Abre o custo pelo que decide: RACIOCINIO da sessao principal por esforco, GRAVACAO (inicio,
-incremento, regravacao e a causa dela, e a fatia gravada com TTL de 1 h), ERROS por classe, LOTE e SAIDA por agente. Campo que uma
+incremento, regravacao e a causa dela, e a fatia gravada com TTL de 1 h), TAXA DE ACERTO do cache (principal e subagentes, com alerta abaixo do piso), as REGRAVACOES inteiras com a causa e o TTL recomendado, ERROS por classe, LOTE e SAIDA por agente. Campo que uma
 versao do Claude Code nao grava cai numa heuristica, nunca numa excecao.
 
 Fora dos runtimes, mede pelo git da mesma janela (bloco QUALIDADE): o retrabalho, que e o fix que
@@ -50,27 +50,32 @@ BASELINE = os.path.join(RAIZ, ".claude", "consumo-baseline.json")
 # isso mora em arquivo, que a atualizacao do kit nao sobrescreve. Sem --kit e sem o arquivo, nao ha serie.
 KIT_ARQ = os.path.join(RAIZ, ".claude", "consumo-kit")
 
-# US$ por MTok: (input, output, leitura de cache). Leitura None vale 0,1x do input. Fonte: tabela
-# de precos da Anthropic, pela skill claude-api (2026-10-13). Modelo fora da tabela nao vira custo
-# zero calado: sai listado em SEM PRECO.
-# O haiku-5-5 tem duas faixas, escolhidas pelo prompt de cada chamada (input + cache lido + cache
-# gravado): aqui vai a de ate 100k tokens; acima disso a chamada paga 0,50 / 2,50 / 0,05. Fonte:
-# pagina de precos da Anthropic (platform.claude.com/docs/en/about-claude/pricing), 2026-10-13.
-# No sonnet-5-5 a skill claude-api diverge da pagina (leitura 0,20 contra 0,10): vale a pagina.
-PRECO = {
-    "claude-fable-5-1": (10, 50, 0.25),
-    "claude-fable-5": (10, 50, None),
-    "claude-opus-5-5": (4, 20, 0.20),
-    "claude-opus-5": (5, 25, None),
-    "claude-sonnet-5-5": (2, 10, 0.10),
-    "claude-sonnet-5": (2, 10, None),
-    "claude-haiku-5-5": (0.10, 0.50, 0.01),
-    "claude-haiku-4-5": (1, 5, None),
-}
+# Os precos moram em precos.json, ao lado deste script: uma tabela so, lida por medidor e hooks.
+# SPEC_KIT_PRECOS aponta outra tabela (só o harness usa; em projeto vale o precos.json ao lado).
+CAMINHO_PRECOS = os.environ.get("SPEC_KIT_PRECOS") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "precos.json")
+
+
+def carregar_precos(caminho=CAMINHO_PRECOS):
+    """(modelos, gravacao) do precos.json. Ausente ou invalido: sem modelos (todo modelo sai em
+    SEM PRECO) e a gravacao padrao, com uma linha no stderr."""
+    try:
+        with open(caminho, encoding="utf-8") as f:
+            dados = json.load(f)
+        modelos = dados["modelos"]
+        if not isinstance(modelos, dict):
+            raise ValueError("modelos")
+        gravacao = {"5m": float(dados["gravacao"]["5m"]), "1h": float(dados["gravacao"]["1h"])}
+        return modelos, gravacao
+    except (OSError, ValueError, KeyError, TypeError):
+        print(f"precos.json ausente ou invalido: {caminho}", file=sys.stderr)
+        return {}, {"5m": 1.25, "1h": 2.0}
+
+
+MODELOS, GRAVACAO = carregar_precos(CAMINHO_PRECOS)
 # Gravacao de cache em multiplo do input: 1,25x no TTL de 5 min e 2x no de 1 h, que o usage separa
-# em cache_creation. Fonte: skill claude-api, shared/prompt-caching.md, conferida em 2026-10-07.
-GRAVACAO_5M = 1.25
-GRAVACAO_1H = 2.0
+# em cache_creation. Os multiplicadores moram em precos.json.
+GRAVACAO_5M = GRAVACAO["5m"]
+GRAVACAO_1H = GRAVACAO["1h"]
 # Os componentes do custo, na ordem em que o relatorio os lista.
 COMPONENTES = {
     "leitura": "leitura de cache",
@@ -96,6 +101,18 @@ CONVENCIONAL = re.compile(r"(feat|fix|refactor)(\([^)]*\))?!?:")
 REGRAVACAO_MINIMA = 5_000
 ENCOLHEU = 0.7
 TTL_5M, TTL_1H = 5, 60  # minutos; sem o detalhe do usage tudo paga o de 5 min, entao o TTL tambem
+# Taxa de acerto do cache da conversa principal, leitura / (leitura + gravacao + entrada), na janela
+# medida: abaixo do piso e alerta, com amostra de pelo menos MIN_ACERTO chamadas. O piso fica abaixo do
+# que a principal sustenta (97 a 98% em 30 dias de dois projetos, com TTL de 1 h) e acima do que uma
+# regravacao por pausa a cada poucas dezenas de turnos ja custa. Subagente nao tem piso: roda sem pausa e abre transcript
+# novo, entao a taxa dele e informativa. Dia com menos de MIN_ACERTO_DIA chamadas nao conta.
+PISO_ACERTO = 90.0
+MIN_ACERTO = 100
+MIN_ACERTO_DIA = 20
+MAX_REGRAVACOES = 10  # regravacoes inteiras listadas, as de maior custo
+# A conta do TTL (§4.4 do plano de cache): 1 h paga 0,75 x n a mais por turno e cada pausa de 5 a 60 min
+# que ele cobre poupa ~1,2 x C; compensa quando ha uma pausa dessas a cada 1,6 x C / n turnos.
+K_TTL = 1.6
 SEM_ESFORCO = "sem esforco"  # a linha do assistant sem o campo effort
 # toolDenialKind: o que o usuario recusou ou interrompeu e qualidade; o resto e a trava do ambiente
 NEGACAO_USUARIO = {"user-rejected", "interrupted"}
@@ -118,13 +135,16 @@ PREFIXO_BASH = re.compile(
     r"""\s*(?:cd\s+(?:"[^"]*"|'[^']*'|[^\s&;]+)\s*(?:&&|;)|[A-Za-z_]\w*=(?:"[^"]*"|'[^']*'|\S*))\s*""")
 
 
-def preco(modelo):
-    """(input, output, leitura de cache) em US$/MTok, ou None fora da tabela."""
-    linha = PRECO.get(re.sub(r"-\d{8}$", "", modelo))  # snapshot datado paga o preco do modelo
+def preco(modelo, prompt=0):
+    """(input, output, leitura de cache) em US$/MTok, ou None fora da tabela. Busca o ID exato, sem o
+    contexto `[...]` nem a data `-AAAAMMDD`; nunca cai em prefixo nem em modelo vizinho. Faixa
+    `acima_de` vale quando o prompt da chamada passa dela."""
+    linha = MODELOS.get(re.sub(r"-\d{8}$", "", re.sub(r"\[[^\]]*\]$", "", modelo)))
     if linha is None:
         return None
-    pi, po, pl = linha
-    return pi, po, pi * 0.1 if pl is None else pl
+    if "acima_de" in linha and prompt > linha["acima_de"]:
+        linha = linha["acima"]
+    return linha["entrada"], linha["saida"], linha["leitura"]
 
 
 def fmt(n):
@@ -174,6 +194,9 @@ def novo(rotulo_ocupacao):
         "grav_tok": collections.Counter(),  # tokens gravados por (grupo, total|1h): o TTL que o Claude Code escolheu
         "regrav": collections.Counter(),  # US$ de regravacao por causa
         "regrav_n": collections.Counter(),  # chamadas de regravacao por causa
+        "cache_tok": collections.Counter(),  # tokens e chamadas por (grupo, leitura|gravacao|entrada|chamadas|t_*|novos|pausas_5_60)
+        "acerto_dia": collections.defaultdict(collections.Counter),  # (grupo, dia) -> leitura, total, chamadas
+        "eventos": [],  # cada regravacao inteira: (US$, grupo, quando, sessao, tokens, causa, detalhe)
         "raciocinio": collections.defaultdict(collections.Counter),  # da principal, por esforco
     }
 
@@ -197,7 +220,7 @@ def contar(d, modelo, cr, cc, inp, out, sessao, sub, agente=None, custo=None, cc
     d["sub"] += 1 if sub else 0
     if custo is None:
         custo = 0.0
-        p = preco(modelo)
+        p = preco(modelo, total)
         if p:
             pi, po, pl = p
             partes = {
@@ -321,21 +344,24 @@ def hora(o):
     return h if h.tzinfo else h.replace(tzinfo=dt.timezone.utc)
 
 
-def dividir_gravacao(cr, cc, ctx, anterior, abre, marcada, quando):
+def dividir_gravacao(cr, cc, ctx, anterior, abre, marcada, quando, modelo=None, versao=None):
     """(inicio, incremento, regravacao, causa): os cc tokens gravados de uma chamada divididos. O
     incremento e o que entrou no contexto desde a chamada anterior; o que passa disso e prefixo que o
-    cache perdeu e foi gravado de novo. anterior: (contexto, horario, TTL em min) da chamada anterior
-    do transcript, ou None na 1a da janela: se o transcript abriu nela e inicio, se abriu antes e quase
-    nada veio do cache foi retomada, e o resto e incremento.
+    cache perdeu e foi gravado de novo. anterior: (contexto, horario, TTL em min, modelo, versao do
+    Claude Code) da chamada anterior do transcript, ou None na 1a da janela: se o transcript abriu nela
+    e inicio, se abriu antes e quase nada veio do cache foi retomada, e o resto e incremento.
 
     Causa da regravacao, da mais certa para a heuristica: compactacao pelo marcador isCompactSummary
     entre as duas chamadas; sem marcador, contexto que encolheu; sobra pequena (ruido do bloco de
-    cache); sem horario, nao ha como saber da pausa; intervalo maior que o TTL; ou outra."""
+    cache); intervalo maior que o TTL vigente (pausa: o cache expirou de qualquer jeito, e a troca de
+    modelo ou de versao que veio junto, comum ao retomar, nao e a causa); modelo diferente do da chamada
+    anterior (o cache e por modelo); versao do Claude Code diferente (muda o prompt do sistema e as
+    ferramentas); sem horario; ou desconhecida. Modelo ou versao ausente numa das pontas nao e troca."""
     if anterior is None:
         if abre:
             return cc, 0, 0, None
         return (0, 0, cc, "retomada") if cr < 0.5 * ctx else (0, cc, 0, None)
-    ctx_a, quando_a, ttl = anterior
+    ctx_a, quando_a, ttl, modelo_a, versao_a = anterior[:5]
     inc = min(cc, max(0, ctx - ctx_a))
     rew = cc - inc
     if not rew:
@@ -346,13 +372,28 @@ def dividir_gravacao(cr, cc, ctx, anterior, abre, marcada, quando):
         causa = "compactacao (deduzida)"
     elif rew <= REGRAVACAO_MINIMA:
         causa = "pequena"
+    elif quando is not None and quando_a is not None and (quando - quando_a).total_seconds() > ttl * 60:
+        causa = "pausa"
+    elif modelo and modelo_a and modelo != modelo_a:
+        causa = "troca de modelo"
+    elif versao and versao_a and versao != versao_a:
+        causa = "troca de versao"
     elif quando is None or quando_a is None:
         causa = "sem horario"
-    elif (quando - quando_a).total_seconds() > ttl * 60:
-        causa = "pausa"
     else:
-        causa = "outra"
+        causa = "desconhecida"
     return 0, inc, rew, causa
+
+
+def detalhe_causa(causa, anterior, modelo, versao, quando):
+    """O que a causa tem de verificavel, para a listagem das regravacoes inteiras."""
+    if causa == "pausa":
+        return f"{(quando - anterior[1]).total_seconds() / 60:.0f} min, TTL de {anterior[2]} min"
+    if causa == "troca de modelo":
+        return f"{anterior[3]} -> {modelo}"
+    if causa == "troca de versao":
+        return f"{anterior[4]} -> {versao}"
+    return ""
 
 
 def classe_erro(o, b, texto):
@@ -389,7 +430,7 @@ def medir_claude(desde):
         sessao = os.path.basename(os.path.dirname(os.path.dirname(fp)) if sub else fp)[:8]
         linhas, abre_dentro = ler(fp, desde)
         agente = tipo_subagente(fp) if sub else None
-        ultimo, inicio, esforco, quando = {}, {}, {}, {}
+        ultimo, inicio, esforco, quando, versao = {}, {}, {}, {}, {}
         marcas = [i for i, o in enumerate(linhas) if o.get("isCompactSummary")]
         escrito, vistos = collections.Counter(), set()  # caracteres escritos por id e os blocos ja somados
         for i, o in enumerate(linhas):
@@ -398,6 +439,7 @@ def medir_claude(desde):
                 ultimo[m["id"]] = (m, sub or bool(o.get("isSidechain")))
                 inicio.setdefault(m["id"], i)
                 quando.setdefault(m["id"], hora(o))
+                versao.setdefault(m["id"], o.get("version"))
                 if o.get("effort"):
                     esforco.setdefault(m["id"], o["effort"])
                 # Uma linha pode trazer mais de um bloco e o mesmo bloco pode voltar em outra linha
@@ -431,14 +473,33 @@ def medir_claude(desde):
                 if saida > gravado:
                     d["piso"] += 1
                 contar(d, m.get("model", "?"), cr, cc, inp, saida, sessao, lateral, agente, cc1h=cc1h, transcript=fp)
-                p = preco(m.get("model", "?"))
+                grupo = "subagentes" if lateral else "principal"
+                for chave, v in (("leitura", cr), ("gravacao", cc), ("entrada", inp), ("chamadas", 1)):
+                    d["cache_tok"][(grupo, chave)] += v
+                if quando[mid]:
+                    dia = d["acerto_dia"][(grupo, quando[mid].date().isoformat())]
+                    dia["leitura"] += cr
+                    dia["total"] += cr + cc + inp
+                    dia["chamadas"] += 1
+                p = preco(m.get("model", "?"), cr + cc + inp)
                 if p:
                     pi, po, _ = p
                     marcada = any(inicio.get(ant, -1) < k < inicio[mid] for k in marcas) if anterior else False
+                    # Chamada lateral entre duas da principal no mesmo arquivo: nao ha o que comparar de modelo
+                    # nem de versao com a anterior, que e de outro contexto
+                    mesmo_lado = anterior is None or anterior[5] == lateral
+                    modelo, ver = (m.get("model"), versao[mid]) if mesmo_lado else (None, None)
                     ini, inc, rew, causa = dividir_gravacao(
-                        cr, cc, cr + cc + inp, anterior, abre_dentro and anterior is None, marcada, quando[mid])
+                        cr, cc, cr + cc + inp, anterior, abre_dentro and anterior is None, marcada, quando[mid],
+                        modelo, ver)
                     tarifa = pi * mult_gravacao(cc, cc1h) / 1e6  # US$ por token gravado
-                    grupo = "subagentes" if lateral else "principal"
+                    ct = d["cache_tok"]
+                    ct[(grupo, "t_chamadas")] += 1
+                    ct[(grupo, "t_ctx")] += cr + cc + inp
+                    ct[(grupo, "novos")] += inc
+                    if anterior and quando[mid] and anterior[1] and mesmo_lado:
+                        if TTL_5M < (quando[mid] - anterior[1]).total_seconds() / 60 <= TTL_1H:
+                            ct[(grupo, "pausas_5_60")] += 1
                     d["grav_tok"][(grupo, "total")] += cc
                     d["grav_tok"][(grupo, "1h")] += min(max(cc1h, 0), cc)
                     for cat, n in (("inicio", ini), ("incremento", inc), ("regravacao", rew)):
@@ -447,6 +508,11 @@ def medir_claude(desde):
                     if causa:
                         d["regrav"][causa] += rew * tarifa
                         d["regrav_n"][causa] += 1
+                        if causa != "pequena":  # a sobra pequena e ruido do bloco, nao regravacao inteira
+                            h = quando[mid].strftime("%Y-%m-%d %H:%M") if quando[mid] else "sem horario"
+                            d["eventos"].append((rew * tarifa, grupo, h, sessao, rew, causa,
+                                                 detalhe_causa(causa, anterior, m.get("model"), versao[mid], quando[mid])
+                                                 if anterior else ""))
                     if not lateral:  # raciocinio e a saida cobrada que a resposta nao escreveu
                         r = d["raciocinio"][esforco.get(mid, SEM_ESFORCO)]
                         rac = max(0.0, saida - escrito[mid] / CHARS_POR_TOKEN)
@@ -455,7 +521,7 @@ def medir_claude(desde):
                         r["custo"] += rac * po / 1e6
                 if cc:  # o TTL vigente e o da ultima gravacao; leitura pura nao diz
                     ttl = TTL_1H if 2 * cc1h >= cc and cc1h else TTL_5M
-                anterior = (cr + cc + inp, quando[mid], ttl)
+                anterior = (cr + cc + inp, quando[mid], ttl, m.get("model"), versao[mid], lateral)
                 ant = mid
         chamadas = sorted(inicio.values())
         nomes, comandos, por_id = {}, {}, collections.Counter()
@@ -650,6 +716,31 @@ def kit_de_referencia(argv):
         return None
 
 
+def taxa_acerto(d, grupo):
+    """(taxa em %, chamadas) do grupo: leitura / (leitura + gravacao + entrada), ou None sem chamada."""
+    ct = d["cache_tok"]
+    total = ct[(grupo, "leitura")] + ct[(grupo, "gravacao")] + ct[(grupo, "entrada")]
+    return (100 * ct[(grupo, "leitura")] / total, ct[(grupo, "chamadas")]) if total else None
+
+
+def recomendar_ttl(d, grupo):
+    """Texto da recomendacao de TTL do grupo, pela conta do plano de cache (§4.4): 1 h compensa quando
+    ha uma pausa de 5 a 60 min a cada K_TTL x C / n turnos, com C o contexto medio e n os tokens novos
+    por turno. Sem horario ou sem tokens novos nao ha conta."""
+    ct = d["cache_tok"]
+    turnos, novos = ct[(grupo, "t_chamadas")], ct[(grupo, "novos")]
+    if not turnos or not novos:
+        return None
+    c, n, pausas = ct[(grupo, "t_ctx")] / turnos, novos / turnos, ct[(grupo, "pausas_5_60")]
+    limite = K_TTL * c / n
+    conta = f"C {c / 1000:.0f}k, n {n / 1000:.1f}k, limite 1 pausa a cada {limite:.0f} turnos"
+    if not pausas:
+        return f"5 min (nenhuma pausa de {TTL_5M} a {TTL_1H} min em {turnos} turnos; {conta})"
+    k = turnos / pausas
+    achado = f"pausas de {TTL_5M} a {TTL_1H} min: {pausas} em {turnos} turnos, 1 a cada {k:.0f}; {conta}"
+    return f"1 h ({achado})" if k <= limite else f"5 min ({achado})"
+
+
 def resumir(titulo, d, dias, meta_delegacao=True):
     """Imprime o bloco de um runtime e devolve as metricas que a linha de base guarda."""
     ctx = sorted(d["ctx"])
@@ -698,6 +789,31 @@ def resumir(titulo, d, dias, meta_delegacao=True):
         if regrav_total:
             print("GRAVACAO regravacao por causa: " + " | ".join(
                 f"{c} US$ {v:.2f} ({pct_custo(v):.1f}%, {d['regrav_n'][c]} chamadas)" for c, v in d["regrav"].most_common()))
+    if d["cache_tok"]:  # so o Claude Code: o opencode nao separa leitura de gravacao por chamada
+        taxas = {g: taxa_acerto(d, g) for g in ("principal", "subagentes")}
+        itens = [f"{g} {t[0]:.1f}% (n={t[1]})" for g, t in taxas.items() if t]
+        alerta = ""
+        tp = taxas["principal"]
+        if tp and tp[1] >= MIN_ACERTO and tp[0] < PISO_ACERTO:
+            alerta = (f" | ALERTA: a principal esta abaixo do piso de {PISO_ACERTO:.0f}%, o que regrava o contexto"
+                      " inteiro esta em REGRAVACOES e GRAVACAO regravacao por causa")
+        print("TAXA DE ACERTO do cache, leitura / (leitura + gravacao + entrada): " + " | ".join(itens) + alerta)
+        dias_ruins = sorted(
+            (100 * v["leitura"] / v["total"], dia) for (g, dia), v in d["acerto_dia"].items()
+            if g == "principal" and v["chamadas"] >= MIN_ACERTO_DIA and v["total"]
+            and 100 * v["leitura"] / v["total"] < PISO_ACERTO)
+        if dias_ruins:
+            print(f"TAXA DE ACERTO por dia: {len(dias_ruins)} dia(s) da principal abaixo de {PISO_ACERTO:.0f}% "
+                  f"(com {MIN_ACERTO_DIA} chamadas ou mais), o pior {dias_ruins[0][1]} com {dias_ruins[0][0]:.1f}%")
+        if d["eventos"]:
+            eventos = sorted(d["eventos"], key=lambda e: -e[0])
+            print(f"REGRAVACOES inteiras {len(eventos)}, as {min(len(eventos), MAX_REGRAVACOES)} mais caras (UTC): " + " | ".join(
+                f"{h} {g} {ses} {tok / 1000:.0f}k US$ {custo:.2f} {causa}" + (f" ({det})" if det else "")
+                for custo, g, h, ses, tok, causa, det in eventos[:MAX_REGRAVACOES]))
+        for g in ("principal", "subagentes"):
+            rec = recomendar_ttl(d, g)
+            if rec:
+                print(f"TTL recomendado {g}: {rec}")
     saida_media = d["saida"] // n
     # Principal e subagente separados: o esforco mexe na saida da principal, e a media junta dilui isso
     principais = n - d["sub"]
@@ -812,6 +928,10 @@ def resumir(titulo, d, dias, meta_delegacao=True):
             pct_custo(d["regrav"]["compactacao"] + d["regrav"]["compactacao (deduzida)"]), 1)
         metricas["compactacoes"] = d["regrav_n"]["compactacao"] + d["regrav_n"]["compactacao (deduzida)"]
         metricas.update({f"pct_1h_{g}": round(v, 1) for g, v in pct_1h.items()})
+    for g in ("principal", "subagentes"):
+        t = taxa_acerto(d, g)
+        if t:
+            metricas[f"acerto_{g}"] = round(t[0], 1)
     if principais:
         metricas["saida_principal"] = saida_principal
     if custo_comp:
@@ -839,6 +959,8 @@ DELTAS = (
     ("pct_regrav_pausa", "regravacao por pausa", lambda v: f"{v:.1f}%", False),
     ("pct_regrav_compactacao", "regravacao por compactacao", lambda v: f"{v:.1f}%", False),
     ("compactacoes", "compactacoes", str, True),
+    ("acerto_principal", "taxa de acerto da principal", lambda v: f"{v:.1f}%", False),
+    ("acerto_subagentes", "taxa de acerto dos subagentes", lambda v: f"{v:.1f}%", False),
     ("pct_1h_principal", "gravacao a 1 h na principal", lambda v: f"{v:.1f}%", False),
     ("pct_1h_subagentes", "gravacao a 1 h nos subagentes", lambda v: f"{v:.1f}%", False),
     ("pct_maior_sessao", "maior sessao no custo", lambda v: f"{v:.1f}%", False),

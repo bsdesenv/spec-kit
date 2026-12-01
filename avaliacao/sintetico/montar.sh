@@ -36,7 +36,7 @@ grep -v '"__FRONT_BUILD_DIRS__"' "$K/claude/settings.json" \
   | sed 's/"__COMANDOS_DE_VERIFICACAO__"/"Bash(python3 -m unittest:*)"/' > .claude/settings.json
 
 for a in mecanico pleno levantamento; do
-  sed -e 's/<NOME DO PROJETO>/Loja/g' -e 's/<MODELO_LEVE>/haiku/' -e 's/<MODELO_MEDIO>/sonnet/' \
+  sed -e 's/<NOME DO PROJETO>/Loja/g' -e 's/<MODELO_LEVE>/haiku/' -e 's/<MODELO_PLENO>/sonnet/' \
     "$K/claude/agents/$a.md" > ".claude/agents/$a.md"
 done
 for a in mecanico pleno; do
@@ -57,7 +57,7 @@ PY
 cp "$K/spec/SKILL.md" .claude/skills/spec/SKILL.md
 cp "$K/spec/consumo/SKILL.md" .claude/skills/consumo/SKILL.md
 cp "$K/spec/templates/feature.md" spec/_fontes/feature.md
-cp "$K/verificar-plano.sh" spec/_fontes/verificar-plano.sh
+cp "$K/scripts/projeto/verificar-plano.sh" spec/_fontes/verificar-plano.sh
 cp "$K/spec/templates/roteamento.md" spec/roteamento.md
 
 # CLAUDE.md: a seção Operação barata vem do template do kit, entre as cercas ```markdown e ```

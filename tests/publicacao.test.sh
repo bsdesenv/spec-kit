@@ -1,0 +1,97 @@
+#!/bin/sh
+# A publicação provada sem GitHub nem npm: o verificar-versao.sh contra raízes falsas e o
+# publicar.yml lido como texto. Cada caso é uma regra de que a publicação depende: quebrada, uma
+# tag errada ou uma action sem SHA chegaria ao npm sem aviso.
+#
+# Uso: sh publicacao.test.sh
+
+set -u
+KIT=$(cd "$(dirname "$0")/.." && pwd)
+T=$(mktemp -d)
+trap 'rm -rf "$T"' EXIT
+ok=0
+falhas=0
+conferir() {
+  if [ "$2" = "$3" ]; then
+    ok=$((ok + 1))
+    printf 'ok     %s\n' "$1"
+  else
+    falhas=$((falhas + 1))
+    printf 'FALHA  %s (esperado %s, veio %s)\n' "$1" "$2" "$3"
+  fi
+}
+# 1 se a saída contém o texto, 0 se não
+contem() {
+  if printf '%s\n' "$1" | grep -qF "$2"; then echo 1; else echo 0; fi
+}
+
+# Raiz falsa na versão 1.2.3: o package.json tem o version na linha 3, e todas as docs citam 1.2.3.
+montar() {
+  mkdir -p "$T/$1/skills/ambiente-ia" "$T/$1/bin" "$T/$1/docs"
+  printf '{\n  "name": "@bsdesenv/spec-kit",\n  "version": "1.2.3"\n}\n' > "$T/$1/package.json"
+  printf '# Changelog\n\n## v1.2.3 (27/11/2026)\n\n- nada\n' > "$T/$1/CHANGELOG.md"
+  for d in README.md COMO-REPLICAR.md ATUALIZAR.md docs/DOCUMENTACAO.md skills/ambiente-ia/SKILL.md bin/spec-kit.mjs; do
+    printf '# doc\n\nnpx @bsdesenv/spec-kit@1.2.3\n' > "$T/$1/$d"
+  done
+}
+
+# Tag certa e docs certas: saída 0. Sem ATUALIZAR.md, para provar que doc inexistente é pulada.
+montar certa
+rm -f "$T/certa/ATUALIZAR.md"
+saida=$(sh "$KIT/scripts/kit/verificar-versao.sh" v1.2.3 "$T/certa" 2>&1); r=$?
+conferir "tag certa e docs certas saem 0" 0 "$r"
+
+# Tag diferente do package.json: saída 1, nomeando package.json:3.
+saida=$(sh "$KIT/scripts/kit/verificar-versao.sh" v1.2.4 "$T/certa" 2>&1); r=$?
+conferir "tag diferente do package.json sai 1" 1 "$r"
+conferir "tag diferente nomeia package.json:3" 1 "$(contem "$saida" 'package.json:3:')"
+
+# CHANGELOG sem o título da tag: saída 1.
+montar sem-titulo
+printf '# Changelog\n\n## v1.2.2 (20/11/2026)\n' > "$T/sem-titulo/CHANGELOG.md"
+saida=$(sh "$KIT/scripts/kit/verificar-versao.sh" v1.2.3 "$T/sem-titulo" 2>&1); r=$?
+conferir "CHANGELOG sem o título da tag sai 1" 1 "$r"
+conferir "CHANGELOG sem o título nomeia o arquivo" 1 "$(contem "$saida" 'CHANGELOG.md:')"
+
+# Versão velha numa doc: saída 1, com arquivo:linha na mensagem (a linha 5).
+montar velha
+printf '# doc\n\nlinha\n\nnpx @bsdesenv/spec-kit@1.2.2\n' > "$T/velha/README.md"
+saida=$(sh "$KIT/scripts/kit/verificar-versao.sh" v1.2.3 "$T/velha" 2>&1); r=$?
+conferir "versão velha numa doc sai 1" 1 "$r"
+conferir "versão velha nomeia README.md:5" 1 "$(contem "$saida" 'README.md:5:')"
+
+# Versão velha no shim: o portão também barra bin/spec-kit.mjs.
+montar velha-bin
+printf '# doc\n\nnpx @bsdesenv/spec-kit@1.2.2\n' > "$T/velha-bin/bin/spec-kit.mjs"
+saida=$(sh "$KIT/scripts/kit/verificar-versao.sh" v1.2.3 "$T/velha-bin" 2>&1); r=$?
+conferir "versão velha no bin/spec-kit.mjs sai 1" 1 "$r"
+conferir "versão velha nomeia bin/spec-kit.mjs:3" 1 "$(contem "$saida" 'bin/spec-kit.mjs:3:')"
+
+# Sem TAG: saída 2.
+sh "$KIT/scripts/kit/verificar-versao.sh" >/dev/null 2>&1; r=$?
+conferir "sem TAG sai 2" 2 "$r"
+
+# O publicar.yml lido como texto.
+P="$KIT/.github/workflows/publicar.yml"
+linha() { grep -n "$1" "$P" | head -n 1 | cut -d: -f1; }
+# sim se as três linhas existem, na ordem dada
+em_ordem() {
+  [ -n "$1" ] && [ -n "$2" ] && [ -n "$3" ] && [ "$1" -lt "$2" ] && [ "$2" -lt "$3" ] && echo sim || echo nao
+}
+
+usos=$(grep -c 'uses:' "$P")
+fixados=$(grep -cE 'uses: actions/[a-z-]+@[0-9a-f]{40} # v7\.[0-9]+\.[0-9]+$' "$P")
+conferir "publicar.yml tem os 3 uses" 3 "$usos"
+conferir "todo uses: tem SHA de 40 caracteres" "$usos" "$fixados"
+conferir "não há secrets." 0 "$(grep -c 'secrets\.' "$P")"
+conferir "permissions do topo é {}" 1 "$(sed -n '1,/^jobs:/p' "$P" | grep -c '^permissions: {}$')"
+conferir "job tem id-token: write" 1 "$(sed -n '/^jobs:/,$p' "$P" | grep -c '^      id-token: write$')"
+co=$(linha 'uses: actions/checkout@')
+mb=$(linha 'merge-base --is-ancestor')
+tt=$(linha 'run: sh testar.sh')
+conferir "checkout, conferência da main e testar.sh nessa ordem" sim "$(em_ordem "$co" "$mb" "$tt")"
+ultimo=$(grep '^      - ' "$P" | tail -n 1)
+conferir "último passo é npm stage publish" "      - run: npm stage publish" "$ultimo"
+
+printf 'publicacao: %s ok, %s falha(s)\n' "$ok" "$falhas"
+[ "$falhas" -eq 0 ]

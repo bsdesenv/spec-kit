@@ -6,38 +6,32 @@ Uso (da raiz do projeto):
   python3 <kit>/atualizar.py --aplicar  copia o que pode ser copiado e diz o que ficou para a mao
 
 As pecas vem do maquina.json do kit. Cada uma cai num estado:
+  migrar    pre-commit com listas do projeto (ou feature sem devs): o --aplicar leva as listas ao kit.json
+            e troca a copia; feature ganha devs: 1. Sem edicao fora das listas
   ok        igual a origem atual
   modo      igual, mas sem o bit de execucao que a origem tem
   defasada  igual a uma versao antiga da origem, no historico do git do kit: copia sem edicao
   falta     nao existe, e o sinal da peca vale neste projeto
-  editada   diferente de toda versao da origem: alguem a mudou aqui, e so a mao resolve
-  adaptada  editada registrada com --portada, e o kit nao mudou a origem desde entao: conta como ok
-  merge     adaptada cuja origem o kit mudou: o --aplicar faz o merge de tres vias, e so conflito vai a mao
-  fork      adaptacao registrada em peca core (trava, validador, receita): core nao tem adaptacao
-            local, e o grupo para ate levar a mudanca ao spec-kit e rodar --trocar
+  editada   diferente de toda versao da origem: alguem a mudou aqui
   fora      o sinal nao vale (outro runtime, sem hooks de commit): nao entra
-  sobra     arquivo numa pasta de copia direta que a origem nao tem mais: sai a mao
+  sobra     arquivo numa pasta de copia direta que a origem nao tem mais
+
+O kit e soberano nas pecas dele. A copia intacta (defasada, falta, modo, migrar) se atualiza sozinha. A
+editada e a sobra nao se sobrescrevem sem a pessoa: o --aplicar pergunta, peca por peca, se troca
+pela do kit (ou apaga a sobra) ou mantem. --aceitar troca todas; --trocar CAMINHO, as que cita (os dois
+ja aplicam); sem terminal, mantem e avisa. A copia que sai vai antes a um tgz em ~/backups-ia, e o
+caminho sai na tela antes de escrever. No pre-commit trocado, as listas do projeto vao antes ao
+kit.json (git.naoversionar, git.liberar, git.versionar_apesar), tambem com o resto editado: a troca
+nao tira proteção que o projeto pos. A peca mantida fica desatualizada, e o grupo dela espera junto:
+o harness e o que ele testa andam juntos. Nao ha porte a mao, adaptacao registrada nem merge: o
+registro antigo "adaptadas" do kit.json e ignorado e sai no --aplicar.
 
 A copia intacta se reconhece pelo historico, nao por versao gravada: assim atualiza tambem o
-projeto que nunca gravou versao, e a edicao local nunca e sobrescrita. Toda peca trocada era igual
-a uma versao do kit, entao nada se perde que o git do kit nao guarde. Pelo mesmo motivo, com o kit
-sujo em peca do manifesto o --aplicar, o --portada e o --trocar recusam: copia suja nao bate com
-commit nenhum e viraria editada no projeto. So o diagnostico roda.
+projeto que nunca gravou versao. Com o kit sujo em peca do manifesto, o --aplicar recusa: copia suja
+nao bate com commit nenhum e viraria editada no projeto. So o diagnostico roda.
 
-Grupo com peca editada fica parado inteiro, merge incluido: o harness e o que ele testa andam juntos.
-
-Adaptacao local nao e escudo contra o kit. A copia que o projeto adapta de proposito (o pre-commit com
-o NAO_VERSIONAR, uma convencao de data) se registra uma vez com --portada CAMINHO, depois de portada a
-mao: o kit.json guarda o blob local e o da origem ("adaptadas"). Enquanto o kit nao mexe na origem,
-ela conta como ok e a versao e gravada; quando mexe, a mudanca entra por merge de tres vias com a base
-exata registrada, sem a mao. Editada cuja edicao nao vale guardar sai com --trocar CAMINHO: entra a
-copia do kit.
-
-Peca core ("core" no maquina.json: as travas, os validadores e as receitas) nao tem adaptacao local:
-peculiaridade de projeto entra pela instancia que o core le (fixtures, listas, conf), e mecanismo ou
-politica nova se muda no spec-kit e desce a todos pela atualizacao — senao cada projeto, atualizando
-pelo mesmo kit, anda com uma receita diferente. Peculiaridade sem lugar e lacuna do kit: abre-se o
-ponto de calibracao la. O --portada recusa nessas pecas, e o registro antigo aparece como fork.
+Peca com "lacunas" no manifesto (marcadores que a IA preenche com o que e do projeto) que o --aplicar
+escreve e ainda tem marcador: o fim diz a frase para colar no agente.
 
 Respostas do spec/_fontes/kit.json que este script aplica: runtimes (lista; vence a deteccao pelas
 pastas) e opcionais ({"custo": false} deixa fora as pecas do modulo; sem resposta, entram, e o hook
@@ -61,7 +55,7 @@ sem o qual a trava que falha libera a chamada. O --aplicar regrava os dois pela 
 no formato proprio, a pendencia traz o trecho exato a colar.
 
 Ajuste que nao e copia (atribuicao, hook orfao, sem fiacao ou sem a forma que barra, CLI do opencode,
-erro de --portada/--trocar) avisa
+erro de --trocar) avisa
 e sai 1, mas nao segura a versao: senao um settings.json de formato proprio prendia a versao para
 sempre, e o aviso-kit dizia "versao desconhecida" em toda sessao de um projeto em dia.
 Sai 0 quando nada ficou pendente; 1 quando ha o que aplicar (no diagnostico) ou resolver a mao.
@@ -76,10 +70,19 @@ import shutil
 import stat
 import subprocess
 import sys
+import tarfile
 import tempfile
+import time
 
 KIT = os.path.dirname(os.path.abspath(__file__))
-ORDEM = ("editada", "fork", "merge", "sobra", "defasada", "falta", "modo")
+sys.path.insert(0, KIT)  # o instalador/ é do kit, mesmo quando o script é chamado por link
+from instalador import problemas as problemas_mod  # noqa: E402
+
+ORDEM = ("migrar", "editada", "sobra", "defasada", "falta", "modo")
+HOOK_ORIGEM = "hooks/pre-commit"
+VALIDADOR = os.path.join("scripts", "projeto", "verificar-plano.sh")
+# As listas do pre-commit: o bloco inteiro, do nome ao parêntese que fecha.
+LISTAS_HOOK = re.compile(r"^(NAO_VERSIONAR|VERSIONAR_APESAR)=\(\n(.*?)^\)$", re.S | re.M)
 
 
 def blob(caminho):
@@ -89,8 +92,45 @@ def blob(caminho):
     return hashlib.sha1(b"blob %d\0" % len(dados) + dados).hexdigest()
 
 
+def modo_git():
+    """O git do kit so vale quando o toplevel e o proprio KIT. Num pacote do npm nao ha .git, e uma
+    pasta dentro de outro repositorio faria o git responder pelo outro, com o historico errado."""
+    try:
+        r = subprocess.run(["git", "-C", KIT, "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+    except OSError:
+        return False
+    return r.returncode == 0 and os.path.realpath(r.stdout.strip()) == os.path.realpath(KIT)
+
+
+GIT = modo_git()
+
+
+_PACOTE = []
+
+
+def pacote():
+    """(pecas, versao) do pacote: o historico/pecas.json e o version do package.json, ou None se falta
+    ou nao le. So existe sem git: o gerar-historico.py grava isso no prepack. Le uma vez por execucao."""
+    if not _PACOTE:
+        _PACOTE.append(_ler_pacote())
+    return _PACOTE[0]
+
+
+def _ler_pacote():
+    try:
+        with open(os.path.join(KIT, "historico", "pecas.json")) as f:
+            hist = json.load(f)["pecas"]
+        with open(os.path.join(KIT, "package.json")) as f:
+            versao = "v" + json.load(f)["version"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return (hist, versao) if isinstance(hist, dict) else None
+
+
 def historico(origem):
     """Todo blob que a origem ja teve no git do kit, renomeacoes incluidas."""
+    if not GIT:
+        return set((pacote()[0].get(origem) or {}).get("historico") or [])
     r = subprocess.run(["git", "-C", KIT, "log", "--follow", "--format=", "--raw", "--no-abbrev", "--", origem],
                        capture_output=True, text=True)
     hashes = set()
@@ -182,10 +222,29 @@ def pecas(proj):
             yield dict(p, destino=destino)
 
 
+def alteradas():
+    """O sujas() do pacote: arquivo do manifesto que nao bate com o atual registrado no historico.
+    Sem git nao ha status; o blob registrado no prepack e o que o pacote tinha ao sair."""
+    hist = pacote()[0]
+    with open(os.path.join(KIT, "maquina.json")) as f:
+        origens = [p["origem"] for p in json.load(f)["pecas"]]
+    achadas = set()
+    for o in origens:
+        c = os.path.join(KIT, o)
+        arquivos = []
+        if os.path.isdir(c):
+            for raiz, dirs, arqs in os.walk(c):
+                dirs[:] = sorted(d for d in dirs if d != "__pycache__")
+                arquivos += [os.path.relpath(os.path.join(raiz, a), KIT) for a in sorted(arqs)]
+        elif os.path.isfile(c):
+            arquivos = [o]
+        achadas.update(a for a in arquivos if (hist.get(a) or {}).get("atual") != blob(os.path.join(KIT, a)))
+    return sorted(achadas)
+
+
 def sujas():
     """Origens do manifesto com mudanca nao commitada no kit. Copia suja nao bate com commit
-    nenhum: no projeto ela viraria editada inexplicavel, e o blob que o --portada registraria
-    pode nem existir no git do kit, o que quebra o merge futuro. Aconteceu: o safety-net.sh de
+    nenhum: no projeto ela viraria editada inexplicavel. Aconteceu: o safety-net.sh de
     um projeto nao casava com blob nenhum do historico, porque veio de um kit sujo."""
     r = subprocess.run(["git", "-C", KIT, "status", "--porcelain", "-uall", "--no-renames"],
                        capture_output=True, text=True)
@@ -241,7 +300,8 @@ def hooks_devidos(proj, itens):
     cfg = ler_settings(os.path.join(proj, ".claude", "settings.json"))
     if kit is None or cfg is None:
         return []
-    dentro = {os.path.relpath(i["destino"], proj) for i in itens if i["estado"] != "fora"}
+    dentro = {os.path.relpath(i["destino"], proj) for i in itens
+             if i["estado"] not in ("fora", "falta", "sobra")}
     locais = entradas(cfg)
     devidos = {}
     for ev, regra, hook in entradas(kit):
@@ -301,15 +361,214 @@ def ligar_hooks(proj, devidos, aplicar):
     return linhas, pendentes
 
 
+def desligada(p, respostas):
+    """A peca esta fora por opcional desligado ou por todos os requisitos desligados."""
+    opc = respostas.get("opcionais") if isinstance(respostas.get("opcionais"), dict) else {}
+    if p.get("opcional") and opc.get(p["opcional"]) is False:
+        return True
+    req = p.get("requer") or []
+    return bool(req) and all(opc.get(k) is False for k in req)
+
+
+def com_rodape(gravado):
+    """Migra o custo antigo: custo gravado sem rodape faz o rodape herdar o valor."""
+    opc = gravado.get("opcionais")
+    if isinstance(opc, dict) and "custo" in opc and "rodape" not in opc:
+        novo = dict(gravado)
+        novo["opcionais"] = dict(opc, rodape=opc["custo"])
+        return novo
+    return gravado
+
+
+def ler_texto(caminho):
+    with open(caminho, encoding="utf-8") as f:
+        return f.read()
+
+
+def listas_do_hook(texto):
+    """As listas do pre-commit (nome e itens) e o texto com as listas esvaziadas. O resto precisa bater
+    com o kit para a cópia ser só uma cópia com listas próprias: edição fora das listas não se migra."""
+    listas = {}
+
+    def guarda(m):
+        listas[m.group(1)] = [x.strip().strip('"') for x in m.group(2).splitlines()
+                              if x.strip() and not x.strip().startswith("#")]
+        return f"{m.group(1)}=(\n)"
+    return listas, LISTAS_HOOK.sub(guarda, texto)
+
+
+def migracao_do_hook(local, do_kit, so_listas=False):
+    """O que o projeto pôs ou tirou das listas do pre-commit, em forma de ajuste do kit.json. None quando
+    a cópia mexeu em mais que as listas, salvo com so_listas: a troca aceita leva as listas assim mesmo."""
+    la, resto_local = listas_do_hook(local)
+    ka, resto_kit = listas_do_hook(do_kit)
+    if resto_local != resto_kit and not so_listas:
+        return None
+    base, mine = ka.get("NAO_VERSIONAR", []), la.get("NAO_VERSIONAR", [])
+    apesar_kit, apesar = ka.get("VERSIONAR_APESAR", []), la.get("VERSIONAR_APESAR", [])
+    return {"naoversionar": [x for x in mine if x not in base],
+            "liberar": [x for x in base if x not in mine],
+            "versionar_apesar": [x for x in apesar if x not in apesar_kit]}
+
+
+def texto_do_blob(h):
+    """Conteúdo de uma versão da peça que o kit já teve: do git do kit, ou do historico/ do pacote."""
+    if GIT:
+        r = subprocess.run(["git", "-C", KIT, "cat-file", "blob", h], capture_output=True)
+        return r.stdout.decode("utf-8", "replace") if r.returncode == 0 else None
+    if not re.fullmatch(r"[0-9a-f]{40}", h):
+        return None
+    try:
+        with open(os.path.join(KIT, "historico", "objetos", h), encoding="utf-8") as f:
+            return f.read()
+    except OSError:
+        return None
+
+
+def base_do_hook(local, origem_rel, so_listas=False):
+    """A versão do pre-commit de que a cópia do projeto saiu: a do kit ou uma do histórico, a que bate
+    com o resto do arquivo quando as listas saem. Entre as que batem, a de menos liberação e, em
+    empate, a mais recente: na dúvida, a migração não tira proteção do kit. Devolve (texto, ajuste)."""
+    candidatos = [ler_texto(os.path.join(KIT, origem_rel))]
+    for h in sorted(historico(origem_rel)):
+        texto = texto_do_blob(h)
+        if texto is not None and texto not in candidatos:
+            candidatos.append(texto)
+    achados = []
+    for ordem, base in enumerate(candidatos):
+        ajuste = migracao_do_hook(local, base, so_listas)
+        if ajuste is not None:
+            achados.append(((len(ajuste["liberar"]), len(ajuste["naoversionar"]), ordem), base, ajuste))
+    if not achados:
+        return None
+    _, base, ajuste = min(achados, key=lambda x: x[0])
+    return base, ajuste
+
+
+def migravel_hook(i):
+    """A peça do pre-commit com as listas do projeto: vira ajuste no kit.json e a cópia entra."""
+    if i.get("origem") != HOOK_ORIGEM or i["estado"] != "editada":
+        return False
+    return base_do_hook(ler_texto(i["destino"]), i["origem"]) is not None
+
+
+def migrar_hook(proj, i, gravado, so_listas=False):
+    """Lista do projeto para o kit.json (git.naoversionar, git.liberar, git.versionar_apesar), sem
+    repetir o que já está lá; a cópia do kit entra e a adaptação registrada sai."""
+    origem = os.path.join(KIT, i["origem"])
+    achado = base_do_hook(ler_texto(i["destino"]), i["origem"], so_listas) or (None, {})
+    delta = achado[1]
+    git = gravado.get("git") if isinstance(gravado.get("git"), dict) else {}
+    for chave, valores in delta.items():
+        if valores:
+            atual = list(git.get(chave) or [])
+            git[chave] = atual + [v for v in valores if v not in atual]
+    if git:
+        gravado["git"] = git
+    shutil.copyfile(origem, i["destino"])
+    if executavel(origem):
+        os.chmod(i["destino"], os.stat(i["destino"]).st_mode | 0o111)
+    i["estado"] = "ok"
+
+
+def sem_devs(caminho):
+    """O validador do kit reprova grafo pendente sem `devs:`. Quem roda aqui é o do kit, que é o que
+    o projeto recebe no mesmo --aplicar."""
+    r = subprocess.run(["sh", os.path.join(KIT, VALIDADOR), caminho], capture_output=True, text=True)
+    return "falta devs" in r.stdout
+
+
+def inserir_devs(texto):
+    """`devs: 1` logo depois do `limite:` do primeiro bloco plano (ou depois da abertura, sem limite)."""
+    linhas = texto.split("\n")
+    dentro, ponto = False, None
+    for k, linha in enumerate(linhas):
+        if linha.strip() == "```plano":
+            dentro = True
+            ponto = ponto if ponto is not None else k + 1
+        elif dentro and linha.startswith("limite:"):
+            ponto = k + 1
+            break
+    linhas.insert(ponto, "devs: 1")
+    return "\n".join(linhas)
+
+
+def migrar_features(proj, aplicar):
+    """Feature com grafo pendente e sem `devs:` ganha `devs: 1`: é o que o grafo era até as frentes, um
+    dev sem divisão. Feature concluída não entra: o validador não a reprova. Devolve (caminho, feito)."""
+    pasta = os.path.join(proj, "spec", "features")
+    if not os.path.isdir(pasta) or not os.path.isfile(os.path.join(KIT, VALIDADOR)):
+        return []
+    achados = []
+    for n in sorted(os.listdir(pasta)):
+        c = os.path.join(pasta, n)
+        if not n.endswith(".md") or not os.path.isfile(c):
+            continue
+        texto = ler_texto(c)
+        if "```plano" not in texto or not sem_devs(c):
+            continue
+        if aplicar:
+            with open(c, "w", encoding="utf-8") as f:
+                f.write(inserir_devs(texto))
+        achados.append((os.path.relpath(c, proj), aplicar))
+    return achados
+
+
+def em_terminal():
+    return sys.stdin.isatty() and sys.stdout.isatty()
+
+
+def perguntar_sim_nao(texto, padrao):
+    """Pergunta de terminal: Enter vale o padrão, e fim de entrada ou Ctrl-C vale não."""
+    try:
+        resposta = input(f"{texto} [{'S/n' if padrao else 's/N'}] ").strip().lower()
+    except (EOFError, KeyboardInterrupt):
+        print("")
+        return False
+    return padrao if resposta == "" else resposta.startswith("s")
+
+
+def escolhas_na_atualizacao(proj, gravado):
+    """Em terminal, a atualização oferece o que o kit trouxe de escolha nova e reabre as anteriores. O
+    instalar grava o kit.json, por isso quem chama relê o arquivo depois. Fora da raiz de um
+    repositório (o git decide, também num worktree, em que o .git é arquivo) não há escolha de git."""
+    from instalador import respostas as respostas_mod
+    instalar = os.path.join(KIT, "instalar.py")
+    git = gravado.get("git") if isinstance(gravado.get("git"), dict) else {}
+    if respostas_mod.na_raiz_git(proj) and "versionar" not in git \
+            and perguntar_sim_nao("Escolha nova do kit: versionar spec/ e docs/ no git. Responder agora?", True):
+        subprocess.run([sys.executable, instalar, "--projeto", proj, "--etapa", "ignorar", "--pelo-atualizar"])
+    if perguntar_sim_nao("Mudar alguma escolha anterior (agentes, módulos, ignore, versionar, trava)?", False):
+        subprocess.run([sys.executable, instalar, "--projeto", proj, "--reconfigurar", "--pelo-atualizar"])
+
+
+def linha_escolhas(proj, gravado):
+    """Uma linha com o que está gravado e o comando que muda. Sem terminal, é tudo o que a atualização
+    diz sobre escolhas: quem decide é quem roda o comando."""
+    git = gravado.get("git") if isinstance(gravado.get("git"), dict) else {}
+    opc = gravado.get("opcionais") if isinstance(gravado.get("opcionais"), dict) else {}
+    partes = []
+    if gravado.get("runtimes"):
+        partes.append("agentes " + ", ".join(gravado["runtimes"]))
+    modulos = [k for k, v in sorted(opc.items()) if v is True]
+    if modulos:
+        partes.append("módulos " + ", ".join(modulos))
+    for chave in ("ignorar", "versionar", "trava"):
+        if chave in git:
+            partes.append(f"{chave} {git[chave]}")
+    resumo = " · ".join(partes) or "sem escolhas gravadas"
+    return problemas_mod.comando(f"escolhas  {resumo}. Para mudar: {problemas_mod.NPX} instalar "
+            f"--projeto {proj} --reconfigurar")
+
+
 def diagnosticar(proj, respostas):
     tem = sinais(proj, respostas)
-    adaptadas = respostas.get("adaptadas") if isinstance(respostas.get("adaptadas"), dict) else {}
     itens, pastas = [], {}
     for p in pecas(proj):
         origem = os.path.join(KIT, p["origem"])
         if p.get("pasta"):
             pastas.setdefault(p["pasta"], set()).add(p["destino"])
-        if not tem[p["sinal"]] or respostas.get("opcionais", {}).get(p.get("opcional")) is False:
+        if not tem[p["sinal"]] or desligada(p, respostas):
             estado = "fora"
         elif not os.path.exists(p["destino"]):
             estado = "falta"
@@ -320,14 +579,7 @@ def diagnosticar(proj, respostas):
             elif b in historico(p["origem"]):
                 estado = "defasada"
             else:
-                reg = adaptadas.get(nome(proj, p["destino"]))
-                if reg and reg.get("local") == b:
-                    if p.get("core"):
-                        estado = "fork"
-                    else:
-                        estado = "adaptada" if reg.get("kit") == blob(origem) else "merge"
-                else:
-                    estado = "editada"
+                estado = "editada"
         itens.append(dict(p, estado=estado))
     for pasta, esperados in pastas.items():
         if os.path.isdir(pasta):
@@ -337,7 +589,10 @@ def diagnosticar(proj, respostas):
                     c = os.path.join(raiz, a)
                     if c not in esperados:
                         itens.append({"origem": None, "destino": c, "grupo": None, "sinal": None, "estado": "sobra"})
-    parados = {i["grupo"] for i in itens if i["estado"] in ("editada", "fork")}
+    for i in itens:  # antes dos grupos parados: a lista migrada não pode travar o grupo do pre-commit
+        if migravel_hook(i):
+            i["estado"] = "migrar"
+    parados = {i["grupo"] for i in itens if i["estado"] == "editada"}
     tamanho = {}
     for i in itens:
         tamanho[i["grupo"]] = tamanho.get(i["grupo"], 0) + 1
@@ -346,187 +601,478 @@ def diagnosticar(proj, respostas):
     return itens, parados
 
 
-def mesclar(i, reg):
-    """Merge de tres vias da copia adaptada: base e a origem que ela portou, registrada no kit.json.
-    Devolve o texto mesclado, ou None quando ha conflito ou a base nao esta mais no git do kit."""
-    base = subprocess.run(["git", "-C", KIT, "cat-file", "blob", reg.get("kit", "")], capture_output=True)
-    if base.returncode:
-        return None
-    with tempfile.NamedTemporaryFile(delete=False) as f:
-        f.write(base.stdout)
+def copiar(i):
+    """A copia do kit no lugar da do projeto, com o bit de execucao da origem."""
+    origem = os.path.join(KIT, i["origem"])
+    os.makedirs(os.path.dirname(i["destino"]) or ".", exist_ok=True)
+    shutil.copyfile(origem, i["destino"])
+    if executavel(origem):
+        os.chmod(i["destino"], os.stat(i["destino"]).st_mode | 0o111)
+
+
+def fazer_backup(proj, caminhos):
+    """Tar com as copias que saem, antes de escrever. Devolve o caminho, ou None quando nao pôde ser
+    gravado: sem backup, nada se troca."""
+    pasta = os.path.join(os.path.expanduser("~"), "backups-ia")
+    slug = re.sub(r"[^A-Za-z0-9]", "-", os.path.basename(proj.rstrip(os.sep)))
+    destino = os.path.join(pasta, "spec-kit-atualizacao-%s-%s.tgz" % (slug, time.strftime("%Y%m%d-%H%M%S")))
     try:
-        r = subprocess.run(["git", "merge-file", "-p", "-L", "projeto", "-L", "kit anterior", "-L", "kit",
-                            i["destino"], f.name, os.path.join(KIT, i["origem"])], capture_output=True)
-    finally:
-        os.unlink(f.name)
-    return r.stdout if r.returncode == 0 else None
+        os.makedirs(pasta, mode=0o700, exist_ok=True)
+        with tarfile.open(destino, "w:gz") as tar:
+            for c in caminhos:
+                tar.add(c, arcname=os.path.relpath(c, proj), recursive=False)
+        os.chmod(destino, 0o600)
+    except (OSError, tarfile.TarError):
+        return None
+    return destino
 
 
-def aplicar(proj, itens, gravado):
-    """Merge nas adaptadas que o kit mudou, depois a copia do resto; grupo parado (editada ou
-    conflito de merge) fica inteiro como esta, entao todo merge se calcula antes de escrever
-    qualquer peca. Devolve (pecas feitas, grupos parados)."""
-    feitos = 0
-    adaptadas = gravado.setdefault("adaptadas", {})
-    mesclados = {}
+def citadas(proj, caminhos):
+    """Os nomes (relativos ao projeto) que o --trocar cita, como o diagnostico os mostra."""
+    saida = set()
+    for dado in caminhos:
+        caminho = os.path.expanduser(dado)
+        saida.add(nome(proj, caminho if os.path.isabs(caminho) else os.path.normpath(os.path.join(proj, caminho))))
+    return saida
+
+
+def perguntar_peca(proj, i, itens):
+    """A pergunta de uma peca editada ou sobra: "trocar" (apagar, na sobra) ou "manter"."""
+    n = nome(proj, i["destino"])
+    if i["estado"] == "sobra":
+        titulo = "Apagar %s? O kit não tem mais este arquivo." % n
+        sim, dica_sim = "apagar", "vai para o backup em ~/backups-ia"
+    else:
+        titulo = "Trocar %s pela versão do kit? Ela foi editada neste projeto." % n
+        sim, dica_sim = "trocar pela do kit", "a sua cópia vai para o backup"
+    nao = "fica desatualizada"
+    ajuda = []
+    vizinhos = [x for x in itens if x is not i and x.get("grupo") and x.get("grupo") == i.get("grupo")]
+    if vizinhos:
+        nao += ", com o grupo"
+        ajuda.append("Mantida, ela e as peças do grupo %s ficam na versão de hoje." % i["grupo"])
+    if i.get("origem") == HOOK_ORIGEM:
+        ajuda.append("Trocada, as listas do projeto (o que não vai ao git) passam para o spec/_fontes/kit.json.")
+    try:
+        sys.path.insert(0, KIT)
+        from instalador import terminal
+        if terminal.disponivel():
+            escolha = terminal.selecionar(titulo, [{"valor": "trocar", "rotulo": sim, "dica": dica_sim},
+                                                   {"valor": "manter", "rotulo": "manter a minha", "dica": nao}],
+                                          0, ajuda=ajuda)
+            return escolha or "manter"
+    except ImportError:
+        pass
+    for linha in ajuda:
+        print("  " + linha)
+    return "trocar" if perguntar_sim_nao(titulo + " (%s)" % nao, True) else "manter"
+
+
+def decidir(proj, itens, aceitar, trocar):
+    """A escolha de quem atualiza para cada editada e cada sobra: --aceitar troca todas, --trocar as
+    que cita, o terminal pergunta peca por peca, e sem terminal fica como esta. Marca i["decisao"]."""
+    pedidas = citadas(proj, trocar)
+    pergunta = em_terminal() and not aceitar
     for i in itens:
-        if i["estado"] != "merge":
+        if i["estado"] not in ("editada", "sobra"):
             continue
-        texto = mesclar(i, adaptadas[nome(proj, i["destino"])])
-        if texto is None:
-            i["estado"], i["conflito"] = "editada", True
+        if aceitar or nome(proj, i["destino"]) in pedidas:
+            i["decisao"] = "trocar"
+        elif pergunta:
+            i["decisao"] = perguntar_peca(proj, i, itens)
         else:
-            mesclados[id(i)] = texto
-    parados = {i["grupo"] for i in itens if i["estado"] in ("editada", "fork")}
-    for i in itens:
-        if i["estado"] != "merge" or i["grupo"] in parados:
-            continue
-        with open(i["destino"], "wb") as f:
-            f.write(mesclados[id(i)])
-        adaptadas[nome(proj, i["destino"])] = {"local": blob(i["destino"]),
-                                               "kit": blob(os.path.join(KIT, i["origem"]))}
-        i["estado"] = "adaptada"
+            i["decisao"] = "manter"
+
+
+def aplicar(proj, itens, gravado, ui_mod=None):
+    """O backup do que sai, a troca do que a pessoa aceitou (o pre-commit leva as listas ao kit.json
+    antes), a migracao das listas e a copia do que esta defasado, falta ou perdeu o bit. Grupo com peca
+    mantida fica parado inteiro. Devolve (feitas, grupos parados, backup, arquivos escritos)."""
+    trocar = [i for i in itens if i.get("decisao") == "trocar"]
+    backup = ""
+    if trocar:
+        backup = fazer_backup(proj, [i["destino"] for i in trocar])
+        if backup is None:  # sem backup nao se troca nada: a copia do projeto fica
+            imprimir_detalhe("  backup    ", "nao pôde ser gravado em ~/backups-ia: nada foi trocado", ui_mod)
+            for i in trocar:
+                i["decisao"] = "manter"
+            trocar = []
+        else:
+            imprimir_detalhe("  backup    ", backup, ui_mod)  # antes de escrever: o caminho ja esta na tela
+    parados = {i["grupo"] for i in itens if i["estado"] == "editada" and i.get("decisao") != "trocar"}
+    feitos, escritos = 0, []
+    for i in trocar:
+        if i["estado"] == "sobra":
+            os.remove(i["destino"])
+            i["estado"] = "apagada"
+        elif i.get("origem") == HOOK_ORIGEM:
+            migrar_hook(proj, i, gravado, so_listas=True)
+            escritos.append(i)
+        else:
+            copiar(i)
+            i["estado"] = "ok"
+            escritos.append(i)
         feitos += 1
+    for i in itens:
+        if i["estado"] == "migrar" and i["grupo"] not in parados:
+            migrar_hook(proj, i, gravado)
+            escritos.append(i)
+            feitos += 1
     for i in itens:
         if i["estado"] not in ("defasada", "falta", "modo") or i["grupo"] in parados:
             continue
-        origem = os.path.join(KIT, i["origem"])
         if i["estado"] != "modo":
-            os.makedirs(os.path.dirname(i["destino"]), exist_ok=True)
-            shutil.copyfile(origem, i["destino"])
-        if executavel(origem):
-            os.chmod(i["destino"], os.stat(i["destino"]).st_mode | 0o111)
+            copiar(i)
+            escritos.append(i)
+        else:
+            origem = os.path.join(KIT, i["origem"])
+            os.chmod(i["destino"], os.stat(i["destino"]).st_mode | (0o111 if executavel(origem) else 0))
         i["estado"] = "ok"
         feitos += 1
-    return feitos, parados
+    gravado.pop("adaptadas", None)  # o registro de adaptacao do modelo antigo nao vale mais
+    return feitos, parados, backup, escritos
 
 
-def registrar(proj, itens, gravado, portadas, trocadas):
-    """--portada e --trocar, so em copia que difere do kit. Devolve os erros."""
-    erros = []
-    por_nome = {nome(proj, i["destino"]): i for i in itens if i["origem"]}
-    adaptadas = gravado.setdefault("adaptadas", {})
-    for dado, trocar in [(c, False) for c in portadas] + [(c, True) for c in trocadas]:
-        caminho = os.path.expanduser(dado)
-        chave = nome(proj, caminho if os.path.isabs(caminho) else os.path.normpath(os.path.join(proj, caminho)))
-        i = por_nome.get(chave)
-        if not i:
-            erros.append(f"{dado}: nao e copia direta do manifesto")
-        elif not trocar and i.get("core"):
-            erros.append(f"{dado}: peca core nao tem adaptacao local — a mudanca se faz no spec-kit e "
-                         "desce pela atualizacao; edicao que nao vale guardar sai com --trocar")
-        elif trocar and i["estado"] in ("editada", "merge", "adaptada", "fork"):
-            origem = os.path.join(KIT, i["origem"])
-            shutil.copyfile(origem, i["destino"])
-            if executavel(origem):
-                os.chmod(i["destino"], os.stat(i["destino"]).st_mode | 0o111)
-            adaptadas.pop(chave, None)
-        elif not trocar and i["estado"] == "editada":
-            adaptadas[chave] = {"local": blob(i["destino"]), "kit": blob(os.path.join(KIT, i["origem"]))}
+def com_lacunas(escritos):
+    """As pecas escritas agora que ainda tem marcador de lacuna para a IA preencher."""
+    saida = []
+    for i in escritos:
+        lacunas = i.get("lacunas") or []
+        texto = ler_texto(i["destino"]) or ""
+        if any(m in texto for m in lacunas):
+            saida.append(i)
+    return saida
+
+
+def em_tty():
+    """A saída é um terminal para apresentar; a UI decide cor ou ASCII. Pipe segue como antes."""
+    import sys
+    try:
+        sys.path.insert(0, KIT)
+        from instalador import ui
+        return ui.em_terminal(), ui
+    except ImportError:
+        return False, None
+
+
+def _conta(itens, estados):
+    return sum(1 for item in itens if item["estado"] in estados)
+
+
+def problema_de(item, parados):
+    """O id do roteiro para o estado da peça; None quando não há o que resolver."""
+    estado = item["estado"]
+    if estado in ("defasada", "falta", "modo") and item.get("grupo") in parados:
+        return "grupo-parado"
+    if estado in ("defasada", "falta", "modo"):
+        return "atualizar-aplicar"
+    if estado == "editada":
+        return "editada"
+    if estado == "migrar":
+        return "migrar"
+    if estado == "sobra":
+        return "sobra"
+    return None
+
+
+def imprimir_detalhe(prefixo, corpo, ui_mod):
+    """Uma linha fora de caixa nos limites da caixa, com a continuação alinhada ao prefixo.
+
+    Sem UI (pipe), a linha sai exatamente como veio: a saída de máquina não depende do terminal.
+    A palavra que não cabe inteira fica inteira, como na caixa: não se corta caminho.
+    """
+    if ui_mod is None or not ui_mod.em_terminal():
+        print(prefixo + corpo)
+        return
+    recuo = len(ui_mod.sem_ansi(prefixo))
+    quebras = ui_mod.envolver(corpo, recuo=recuo, largura=ui_mod.largura())
+    print(prefixo + quebras[0])
+    for linha in quebras[1:]:
+        print(linha)
+
+
+def imprimir_resumo_tty(ui_mod, itens, aplicadas, aplicar):
+    """Resumo curto antes do detalhe por arquivo, com estados e contagens do diagnóstico real."""
+    em_dia = _conta(itens, ("ok",))
+    disponiveis = _conta(itens, ("defasada", "falta", "modo"))
+    revisao = _conta(itens, ("editada", "sobra"))
+    fora = _conta(itens, ("fora",))
+    linhas = []
+    if em_dia:
+        linhas.append(ui_mod.ok("✓ %d peça(s) em dia" % em_dia))
+    if disponiveis:
+        nome = "atualização disponível" if disponiveis == 1 else "atualizações disponíveis"
+        linhas.append(ui_mod.aviso("! %d %s" % (disponiveis, nome)))
+    if revisao:
+        nome = "peça editada no projeto" if revisao == 1 else "peças editadas no projeto"
+        acao = "mantida(s): ficam desatualizadas" if aplicar else "o --aplicar pergunta se troca pela do kit"
+        linhas.append(ui_mod.aviso("! %d %s; %s" % (revisao, nome, acao)))
+    if fora:
+        linhas.append(ui_mod.fraco("· %d fora do escopo dos agentes detectados" % fora))
+    if aplicar and aplicadas:
+        nome = "peça aplicada" if aplicadas == 1 else "peças aplicadas"
+        linhas.insert(0, ui_mod.ok("✓ %d %s nesta execução" % (aplicadas, nome)))
+    if not linhas:
+        linhas.append(ui_mod.ok("✓ Nenhuma peça precisa de alteração para os agentes detectados."))
+    for linha in ui_mod.caixa("Resumo", linhas):
+        print(linha)
+
+
+def imprimir_final_tty(ui_mod, itens, pendentes, avisos, aplicadas, aplicar):
+    """Dá um resultado final inequívoco e uma orientação que respeita o modo do comando."""
+    total_pendencias = len(pendentes) + len(avisos)
+    disponiveis = _conta(itens, ("defasada", "falta", "modo"))
+    revisao = _conta(itens, ("editada", "sobra"))
+    if total_pendencias:
+        titulo = "Revisão necessária"
+        linhas = [ui_mod.aviso("! %d item(ns) ainda precisa(m) de atenção." % total_pendencias)]
+        if not aplicar and disponiveis:
+            linhas.append("Rode novamente com --aplicar para aplicar as mudanças disponíveis.")
+        if revisao and aplicar:
+            linhas.append("As peças mantidas ficam desatualizadas. Para trocar, rode de novo e escolha trocar.")
+        elif revisao:
+            linhas.append("O --aplicar pergunta, peça por peça, se troca pela versão do kit.")
+        elif aplicar:
+            linhas.append("Consulte os detalhes acima para resolver o que restou.")
+    else:
+        titulo = "Atualização concluída" if aplicar else "Diagnóstico concluído"
+        if aplicar and aplicadas:
+            nome = "peça aplicada" if aplicadas == 1 else "peças aplicadas"
+            linhas = [ui_mod.ok("✓ %d %s; nenhuma pendência restante." % (aplicadas, nome))]
         else:
-            erros.append(f"{dado}: esta {i['estado']}; --portada e para editada, --trocar para editada, merge ou adaptada")
-    return erros
+            linhas = [ui_mod.ok("✓ Nenhuma pendência para os agentes detectados.")]
+    for linha in ui_mod.caixa(titulo, linhas):
+        print(linha)
 
 
-def main():
+def kit_json_invalido(caminho):
+    """None se o kit.json falta ou e um objeto lido; senao o motivo, para nao regravar o que nao
+    se conseguiu ler. O arquivo ausente e projeto novo, e vale."""
+    if not os.path.exists(caminho):
+        return None
+    try:
+        with open(caminho, encoding="utf-8") as f:
+            dados = json.load(f)
+    except (OSError, ValueError):
+        return "nao e um JSON legivel"
+    if not isinstance(dados, dict):
+        return "nao e um objeto JSON"
+    return None
+
+
+def main(argv=None, resultado=None):
+    """argv como o da linha de comando (None: sys.argv). Quem chama no mesmo processo, como o
+    instalar, passa um dict em resultado, e o main o preenche com o que a saida diz em texto:
+    {"codigo", "aplicadas", "pendentes": [{"estado", "caminho"}], "avisos": [str], "motivo"}."""
+    if resultado is None:
+        resultado = {}
+    resultado.update(codigo=1, aplicadas=0, pendentes=[], avisos=[], motivo=None)
     ap = argparse.ArgumentParser(description="Copias diretas do kit: diagnostico e, com --aplicar, a troca.")
     ap.add_argument("--aplicar", action="store_true")
     ap.add_argument("--projeto", default=".")
-    ap.add_argument("--portada", action="append", default=[], metavar="CAMINHO",
-                    help="editada ja com a mudanca do kit portada a mao: registra, e passa a adaptada")
     ap.add_argument("--trocar", action="append", default=[], metavar="CAMINHO",
-                    help="editada cuja edicao nao vale guardar: entra a copia do kit")
-    a = ap.parse_args()
+                    help="troca esta peca editada pela do kit (ou apaga esta sobra), sem perguntar; ja aplica")
+    ap.add_argument("--aceitar", action="store_true",
+                    help="troca toda peca editada pela do kit e apaga as sobras, sem perguntar; ja aplica")
+    ap.add_argument("--escolhas", action="store_true",
+                    help="em terminal, pergunta a escolha nova e reabre as anteriores pelo instalar, que "
+                         "aplica o que a resposta muda (agentes e modulos trazem as copias deles)")
+    a = ap.parse_args(argv)
+    if a.trocar or a.aceitar:  # escolher trocar ja e escolher escrever
+        a.aplicar = True
     proj = os.path.realpath(a.projeto)
-    versao = subprocess.run(["git", "-C", KIT, "describe", "--tags", "--always", "--dirty"], capture_output=True,
-                            text=True).stdout.strip()
     arq_versao = os.path.join(proj, "spec", "_fontes", "kit.json")
-    try:
-        with open(arq_versao) as f:
-            gravado = json.load(f)
-    except (OSError, ValueError):
-        gravado = {}
+    invalido = kit_json_invalido(arq_versao)
+    if invalido:  # antes de carregar e de qualquer acao: o arquivo ilegivel nao se regrava
+        resultado["motivo"] = "o kit.json " + invalido
+        print(f"atualizar: o {arq_versao} {invalido}: corrija ou apague o arquivo e rode de novo",
+              file=sys.stderr)
+        print("  roteiro: " + problemas_mod.dica("kit-json-invalido"), file=sys.stderr)
+        return 1
+    if GIT:
+        versao = subprocess.run(["git", "-C", KIT, "describe", "--tags", "--always", "--dirty"],
+                                capture_output=True, text=True).stdout.strip()
+    elif pacote():
+        versao = pacote()[1]
+    else:  # sem o historico nao ha defasada: diagnosticar assim enganaria
+        resultado["motivo"] = "pacote incompleto: falta historico/pecas.json ou o version do package.json"
+        print("atualizar: pacote incompleto: falta historico/pecas.json ou o version do package.json em " + KIT)
+        print("           reinstalar pela versao fixada (npx @bsdesenv/spec-kit@X.Y.Z, como na doc), ou rodar o "
+              "atualizar.py de um clone do spec-kit")
+        print("  roteiro: " + problemas_mod.dica("pacote-incompleto"))
+        return 1
+
+    def carregar():
+        try:
+            with open(arq_versao) as f:
+                dados = json.load(f)
+        except (OSError, ValueError):
+            dados = {}
+        return com_rodape(dados)
+
+    gravado = carregar()
+    if (a.aplicar or a.escolhas) and em_terminal() and os.path.isdir(os.path.dirname(arq_versao)):
+        escolhas_na_atualizacao(proj, gravado)  # o instalar grava o kit.json: relê-se abaixo
+        gravado = carregar()
     antes = json.dumps(gravado, sort_keys=True)
     itens, parados = diagnosticar(proj, gravado)
-    print(f"atualizar: kit {versao}, projeto {proj} em {gravado.get('versao') or 'versao nao gravada'}")
-    suja = sujas() if a.aplicar or a.portada or a.trocar else []
+    enfeita, ui_mod = em_tty()
+    if enfeita and ui_mod is not None:
+        for linha in ui_mod.abertura(KIT, versao, "diagnóstico e atualização do ambiente de IA"):
+            print(linha)
+        contexto = ["projeto: " + proj,
+                    "instalado: " + (gravado.get("versao") or "versão não gravada"),
+                    "disponível: " + versao]
+        for linha in ui_mod.caixa("Projeto", contexto):
+            print(linha)
+    else:
+        print(f"atualizar: kit {versao}, projeto {proj} em {gravado.get('versao') or 'versao nao gravada'}")
+    if os.path.isdir(os.path.dirname(arq_versao)):
+        rotulo = "escolhas  "
+        texto = linha_escolhas(proj, gravado)
+        imprimir_detalhe("  " + rotulo, texto[len(rotulo):], ui_mod)
+    suja = (sujas() if GIT else alteradas()) if a.aplicar else []
+    if suja and GIT:
+        imprimir_detalhe("  kit sujo  ",
+                         "mudanca nao commitada em peca do manifesto: " + ", ".join(suja),
+                         ui_mod)
+        imprimir_detalhe("            ",
+                         "copia suja nao bate com commit nenhum e viraria editada no projeto:",
+                         ui_mod)
+        imprimir_detalhe("            ",
+                         "commitar (ou descartar) no kit antes de aplicar ou trocar",
+                         ui_mod)
+        imprimir_detalhe("            ", "roteiro: " + problemas_mod.dica("kit-sujo"), ui_mod)
+        resultado["motivo"] = "kit sujo: " + ", ".join(suja)
+        return 1
     if suja:
-        print("  kit sujo  mudanca nao commitada em peca do manifesto: " + ", ".join(suja))
-        print("            copia suja nao bate com commit nenhum e viraria editada no projeto:")
-        print("            commitar (ou descartar) no kit antes de aplicar, portar ou trocar")
+        imprimir_detalhe("  kit alterado  ",
+                         "arquivo do pacote difere do registrado no historico: " + ", ".join(suja),
+                         ui_mod)
+        imprimir_detalhe("                ",
+                         "copia alterada nao bate com versao nenhuma do kit e viraria editada no projeto:",
+                         ui_mod)
+        imprimir_detalhe("                ",
+                         "reinstalar o pacote (ou desfazer a mudanca) antes de aplicar ou trocar",
+                         ui_mod)
+        imprimir_detalhe("                ", "roteiro: " + problemas_mod.dica("kit-sujo"), ui_mod)
+        resultado["motivo"] = "kit alterado: " + ", ".join(suja)
         return 1
     pendente, avisos = [], []
-    if a.portada or a.trocar:
-        avisos += registrar(proj, itens, gravado, a.portada, a.trocar)
-        for e in avisos:
-            print(f"  erro      {e}")
-        itens, parados = diagnosticar(proj, gravado)
+    escolhiveis = {nome(proj, i["destino"]) for i in itens if i["estado"] in ("editada", "sobra")}
+    for dado in a.trocar:
+        if nome(proj, os.path.normpath(os.path.join(proj, os.path.expanduser(dado)))) not in escolhiveis \
+                and next(iter(citadas(proj, [dado]))) not in escolhiveis:
+            avisos.append(f"--trocar {dado}: não é peça editada nem sobra do kit neste projeto")
+            print(f"  erro      {avisos[-1]}")
+    lacunas = []
     if a.aplicar:
-        feitos, parados = aplicar(proj, itens, gravado)
-        print(f"  aplicado: {feitos} peca(s)")
-    adaptadas = gravado.get("adaptadas") or {}
+        try:
+            decidir(proj, itens, a.aceitar, a.trocar)
+        except KeyboardInterrupt:
+            print("\natualizar: cancelado nas perguntas; nada foi trocado", file=sys.stderr)
+            resultado.update(codigo=130, motivo="cancelado nas perguntas")
+            return 130
+        feitos, parados, _, escritos = aplicar(proj, itens, gravado, ui_mod)
+        lacunas = com_lacunas(escritos)
+        resultado["aplicadas"] = feitos
+        imprimir_detalhe("  aplicado: ", f"{feitos} peca(s)", ui_mod)
+    if enfeita and ui_mod is not None:
+        imprimir_resumo_tty(ui_mod, itens, feitos if a.aplicar else 0, a.aplicar)
     for estado in ORDEM:
         for i in itens:
             if i["estado"] == estado:
                 nota, n = "", nome(proj, i["destino"])
-                if estado == "editada":
-                    grupo = "" if i["sozinha"] else f"grupo {i['grupo']} parado; "
-                    if i.get("conflito"):
-                        nota = f"  ({grupo}conflito no merge com {i['origem']} do kit, base {adaptadas[n]['kit'][:7]}: " \
-                               f"resolver a mao e rodar --portada {n})"
-                    elif i.get("core"):
-                        nota = f"  ({grupo}peca core: a mudanca se faz no spec-kit, nunca na copia local — " \
-                               f"levar o diff para la; edicao que nao vale guardar: --trocar {n})"
-                    elif n in adaptadas:
-                        nota = f"  ({grupo}mudou depois de portada: conferir e rodar --portada {n} de novo)"
+                if estado in ("editada", "sobra"):
+                    grupo = "" if i.get("sozinha", True) or estado == "sobra" else f"; o grupo {i['grupo']} espera junto"
+                    if not a.aplicar:
+                        verbo = "apaga" if estado == "sobra" else "troca pela do kit"
+                        nota = f"  (o --aplicar pergunta se {verbo}{grupo})"
                     else:
-                        nota = f"  ({grupo}portar a mao: diff com {i['origem']} do kit, depois --portada {n}; " \
-                               f"edicao que nao vale guardar: --trocar {n})"
-                elif estado == "fork":
-                    nota = "  (adaptacao registrada em peca core pertence ao spec-kit: levar o diff " \
-                           f"para la e rodar --trocar {n})"
-                elif estado == "merge":
-                    nota = f"  (espera o grupo {i['grupo']})" if i["grupo"] in parados \
-                        else "  (o kit mudou a origem: o --aplicar faz o merge de tres vias)"
+                        nota = f"  (mantida: fica desatualizada{grupo}; --trocar {n} troca)"
+                elif estado == "migrar":
+                    nota = "  (as listas do projeto viram git.naoversionar, git.liberar e git.versionar_apesar " \
+                           "no kit.json; a cópia do kit entra)"
                 elif i["grupo"] in parados:
                     nota = f"  (espera o grupo {i['grupo']})"
-                print(f"  {estado:9} {n}{nota}")
+                if enfeita and ui_mod is not None:
+                    tinta = (ui_mod.ok if estado == "ok"
+                             else ui_mod.aviso if estado in ("editada", "sobra", "defasada", "migrar")
+                             else ui_mod.erro if estado in ("falta", "modo")
+                             else None)
+                    palavra = tinta("%-9s" % estado) if tinta else "%-9s" % estado
+                else:
+                    palavra = "%-9s" % estado
+                imprimir_detalhe(f"  {palavra} ", f"{n}{nota}", ui_mod)
     conta = lambda e: sum(1 for i in itens if i["estado"] == e)
-    print(f"  ok {conta('ok')} | adaptada {conta('adaptada')} | fora {conta('fora')} (sinal ausente)")
+    imprimir_detalhe("  ", f"ok {conta('ok')} | fora {conta('fora')} (sinal ausente)", ui_mod)
+    ids = []
+    for i in itens:
+        pid = problema_de(i, parados)
+        if pid and pid not in ids:
+            ids.append(pid)
+    if ids:
+        imprimir_detalhe("  roteiro   ",
+                         problemas_mod.dica(ids[0] if len(ids) == 1 else None), ui_mod)
+        if len(ids) > 1:
+            imprimir_detalhe("            ", "ids: " + ", ".join(ids), ui_mod)
+    for rel, feito in migrar_features(proj, a.aplicar):
+        if feito:
+            imprimir_detalhe("  migrar    ", f"{rel}: devs: 1 (grafo sem a pergunta de devs: um dev, "
+                                             "sem frentes)", ui_mod)
+        else:
+            imprimir_detalhe("  migrar    ", f"{rel}: falta devs: 1 (o --aplicar põe; um dev, sem frentes)",
+                             ui_mod)
+            avisos.append(f"{rel}: falta devs")
     pendente += [i for i in itens if i["estado"] in ORDEM]
     for cmd in hooks_orfaos(proj, itens):
-        print(f"  resposta  .claude/settings.json: hook aponta para peca fora, tirar a entrada: {cmd}")
+        imprimir_detalhe("  resposta  ", ".claude/settings.json: hook aponta para peca fora, "
+                                         f"tirar a entrada: {cmd}", ui_mod)
         avisos.append(cmd)
     devidos = hooks_devidos(proj, itens)
     if devidos:
         linhas, pendentes = ligar_hooks(proj, devidos, a.aplicar)
         for linha in linhas:
-            print(f"  ajuste    .claude/settings.json: {linha}")
+            imprimir_detalhe("  ajuste    ", f".claude/settings.json: {linha}",
+                             ui_mod)
         avisos += pendentes
     v2 = opencode_2(sinais(proj, gravado))
     if v2:
-        print(f"  ambiente  opencode {v2}: o kit e da linha 1.x (o safety-net.js e da API de plugin da 1.x e, "
-              "na 2.x, some sem erro); voltar a 1.19.5")
+        imprimir_detalhe("  ambiente  ", f"OpenCode {v2}: o kit e da linha 1.x (o safety-net.js e da API "
+                                         "de plugin da 1.x e, na 2.x, some sem erro); voltar a 1.19.5",
+                         ui_mod)
         avisos.append(v2)
     atr = atribuicao(proj, a.aplicar) if sinais(proj, gravado)["claude"] else None
     if atr and atr != "ok":
-        print(f"  ajuste    .claude/settings.json: atribuicao {atr}")
+        imprimir_detalhe("  ajuste    ", f".claude/settings.json: atribuicao {atr}",
+                         ui_mod)
         if atr != "aplicada":
             avisos.append(atr)
     if a.aplicar and os.path.isdir(os.path.dirname(arq_versao)):
+        # A porta diz onde o aviso de versao nova procura: vale com pendencia ou sem, senao o projeto
+        # com uma editada nunca teria o aviso.
+        gravado["porta"] = "clone" if GIT else "npm"
         if pendente:  # so copia fora de dia segura a versao: ela diz o que o projeto tem
-            print(f"  versao fica em {gravado.get('versao') or 'nenhuma'} ate resolver o que esta acima")
+            imprimir_detalhe("  ", f"versao fica em {gravado.get('versao') or 'nenhuma'} ate resolver o "
+                                   "que esta acima", ui_mod)
         else:
             gravado.update(versao=versao, atualizado_em=dt.date.today().isoformat())
             gravado.pop("kit", None)  # o caminho e de cada maquina, e o kit.json pode ir ao git
-            print(f"  versao gravada: {versao}")
-    if not gravado.get("adaptadas"):
-        gravado.pop("adaptadas", None)
+            imprimir_detalhe("  ", f"versao gravada: {versao}", ui_mod)
     if json.dumps(gravado, sort_keys=True) != antes and os.path.isdir(os.path.dirname(arq_versao)):
-        with open(arq_versao, "w") as f:  # so quando algo mudou: registro, merge ou versao
+        with open(arq_versao, "w") as f:  # so quando algo mudou: listas, versao ou porta
             json.dump(gravado, f, indent=1, ensure_ascii=False)
             f.write("\n")
-    return 1 if pendente or avisos else 0
+    if enfeita and ui_mod is not None:
+        imprimir_final_tty(ui_mod, itens, pendente, avisos, feitos if a.aplicar else 0, a.aplicar)
+    if lacunas:  # a peca trocada tem lacuna que so a IA preenche: o fim diz o que colar
+        frase = "Continue a atualização do ambiente de IA. O kit está em " + KIT
+        print("Próximo passo — %d peça(s) trocada(s) têm lacunas para a IA preencher; cole no agente:" % len(lacunas))
+        print("  " + (ui_mod.ok(frase) if enfeita and ui_mod is not None else frase))
+    resultado["lacunas"] = [nome(proj, i["destino"]) for i in lacunas]
+    resultado.update(codigo=1 if pendente or avisos else 0, avisos=[str(x) for x in avisos],
+                     pendentes=[{"estado": i["estado"], "caminho": nome(proj, i["destino"])} for i in pendente])
+    return resultado["codigo"]
 
 
 if __name__ == "__main__":

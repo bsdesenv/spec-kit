@@ -22,10 +22,11 @@ fi
 set -u
 
 # ============================================
-# CONFIGURACAO (ajustar por projeto)
+# CONFIGURACAO: a lista do kit. O projeto ajusta pelo kit.json (ver abaixo), e nao edita este arquivo
 # ============================================
 
-# Nunca podem ser versionados. Material de IA e local.
+# Nunca podem ser versionados. Material de IA e local. spec/ e docs/ saem daqui quando a escolha
+# de versionar do projeto (kit.json, git.versionar) os manda ao repositorio, logo abaixo.
 NAO_VERSIONAR=(
   "spec/"
   ".claude/"
@@ -37,9 +38,10 @@ NAO_VERSIONAR=(
   "docs/"
 )
 
-# Excecoes ao prefixo acima: caminho exato que passa apesar dele. Por exemplo, o
-# backend/.env.example (modelo sem segredo, versionado) quando a lista acima tem backend/.env, que
-# sem a excecao o barraria junto com o .env.production. Vazia por padrao.
+# Excecoes ao prefixo acima: caminho exato, ou pasta terminada em /, que passa apesar dele. Por
+# exemplo, o backend/.env.example (modelo sem segredo, versionado) quando a lista acima tem
+# backend/.env, que sem a excecao o barraria junto com o .env.production; ou uma skill do projeto,
+# .claude/skills/minha-skill/, dentro do .claude/ que nao vai ao git. Vazia por padrao.
 VERSIONAR_APESAR=(
 )
 
@@ -47,6 +49,52 @@ VERSIONAR_APESAR=(
 
 RAIZ="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
 cd "$RAIZ" || exit 0
+
+# Os ajustes do projeto ficam no spec/_fontes/kit.json, no bloco git, e este hook e igual em todo
+# projeto. Chaves:
+#   versionar        nenhum, spec, docs ou ambos: a pasta escolhida sai da lista
+#   liberar          caminhos da lista do kit que o projeto tira
+#   naoversionar     caminhos que o projeto soma a lista do kit
+#   versionar_apesar caminhos exatos (ou pastas terminadas em /) que passam apesar de um prefixo da lista
+# Sem o arquivo ou a chave, a lista vale como esta. O JSON e o que o instalar e o atualizar gravam,
+# em qualquer formato; o python3 le uma vez, que o kit ja exige, e trata arquivo ausente, JSON
+# invalido e lista vazia sem quebrar o commit.
+KIT_JSON="spec/_fontes/kit.json"
+json_git() {
+  [ -f "$1" ] || return 0
+  python3 - "$1" "$2" <<'PY' 2>/dev/null
+import json, sys
+try:
+    with open(sys.argv[1], encoding="utf-8") as f:
+        dados = json.load(f)
+except (OSError, ValueError):
+    sys.exit(0)
+git = dados.get("git") if isinstance(dados, dict) else None
+valor = git.get(sys.argv[2]) if isinstance(git, dict) else None
+if isinstance(valor, list):
+    for item in valor:
+        if isinstance(item, str) and item:
+            print(item)
+elif isinstance(valor, str) and valor:
+    print(valor)
+PY
+}
+lista_git() {
+  json_git "$KIT_JSON" "$1"
+}
+tira_da_lista() {
+  local novo=() p
+  for p in ${NAO_VERSIONAR[@]+"${NAO_VERSIONAR[@]}"}; do
+    [ "$p" = "$1" ] || novo+=("$p")
+  done
+  NAO_VERSIONAR=(${novo[@]+"${novo[@]}"})
+}
+while IFS= read -r p; do [ -n "$p" ] && tira_da_lista "$p"; done <<< "$(lista_git liberar)"
+while IFS= read -r p; do [ -n "$p" ] && NAO_VERSIONAR+=("$p"); done <<< "$(lista_git naoversionar)"
+while IFS= read -r p; do [ -n "$p" ] && VERSIONAR_APESAR+=("$p"); done <<< "$(lista_git versionar_apesar)"
+escolha_versionar="$(json_git "$KIT_JSON" versionar | head -1)"
+case "$escolha_versionar" in spec|ambos) tira_da_lista "spec/" ;; esac
+case "$escolha_versionar" in docs|ambos) tira_da_lista "docs/" ;; esac
 
 STAGED="$(git diff --cached --name-only --diff-filter=ACMR 2>/dev/null)"
 [ -n "$STAGED" ] || exit 0
@@ -63,6 +111,8 @@ while IFS= read -r arquivo; do
   # vazio sob set -u aborta com "unbound variable", e o kit distribui a lista vazia.
   for liberado in ${VERSIONAR_APESAR[@]+"${VERSIONAR_APESAR[@]}"}; do
     [ "$arquivo" = "$liberado" ] && continue 2
+    # terminada em /, a excecao libera a pasta inteira (uma skill do projeto dentro de .claude/)
+    case "$liberado" in */) case "$arquivo" in "$liberado"*) continue 2 ;; esac ;; esac
   done
   for proibido in "${NAO_VERSIONAR[@]}"; do
     case "$arquivo" in

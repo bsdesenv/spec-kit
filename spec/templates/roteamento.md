@@ -38,13 +38,13 @@ Duas decisões, tomadas juntas: **quantas fases** (pelo sinal da tarefa) e **que
 | Resta decisão local, nomeada em `Decidir:`: desenhar query, escolher entre abordagens, adaptar padrão a caso novo, debug de uma camada com stack trace | subagente `pleno` (<modelo médio>) | na sessão (<modelo médio>) |
 | Decidir: plano, parecer, arquitetura, query não trivial, autorização, `regras.md`, o que testar, editar a `spec/`, conversar com o usuário | principal (forte) | subagente `pleno` (<modelo pleno>) |
 
-A sessão do opencode é o degrau médio: executa o trabalho padrão, desce ao `mecanico` no que é fechado
+A sessão do OpenCode é o degrau médio: executa o trabalho padrão, desce ao `mecanico` no que é fechado
 e sobe ao `pleno` no que exige julgamento. No Claude Code a sessão é o degrau forte e delega para
 baixo.
 
 **O degrau sai do que resta decidir, não do tamanho.** Tarefa que a sessão já desenhou é do `mecanico`, em um arquivo ou em cinco: o julgamento foi pago no plano, e pagá-lo de novo no `pleno` é o desperdício mais comum desta tabela (na avaliação do kit, o `mecanico` acertou toda tarefa fechada que o `pleno` acertou, a 1/15 do custo). Subir exige nomear a decisão que fica com o executor: o campo `decidir:` da tarefa do grafo, que o validador cobra, e a linha `Decidir:` no prompt do `pleno`. Sem ela, o `trava-pleno` desvia a chamada para o `mecanico`, nos dois runtimes, com uma nota para devolver BLOQUEIO se faltar decisão: desvia em vez de barrar porque a recusa custava um turno da sessão principal, com o contexto inteiro relido, e a reescrita do prompt.
 
-**O `pleno` também desce.** Decidido o desenho, a sobra que vira repetição vai ao `mecanico`, com o arquivo que o `pleno` escreveu como template, e a leitura grande ao `levantamento` (no opencode, `explore`). Só compensa quando a sobra passa de uma ou duas edições: o subagente novo relê o que precisa, e o prompt tem custo. De dentro de subagente nunca se sobe nem se chama outro `pleno`: no Claude Code o `trava-pleno` recusa, no opencode o `permission.task` de cada agente só lista quem está abaixo, e o bloqueio volta à sessão, que sobe pela regra de 1 strike. Quando o plano já vê decisão e repetição na mesma tarefa, melhor são duas no grafo: o `pleno` decide e escreve o primeiro, o `mecanico` replica a partir dele.
+**O `pleno` também desce.** Decidido o desenho, a sobra que vira repetição vai ao `mecanico`, com o arquivo que o `pleno` escreveu como template, e a leitura grande ao `levantamento` (no OpenCode, `explore`). Só compensa quando a sobra passa de uma ou duas edições: o subagente novo relê o que precisa, e o prompt tem custo. De dentro de subagente nunca se sobe nem se chama outro `pleno`: no Claude Code o `trava-pleno` recusa, no OpenCode o `permission.task` de cada agente só lista quem está abaixo, e o bloqueio volta à sessão, que sobe pela regra de 1 strike. Quando o plano já vê decisão e repetição na mesma tarefa, melhor são duas no grafo: o `pleno` decide e escreve o primeiro, o `mecanico` replica a partir dele.
 
 **Nunca os embutidos `Explore`, `Plan`, `general-purpose` e `claude`:** herdam o modelo da sessão e estão negados no `settings.json`. O `levantamento` faz o papel deles em modelo leve.
 
@@ -63,7 +63,7 @@ Nomes reais, e onde cada um é declarado. Preencher com os modelos deste projeto
 | Revisor | `review`, em `<modelo médio>` | `review`, em `<modelo médio>` |
 | Sessão | principal (forte) | `opencode.json`, em `<modelo médio>` |
 
-**O `explore` do opencode não tem arquivo em `.opencode/agents/`: conferir com `grep explore opencode.json`.** O `small_model` do mesmo arquivo também é do degrau leve.
+**O `explore` do OpenCode não tem arquivo em `.opencode/agents/`: conferir com `grep explore opencode.json`.** O `small_model` do mesmo arquivo também é do degrau leve.
 
 **O nome do modelo não é o degrau.** O "pro" do provedor pode ser mais caro e mais fraco que o
 "flash" da geração seguinte; a escada se decide por benchmark, preço e inclusão mensal, e se
@@ -79,7 +79,7 @@ reavalia quando o catálogo do provedor muda.
 - `<o que só falha em produção: dialeto de banco, endpoint público, migration em tabela povoada>`;
 - tarefa que dependa de lacuna ainda aberta em `spec/estado.md`: decidir sem a resposta é palpite caro, e o palpite errado só aparece depois de implementado.
 
-**Esforço de raciocínio.** A sessão principal roda em `high`, pelo `effortLevel` e pelo `modelSettings` do `~/.claude/settings.json`, configurados uma vez por máquina. Plano, arquitetura e debug não óbvio pedem `xhigh`: `/effort xhigh` no começo da sessão e `/effort high` depois, porque trocar no meio regrava o cache uma vez. Quando a tarefa é dessas, a sessão principal sugere o `/effort xhigh` em uma linha antes de começar. Retrabalho que o esforço explicaria (correção do usuário, achado do `review`, regra de 1 strike) devolve o `xhigh` como padrão. O teto do dia a dia é `xhigh`. `max` só quando o usuário escolhe, para uma sessão inteira de decisão de rumo, com `/effort high` ao fim dela: no projeto de origem, 205 chamadas em `max` foram um terço do gasto de 14 dias, a quase 10 vezes o raciocínio do `xhigh` por chamada (medição de 07/11/2026). O rodapé mostra o esforço da sessão, com o `max` em vermelho, porque quem o liga é o usuário e o modelo não vê o próprio esforço.
+**Esforço de raciocínio.** A sessão principal roda em `high`, pelo `effortLevel` e pelo `modelSettings` do `~/.claude/settings.json`, configurados uma vez por máquina. Plano, arquitetura e debug não óbvio pedem `xhigh`: `/effort xhigh` no começo da sessão e `/effort high` depois. Trocar o esforço no meio regrava o cache só em modelo que não está na lista do capítulo "O cache de contexto" da `DOCUMENTACAO.md` do kit; trocar de modelo regrava sempre. Quando a tarefa é dessas, a sessão principal sugere o `/effort xhigh` em uma linha antes de começar. Retrabalho que o esforço explicaria (correção do usuário, achado do `review`, regra de 1 strike) devolve o `xhigh` como padrão. O teto do dia a dia é `xhigh`. `max` só quando o usuário escolhe, para uma sessão inteira de decisão de rumo, com `/effort high` ao fim dela: no projeto de origem, 205 chamadas em `max` foram um terço do gasto de 14 dias, a quase 10 vezes o raciocínio do `xhigh` por chamada (medição de 07/11/2026). O rodapé mostra o esforço da sessão, com o `max` em vermelho, porque quem o liga é o usuário e o modelo não vê o próprio esforço.
 
 **O esforço do executor é fixo, no `effort:` do frontmatter**, porque sem ele o subagente herda o da sessão, e o `xhigh` do plano vaza para quem só executa. `mecanico` e `pleno` em `high`: o modelo leve segue instrução estrita melhor nele, e a falha do `mecanico` sobe ao `pleno`, que no par Haiku 5.5 e Sonnet 5.5 custa cerca de 20 vezes mais por token; o `pleno` decide o local, sem o `xhigh` da arquitetura. `levantamento` e `navegador` em `medium`, o padrão recomendado do modelo leve para busca e roteiro curto. A ferramenta `Agent` aceita `effort` e `model` por disparo, e eles vencem o frontmatter: não usar, porque o degrau já decide, e o desvio do `trava-pleno` os descarta.
 
@@ -106,9 +106,9 @@ Se o modelo leve exigir mais de uma correção ou mais de um re-prompt, abortar 
 
 ## Delegação a subagente
 
-Decisão por custo; a fonte é o campo `executor:` da tarefa no grafo (formato na memória `executor-nome-modelo-runtime`), não o julgamento da hora. Sem grafo, vale a linha final `Executor:` do plano. A escada é a dos executores, sessão principal > `pleno` > `mecanico` no Claude Code e, no opencode, sessão (média) > `pleno` para cima e > `mecanico` para baixo: executa o **tier mais barato** compatível com a complexidade. O modelo de cada um mora no frontmatter do agente, não aqui.
+Decisão por custo; a fonte é o campo `executor:` da tarefa no grafo (formato na memória `executor-nome-modelo-runtime`), não o julgamento da hora. Sem grafo, vale a linha final `Executor:` do plano. A escada é a dos executores, sessão principal > `pleno` > `mecanico` no Claude Code e, no OpenCode, sessão (média) > `pleno` para cima e > `mecanico` para baixo: executa o **tier mais barato** compatível com a complexidade. O modelo de cada um mora no frontmatter do agente, não aqui.
 
-**Em tarefa sem plano, a escolha aparece antes do gasto.** A sessão abre a execução com uma linha `Executor: <degrau>, motivo: <o que decide o degrau>` — no Claude Code `principal`, `pleno` ou `mecanico`; no opencode `sessão`, `pleno` ou `mecanico`. Se o trabalho mudar de natureza no meio, a linha é reescrita e o degrau sobe. A regra de 1 strike corrige a escolha quando ela erra.
+**Em tarefa sem plano, a escolha aparece antes do gasto.** A sessão abre a execução com uma linha `Executor: <degrau>, motivo: <o que decide o degrau>` — no Claude Code `principal`, `pleno` ou `mecanico`; no OpenCode `sessão`, `pleno` ou `mecanico`. Se o trabalho mudar de natureza no meio, a linha é reescrita e o degrau sobe. A regra de 1 strike corrige a escolha quando ela erra.
 
 **Delegar é o padrão** (a regra de delegação, em `regras.md`). A tabela "Quem executa" decide o degrau, e a exceção de ficar na sessão principal está escrita logo abaixo dela; fora dela, não há "não delegar". O prompt traz o arquivo de referência que serve de template, o comando de verificação e o que está **fora** de escopo.
 
@@ -116,7 +116,7 @@ Decisão por custo; a fonte é o campo `executor:` da tarefa no grafo (formato n
 
 **Subir de degrau é a regra de 1 strike:** no runtime cuja sessão é o modelo forte, o leve falhou, sobe para o médio; o médio falhou, volta para a sessão. No runtime cuja sessão é o médio, o leve falhou, sobe para a sessão; a sessão falhou, sobe para o pleno; o pleno falhou, decide com o usuário. Anotar em "Calibração".
 
-**Todo executor tem teto de turnos**, no frontmatter do agente: `maxTurns` no Claude Code, `steps` no opencode. Worker que bate no teto devolve trabalho parcial, e isso conta como a falha da regra de 1 strike. É o freio do loop: sem ele, quem não converge queima token até alguém interromper. Teto que bate sempre está baixo para o degrau; ajustar e registrar em "Calibração".
+**Todo executor tem teto de turnos**, no frontmatter do agente: `maxTurns` no Claude Code, `steps` no OpenCode. Worker que bate no teto devolve trabalho parcial, e isso conta como a falha da regra de 1 strike. É o freio do loop: sem ele, quem não converge queima token até alguém interromper. Teto que bate sempre está baixo para o degrau; ajustar e registrar em "Calibração".
 
 **O prompt do subagente é autossuficiente:** caminhos completos, template de referência, o comando de verificação, e o que está **fora** de escopo. E o ponteiro para `spec/regras.md` e `spec/convencoes.md`. Nunca copiar regra para dentro do prompt: duplicata deriva.
 
@@ -139,6 +139,8 @@ O grafo da feature é a fonte, e `sh spec/_fontes/verificar-plano.sh` prova ante
 **A onda 1 começa inteira, no mesmo turno, até o `limite`.** O limite é a capacidade de revisão e integração, não uma meta de agentes. Onda 1 com uma tarefa só é permitida, mas exige `motivo_serial:`; sem motivo, o validador reprova. A fila acima do limite é impressa em lotes: o segundo lote só começa quando o primeiro foi integrado e verificado.
 
 **Dependência sem rastro é suspeita.** Se duas tarefas não compartilham arquivo nem contrato, o validador exige `motivo_depende` antes de aceitar a aresta. É o que impede uma cadeia artificial de transformar em série o que começaria junto.
+
+**Frentes entre devs.** Quando mais de um dev trabalha na feature, a divisão é por frente, e não por onda: a frente 0 é a fundação (contratos, arquivos de `hubs` e dependências novas) e entra antes; cada dev de 1 a N fica com histórias inteiras. As ondas continuam dentro de cada frente, para os agentes do dev. A quantidade de devs é perguntada no TASKS, salvo se a pessoa já disse, e o validador recusa a divisão que deixa arquivo ou contrato com dois donos entre frentes. O cabeçalho pode guardar quem é cada frente (`dev_2: Fulano`); a skill grava quando o dev assume e, sem o nome no mapa, não executa: confirma o nome e a frente, grava e segue.
 
 **A execução da onda é a da skill `spec`, seção "Executar uma onda":** uma tarefa por worker, sem commit, integração e verificação combinada uma vez, commit por tarefa, falha que para a onda. Aqui fica o porquê. Rodar a suíte inteira em cada worker multiplica o custo sem achar mais nada. Contrato que precisa mudar no meio da onda vira tarefa do dono e revalida o grafo antes de os consumidores voltarem. E a dependência só existe quando a tarefa anterior está integrada, verificada e commitada: começar antes porque ela "parece pronta" é como o conflito semântico nasce.
 

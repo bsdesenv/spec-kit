@@ -5,9 +5,13 @@
   "grupo: pecas que so funcionam juntas (o harness e o que ele testa) atualizam juntas, ou nenhuma.",
   "sinal: o que o projeto tem para a peca valer. claude: .claude/; opencode: .opencode/ ou opencode.json;",
   "spec: spec/_fontes/; hooks: spec/_fontes/hooks/. $MEM e a pasta de memoria do Claude Code do projeto.",
-  "opcional: o modulo da instalacao (custo, guarda, release); com a resposta false no kit.json, a peca fica fora.",
+  "opcional: o modulo da instalacao (custo, release); com a resposta false no kit.json, a peca fica fora.",
   "core: trava, validador ou receita. Nao tem adaptacao local (--portada recusa, registro antigo vira fork):",
-  "peculiaridade de projeto entra pela instancia que o core le, e mecanismo novo se muda no spec-kit."
+  "peculiaridade de projeto entra pela instancia que o core le, e mecanismo novo se muda no spec-kit.",
+  "instancias: o que o Passo 6 copia uma vez e nunca atualiza; sinal, executavel, opcional e lacunas por entrada. O atualizar.py le so pecas.",
+  "opcionais: o catalogo das escolhas. padrao (true, sinal ou null, que e pendente), decide (usuario ou agente) e descricao.",
+  "ignorar: os caminhos do Passo 2 (time e escolha). O COMO-REPLICAR.md aponta para ca, sem lista propria.",
+  "pastas: as pastas vazias do Passo 6, com o sinal que as faz valer."
  ],
  "pecas": [
   {
@@ -26,7 +30,7 @@
    "core": true
   },
   {
-   "origem": "instalar-review.sh",
+   "origem": "scripts/projeto/instalar-review.sh",
    "destino": "spec/_fontes/instalar-review.sh",
    "sinal": "spec",
    "grupo": "instalar-review.sh"
@@ -192,14 +196,14 @@
    "destino": ".claude/statusline.py",
    "sinal": "claude",
    "grupo": "statusline",
-   "opcional": "custo"
+   "opcional": "rodape"
   },
   {
    "origem": "claude/statusline.test.py",
    "destino": ".claude/statusline.test.py",
    "sinal": "claude",
    "grupo": "statusline",
-   "opcional": "custo"
+   "opcional": "rodape"
   },
   {
    "origem": "claude/medir-consumo.py",
@@ -216,28 +220,42 @@
    "opcional": "custo"
   },
   {
-   "origem": "verificar-plano.sh",
+   "origem": "claude/medir-mcp.py",
+   "destino": ".claude/medir-mcp.py",
+   "sinal": "claude",
+   "grupo": "medir-mcp",
+   "opcional": "custo"
+  },
+  {
+   "origem": "scripts/projeto/verificar-plano.sh",
    "destino": "spec/_fontes/verificar-plano.sh",
    "sinal": "spec",
    "grupo": "verificadores",
    "core": true
   },
   {
-   "origem": "verificar.test.sh",
+   "origem": "scripts/projeto/verificar-preambulo.sh",
+   "destino": "spec/_fontes/verificar-preambulo.sh",
+   "sinal": "spec",
+   "grupo": "verificadores",
+   "core": true
+  },
+  {
+   "origem": "scripts/projeto/verificar.test.sh",
    "destino": "spec/_fontes/verificar.test.sh",
    "sinal": "spec",
    "grupo": "verificadores",
    "core": true
   },
   {
-   "origem": "fixtures",
+   "origem": "scripts/projeto/fixtures",
    "destino": "spec/_fontes/fixtures",
    "sinal": "spec",
    "grupo": "verificadores",
    "core": true
   },
   {
-   "origem": "verificar-entrega.test.sh",
+   "origem": "scripts/projeto/verificar-entrega.test.sh",
    "destino": "spec/_fontes/verificar-entrega.test.sh",
    "sinal": "spec",
    "grupo": "verificar-entrega.test.sh"
@@ -253,7 +271,8 @@
    "origem": "hooks/pre-commit",
    "destino": "spec/_fontes/hooks/pre-commit",
    "sinal": "hooks",
-   "grupo": "versionamento"
+   "grupo": "versionamento",
+   "core": true
   },
   {
    "origem": "hooks/versionamento.test.sh",
@@ -273,5 +292,218 @@
    "sinal": "claude",
    "grupo": "memory/executor-nome-modelo-runtime.md"
   }
+ ],
+ "instancias": [
+  {
+   "origem": "spec/analyze/SKILL.md",
+   "destino": ".claude/skills/spec-analyze/SKILL.md",
+   "sinal": "claude",
+   "executavel": false,
+   "lacunas": ["<CAMINHO_DOS_MODELS>", "<DECLARACAO_SEM_TABELA>", "<EXTENSAO>", "<COMO_EXTRAIR_O_NOME_DA_TABELA_DO_ARQUIVO>", "<FALLBACK_QUANDO_O_NOME_E_IMPLICITO>", "<PADRAO_DE_LINHA_COMENTADA>", "<ARQUIVO_DE_ROTAS>", "<PADRAO_DE_NOME_DE_ROTA>", "<LIMPEZA>", "<REFERENCIA_DE_FRONT_DO_INVENTARIO>", "<caminho do front>", "<ext>", "<SKILL.md do inventário>", "<referências do inventário>", "<PADRAO_DE_PERFIL_NA_ROTA>"]
+  },
+  {
+   "origem": "spec/templates/feature.md",
+   "destino": "spec/_fontes/feature.md",
+   "sinal": "spec",
+   "executavel": false,
+   "lacunas": []
+  },
+  {
+   "origem": "backup.sh",
+   "destino": "spec/_fontes/backup.sh",
+   "sinal": "spec",
+   "executavel": true,
+   "lacunas": []
+  },
+  {
+   "origem": "scripts/projeto/verificar-inventario.sh",
+   "destino": "spec/_fontes/verificar-inventario.sh",
+   "sinal": "spec",
+   "executavel": true,
+   "lacunas": [
+    "<caminho dos controllers>",
+    "<ext>",
+    "<caminho das validações>",
+    "<ext do front>",
+    "<caminho do front>",
+    "<seção de rotas>",
+    "<arquivo de rotas do front>"
+   ]
+  },
+  {
+   "origem": "hooks/spec-acompanha",
+   "destino": "spec/_fontes/hooks/spec-acompanha",
+   "sinal": "spec",
+   "executavel": true,
+   "lacunas": []
+  },
+  {
+   "origem": "claude/settings.json",
+   "destino": ".claude/settings.json",
+   "sinal": "claude",
+   "executavel": false,
+   "lacunas": ["__FRONT_BUILD_DIRS__", "__COMANDOS_DE_VERIFICACAO__"]
+  },
+  {
+   "origem": "claude/settings.local.json",
+   "destino": ".claude/settings.local.json",
+   "sinal": "claude",
+   "executavel": false,
+   "lacunas": []
+  },
+  {
+   "origem": "claude/hooks/safety-net.fixtures.txt",
+   "destino": ".claude/hooks/safety-net.fixtures.txt",
+   "sinal": "claude",
+   "executavel": false,
+   "lacunas": []
+  },
+  {
+   "origem": "claude/agents/mecanico.md",
+   "destino": ".claude/agents/mecanico.md",
+   "sinal": "claude",
+   "executavel": false,
+   "lacunas": ["<NOME DO PROJETO>", "<MODELO_LEVE>"]
+  },
+  {
+   "origem": "claude/agents/pleno.md",
+   "destino": ".claude/agents/pleno.md",
+   "sinal": "claude",
+   "executavel": false,
+   "lacunas": ["<NOME DO PROJETO>", "<MODELO_PLENO>"]
+  },
+  {
+   "origem": "claude/agents/levantamento.md",
+   "destino": ".claude/agents/levantamento.md",
+   "sinal": "claude",
+   "executavel": false,
+   "lacunas": ["<NOME DO PROJETO>", "<projeto>", "<MODELO_LEVE>"]
+  },
+  {
+   "origem": "claude/agents/navegador.md",
+   "destino": ".claude/agents/navegador.md",
+   "sinal": "claude",
+   "executavel": false,
+   "opcional": "navegador",
+   "lacunas": ["<NOME DO PROJETO>", "<projeto>", "<MODELO_LEVE>"]
+  },
+  {
+   "origem": "opencode/agents/mecanico.md",
+   "destino": ".opencode/agents/mecanico.md",
+   "sinal": "opencode",
+   "executavel": false,
+   "lacunas": ["<NOME DO PROJETO>", "<MODELO_LEVE>"]
+  },
+  {
+   "origem": "opencode/agents/navegador.md",
+   "destino": ".opencode/agents/navegador.md",
+   "sinal": "opencode",
+   "executavel": false,
+   "opcional": "navegador",
+   "lacunas": ["<NOME DO PROJETO>", "<MODELO_LEVE>", "<projeto>"]
+  },
+  {
+   "origem": "opencode/agents/pleno.md",
+   "destino": ".opencode/agents/pleno.md",
+   "sinal": "opencode",
+   "executavel": false,
+   "lacunas": ["<NOME DO PROJETO>", "<MODELO_PLENO>"]
+  },
+  {
+   "origem": "mcp/mcp.json",
+   "destino": ".mcp.json",
+   "sinal": "claude",
+   "executavel": false,
+   "lacunas": ["<CAMINHO_ABSOLUTO_ARTISAN>"]
+  },
+  {
+   "origem": "mcp/opencode.json",
+   "destino": "opencode.json",
+   "sinal": "opencode",
+   "executavel": false,
+   "lacunas": ["<CAMINHO_ABSOLUTO_ARTISAN>", "<MODELO_PRINCIPAL>", "<MODELO_LEVE>"]
+  },
+  {
+   "origem": "scripts/projeto/verificar-comentarios.sh",
+   "destino": "spec/_fontes/verificar-comentarios.sh",
+   "sinal": "spec",
+   "executavel": true,
+   "opcional": "verificar-comentarios",
+   "lacunas": ["<caminhos de código, separados por espaço, ex.: backend/app src>", "<ext1>", "<ext2>"]
+  },
+  {
+   "origem": "scripts/projeto/verificar-documentacao.sh",
+   "destino": "spec/_fontes/verificar-documentacao.sh",
+   "sinal": "spec",
+   "executavel": true,
+   "opcional": "verificar-documentacao",
+   "lacunas": ["<regex de caminho de código deste stack, ex.: (app|src|routes|config|tests)/[A-Za-z0-9_/.-]+\\.(ext1|ext2)>", "<arquivo que declara as seções da navegação>", "<padrão que extrai a chave de seção, ex.: chave: '[^']+'>", "<limpeza, ex.: s/chave: //;s/'//g>", "<caminhos de código onde o rótulo apareceria, ex.: src>", "<arquivo que declara o menu>", "<arquivo que declara as rotas do front>", "<padrão que extrai o nome da rota do menu>", "<limpeza>", "<padrão que acha a rota, ex.: name: '$rota'>", "<padrão do caminho do módulo>", "<READMEs que são só navegação, ex.: README.md docs/README.md>"]
+  },
+  {
+   "origem": "scripts/projeto/verificar-template.sh",
+   "destino": "spec/_fontes/verificar-template.sh",
+   "sinal": "spec",
+   "executavel": true,
+   "opcional": "verificar-template",
+   "lacunas": ["<caminho do front, ex.: src>", "<extensao do arquivo de componente, ex.: *.vue, *.svelte, *.blade.php>", "<lista das globais do framework, ex.: emit|slots|refs|attrs|el|event|props|route|router>"]
+  },
+  {
+   "origem": "scripts/projeto/verificar-entrega.sh",
+   "destino": "spec/_fontes/verificar-entrega.sh",
+   "sinal": "spec",
+   "executavel": true,
+   "opcional": "verificar-entrega",
+   "lacunas": ["<comando de lint do front>", "<pastas do front>", "<extensoes do front>", "<formatador do back>", "<pastas do back>", "<extensoes do back>"]
+  }
+ ],
+ "opcionais": {
+  "custo": {
+   "padrao": true,
+   "decide": "usuario",
+   "descricao": "mostra quanto cada conversa gasta e avisa quando o gasto sobe"
+  },
+  "rodape": {
+   "padrao": true,
+   "decide": "usuario",
+   "descricao": "linha embaixo da tela com o custo e quanto da conversa já foi usado"
+  },
+  "release": {
+   "padrao": "sinal",
+   "decide": "usuario",
+   "descricao": "confere o padrão das mensagens de commit e a versão antes do push"
+  },
+  "verificar-comentarios": {
+   "padrao": null,
+   "decide": "agente",
+   "descricao": "reprova comentario que virou artigo; so onde o codigo tem docblock e //"
+  },
+  "verificar-documentacao": {
+   "padrao": null,
+   "decide": "agente",
+   "descricao": "confronta docs/dev e docs/uso com o codigo; so onde as duas pastas existem"
+  },
+  "verificar-template": {
+   "padrao": null,
+   "decide": "agente",
+   "descricao": "reprova expressao de template que so funciona no script; so com template declarativo"
+  },
+  "verificar-entrega": {
+   "padrao": null,
+   "decide": "agente",
+   "descricao": "portao do fim da tarefa: lint, formatador e verificadores"
+  },
+  "navegador": {
+   "padrao": null,
+   "decide": "agente",
+   "descricao": "agente navegador nos dois runtimes; so com MCP de navegador e a skill de QA"
+  }
+ },
+ "ignorar": {
+  "time": ["docs/"],
+  "escolha": ["spec/", ".claude", ".opencode", "CLAUDE.md", "AGENTS.md", ".mcp.json", "opencode.json"]
+ },
+ "pastas": [
+  {"destino": "spec/features", "sinal": "spec"},
+  {"destino": "docs/plans", "sinal": "spec"}
  ]
 }

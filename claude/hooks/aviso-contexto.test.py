@@ -16,6 +16,15 @@ import sys
 import tempfile
 from datetime import datetime, timedelta, timezone
 
+# Tabela de TESTE: os preços que o medidor usava quando o kit trazia o precos.json. O produto não
+# traz preço fixo: esta tabela existe só para as contas do harness continuarem as mesmas. O caminho
+# chega ao medidor pela variável SPEC_KIT_PRECOS.
+PRECOS_TESTE = json.loads('{"fonte": "https://platform.claude.com/docs/en/about-claude/pricing", "conferido_em": "2026-11-26", "unidade": "US$ por milhão de tokens", "gravacao": {"5m": 1.25, "1h": 2.0}, "modelos": {"claude-opus-5-5": {"entrada": 4, "saida": 20, "leitura": 0.2}, "claude-opus-5": {"entrada": 5, "saida": 25, "leitura": 0.5}, "claude-sonnet-5-5": {"entrada": 2, "saida": 10, "leitura": 0.1}, "claude-sonnet-5": {"entrada": 2, "saida": 10, "leitura": 0.2}, "claude-haiku-5-5": {"entrada": 0.1, "saida": 0.5, "leitura": 0.01, "acima_de": 100000, "acima": {"entrada": 0.5, "saida": 2.5, "leitura": 0.05}}, "claude-haiku-4-5": {"entrada": 1, "saida": 5, "leitura": 0.1}}}')
+_precos_teste = tempfile.NamedTemporaryFile("w", suffix="-precos.json", delete=False, encoding="utf-8")
+json.dump(PRECOS_TESTE, _precos_teste)
+_precos_teste.close()
+os.environ["SPEC_KIT_PRECOS"] = _precos_teste.name
+
 HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "aviso-contexto.py")
 VAR = "CLAUDE_CODE_AUTO_COMPACT_WINDOW"
 casos = []
@@ -87,7 +96,7 @@ with tempfile.TemporaryDirectory() as tmp:
     j = sai(amar)
     msg = (j or {}).get("systemMessage", "")
     conferir("Stop: systemMessage com /clear, docs/plans/ e o custo da pausa",
-             "/clear" in msg and "docs/plans/" in msg and "Pausa acima de 60 min regrava ~200k" in msg)
+             "/clear" in msg and "docs/plans/" in msg and "Pausa acima de 5 min regrava ~200k" in msg)
     conferir("Stop: sem hookSpecificOutput (o evento não leva additionalContext)",
              j is not None and "hookSpecificOutput" not in j)
     conferir("Stop: não traz decision nem permissionDecision", j is not None and sem_decisao(j))
@@ -97,8 +106,44 @@ with tempfile.TemporaryDirectory() as tmp:
              "US$ 0.80" in chamada(transcript(tmp, "c1h", 200_000, h1=True))[1])
     conferir("Stop: sufixo de data sai antes do preço (opus 5.5 = 4): 1.00",
              "US$ 1.00" in chamada(transcript(tmp, "suf", 200_000, modelo="claude-opus-5-5-20261001"))[1])
-    conferir("Stop: modelo fora da tabela paga 5: 1.25",
-             "US$ 1.25" in chamada(transcript(tmp, "fora", 200_000, modelo="outro"))[1])
+    conferir("Stop: modelo fora da tabela: US$ ? (sem preço, sem chute)",
+             "US$ ?" in chamada(transcript(tmp, "fora", 200_000, modelo="outro"))[1])
+
+    # TTL e preço: a última chamada principal que gravou cache manda; sidechain não entra em nada
+    def uso(cc, cc1h=0, modelo="claude-sonnet-5-5", sidechain=False, tokens=200_000):
+        """Linha com usage: cc tokens gravados, dos quais cc1h a 1 h (usage.cache_creation)."""
+        u = {"input_tokens": 5, "cache_read_input_tokens": tokens - 5 - cc, "cache_creation_input_tokens": cc}
+        if cc1h:
+            u["cache_creation"] = {"ephemeral_1h_input_tokens": cc1h}
+        r = {"message": {"model": modelo, "usage": u}}
+        if sidechain:
+            r["isSidechain"] = True
+        return r
+
+    def seq(nome, *linhas):
+        p = os.path.join(tmp, nome)
+        with open(p, "w") as f:
+            for r in linhas:
+                f.write(json.dumps(r) + "\n")
+        return p
+
+    def msg_stop(caminho):
+        return (sai(chamada(caminho)) or {}).get("systemMessage", "")
+
+    s5 = msg_stop(seq("t5", uso(1000)))
+    conferir("TTL (a): só gravação 5m → 5 min e multiplicador 1,25 (US$ 0.50)",
+             "Pausa acima de 5 min" in s5 and "US$ 0.50" in s5)
+    s1h = msg_stop(seq("t1h", uso(1000, cc1h=1000)))
+    conferir("TTL (b): só gravação 1h → 60 min e multiplicador 2,0 (US$ 0.80)",
+             "Pausa acima de 60 min" in s1h and "US$ 0.80" in s1h)
+    conferir("TTL (c): 1h e depois 5m → 5 min",
+             "Pausa acima de 5 min" in msg_stop(seq("t1h5m", uso(1000, cc1h=1000), uso(1000))))
+    conferir("preço (d): modelo desconhecido claude-opus-5-6 → US$ ?",
+             "US$ ?" in msg_stop(seq("d", uso(1000, modelo="claude-opus-5-6"))))
+    conferir("preço (e): claude-opus-5-5 → entrada 4, US$ 1.00 (×1,25)",
+             "US$ 1.00" in msg_stop(seq("e", uso(1000, modelo="claude-opus-5-5"))))
+    conferir("TTL (f): sidechain 1h depois de principal 5m → 5 min",
+             "Pausa acima de 5 min" in msg_stop(seq("f", uso(1000), uso(1000, cc1h=1000, sidechain=True))))
 
     # UserPromptSubmit: a tarefa já está rodando, então nada ao usuário
     up = sai(chamada(transcript(tmp, "a", 200_000), evento="UserPromptSubmit"))

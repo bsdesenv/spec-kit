@@ -34,12 +34,12 @@ Apagar as que não se aplicam.
 | Autorização | Quais camadas de checagem existem, e se alguma pode ser pulada |
 | Dado sensível | O que nunca pode ser gerado, **e o que nunca pode ser lido para log, teste ou contexto** |
 | Remoção de dado | Ver abaixo. Quase sempre necessária, e quase sempre esquecida |
-| Arquivos intocáveis | O que o agente nunca abre. Se já houver bloqueio executável, apontar para ele em vez de reescrever a lista. No kit, são os `Read(...)` do `permissions.deny`, que o `safety-net` estende ao Bash e ao opencode, inclusive ao `git grep` cujo pathspec alcança arquivo rastreado da lista |
+| Arquivos intocáveis | O que o agente nunca abre. Se já houver bloqueio executável, apontar para ele em vez de reescrever a lista. No kit, são os `Read(...)` do `permissions.deny`, que o `safety-net` estende ao Bash e ao OpenCode, inclusive ao `git grep` cujo pathspec alcança arquivo rastreado da lista |
 | Delegação | A sessão decide e o degrau leve executa: o que o modelo leve resolve vai para ele, o médio faz o padrão, sem esperar pedido a cada tarefa |
 
 ### Delegação: a sessão decide, o degrau leve executa
 
-> Texto da regra, para adaptar: no Claude Code a sessão decide, orquestra e conversa; o que o modelo leve pode fazer, ele faz; o que o modelo médio pode fazer, é delegado a ele. Delegar é pedido permanente do usuário, não se espera que ele peça a cada tarefa. O degrau de cada trabalho, e a única exceção (escrever o prompt custa mais que fazer), estão em `spec/roteamento.md`, "Quem executa". Os subagentes embutidos `Explore`, `Plan`, `general-purpose` e `claude` herdam o modelo da sessão e ficam negados no `settings.json`. No opencode a sessão roda no modelo médio, desce ao `mecanico` no que é fechado e sobe ao `pleno` no que exige julgamento; tela vai para o `navegador`, só com `take_snapshot`.
+> Texto da regra, para adaptar: no Claude Code a sessão decide, orquestra e conversa; o que o modelo leve pode fazer, ele faz; o que o modelo médio pode fazer, é delegado a ele. Delegar é pedido permanente do usuário, não se espera que ele peça a cada tarefa. O degrau de cada trabalho, e a única exceção (escrever o prompt custa mais que fazer), estão em `spec/roteamento.md`, "Quem executa". Os subagentes embutidos `Explore`, `Plan`, `general-purpose` e `claude` herdam o modelo da sessão e ficam negados no `settings.json`. No OpenCode a sessão roda no modelo médio, desce ao `mecanico` no que é fechado e sobe ao `pleno` no que exige julgamento; tela vai para o `navegador`, só com `take_snapshot`.
 
 **Por quê:** o custo não está no preço do modelo, e sim em reler o contexto grande a cada ida ao servidor. Leitura pesada (tela, varredura, log) feita na sessão principal se paga de novo em toda chamada seguinte. O subagente começa vazio, lê no contexto dele e devolve um resumo. Sem a regra escrita e sem o `deny` dos embutidos, a delegação fica em zero e ninguém percebe: o sintoma é só a fatura.
 

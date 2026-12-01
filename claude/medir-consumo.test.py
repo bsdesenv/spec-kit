@@ -20,6 +20,15 @@ import subprocess
 import sys
 import tempfile
 
+# Tabela de TESTE: os preços que o medidor usava quando o kit trazia o precos.json. O produto não
+# traz preço fixo: esta tabela existe só para as contas do harness continuarem as mesmas. O caminho
+# chega ao medidor pela variável SPEC_KIT_PRECOS.
+PRECOS_TESTE = json.loads('{"fonte": "https://platform.claude.com/docs/en/about-claude/pricing", "conferido_em": "2026-11-26", "unidade": "US$ por milhão de tokens", "gravacao": {"5m": 1.25, "1h": 2.0}, "modelos": {"claude-opus-5-5": {"entrada": 4, "saida": 20, "leitura": 0.2}, "claude-opus-5": {"entrada": 5, "saida": 25, "leitura": 0.5}, "claude-sonnet-5-5": {"entrada": 2, "saida": 10, "leitura": 0.1}, "claude-sonnet-5": {"entrada": 2, "saida": 10, "leitura": 0.2}, "claude-haiku-5-5": {"entrada": 0.1, "saida": 0.5, "leitura": 0.01, "acima_de": 100000, "acima": {"entrada": 0.5, "saida": 2.5, "leitura": 0.05}}, "claude-haiku-4-5": {"entrada": 1, "saida": 5, "leitura": 0.1}}}')
+_precos_teste = tempfile.NamedTemporaryFile("w", suffix="-precos.json", delete=False, encoding="utf-8")
+json.dump(PRECOS_TESTE, _precos_teste)
+_precos_teste.close()
+os.environ["SPEC_KIT_PRECOS"] = _precos_teste.name
+
 MEDIDOR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "medir-consumo.py")
 
 
@@ -30,7 +39,7 @@ def uso(cr, cc, inp, out, cc1h=None):
     return u
 
 
-def linha(mid, modelo, u, bloco, lateral=False, ts="2026-09-01T12:00:00Z", effort=None):
+def linha(mid, modelo, u, bloco, lateral=False, ts="2026-09-01T12:00:00Z", effort=None, versao=None):
     """Uma linha do transcript; `bloco` pode ser uma lista, porque há linha com mais de um bloco.
     ts None tira o timestamp e effort None tira o esforço: versões do Claude Code que não os gravam."""
     o = {"type": "assistant", "timestamp": ts,
@@ -40,6 +49,8 @@ def linha(mid, modelo, u, bloco, lateral=False, ts="2026-09-01T12:00:00Z", effor
         del o["timestamp"]
     if effort:
         o["effort"] = effort
+    if versao:
+        o["version"] = versao
     if lateral:
         o["isSidechain"] = True
     return json.dumps(o)
@@ -170,7 +181,7 @@ def montar_gravacao(home, raiz):
     """Fixture da gravação por causa e do raciocínio por esforço: só Claude Code e só sonnet-5-5 (US$ 2
     por MTok de entrada, 10 de saída, 0,10 lido; gravação a 2,5 em 5 min e a 4 em 1 h), em --dias 7.
     A sessão 1 tem 7 chamadas: g1 abre com 50k a 1 h (início US$ 0,20); g2 e g3 crescem o contexto em
-    10k e g3 regrava mais 10k logo em seguida (outra, US$ 0,04); g4 vem 98 min depois, com o TTL de
+    10k e g3 regrava mais 10k logo em seguida (desconhecida, US$ 0,04); g4 vem 98 min depois, com o TTL de
     1 h vencido, e regrava 70k (pausa, US$ 0,28); entre g4 e g5 há o resumo de compactação, e g5
     regrava 20k a 5 min (compactação, US$ 0,05); g7 vem 18 min depois de g6, com o TTL de 5 min vencido,
     e regrava 25k (pausa, US$ 0,0625). A sessão 2 abriu há 30 dias, e a 1ª chamada dentro da janela
@@ -211,6 +222,55 @@ def montar_sem_campos(home, raiz):
         linha("d4", modelo, uso(0, 60_000, 0, 100), vazio, ts=None),
         linha("d5", modelo, uso(60_000, 1_000, 0, 100), vazio, ts="2026-09-01T12:00:00Z"),
         linha("d6", modelo, uso(0, 61_000, 0, 100), vazio, ts="2026-09-01T12:10:00Z")])
+
+
+def montar_causas(home, raiz):
+    """Fixture das cinco causas, da taxa de acerto e do TTL: só Claude Code, em --dias 7. A principal
+    (sonnet-5-5, versão 2.1.0, gravação a 5 min, US$ 2 por MTok de entrada, 2,5 de gravação) tem 8
+    chamadas: c1 abre com 50k; c2 cresce 10k; c3 vem 20 min depois, acima do TTL de 5 min, e regrava
+    70k (pausa); c4 troca para o opus-5-5 1 min depois e regrava 70k (troca de modelo); c5 sobe a versão
+    para 2.1.1 e regrava 75k (troca de versão); c6 vem depois do resumo de compactação e regrava 20k
+    (compactação); c7 regrava 20k sem nada que explique (desconhecida); c8 só lê. Entre c3 e as
+    demais só há uma pausa de 5 a 60 min (a de c3). O subagente tem 3 chamadas e nenhuma regravação."""
+    s1, o = "claude-sonnet-5-5", "claude-opus-5-5"
+    vazio = {"type": "text", "text": ""}
+
+    def c(mid, modelo, u, minutos, versao):
+        return linha(mid, modelo, u, vazio, ts=agora(minutos=minutos), versao=versao)
+
+    sessao_em(home, raiz, "5", [
+        c("c1", s1, uso(0, 50_000, 0, 10), 100, "2.1.0"),
+        c("c2", s1, uso(50_000, 10_000, 0, 10), 99, "2.1.0"),
+        c("c3", s1, uso(0, 70_000, 0, 10), 79, "2.1.0"),
+        c("c4", o, uso(0, 75_000, 0, 10), 78, "2.1.0"),
+        c("c5", o, uso(0, 76_000, 0, 10), 77, "2.1.1"),
+        resumo_compactacao(agora(minutos=76)),
+        c("c6", o, uso(0, 20_000, 0, 10), 75, "2.1.1"),
+        c("c7", o, uso(0, 30_000, 0, 10), 74, "2.1.1"),
+        c("c8", o, uso(30_000, 1_000, 0, 10), 73, "2.1.1")])
+    pasta = os.path.join(home, ".claude", "projects", raiz.replace("/", "-"), "55555555-0000-0000-0000-000000000000", "subagents")
+    os.makedirs(pasta)
+    with open(os.path.join(pasta, "agent-1.jsonl"), "w") as f:
+        f.write("\n".join(linha(mid, "claude-haiku-5-5", u, vazio, lateral=True, ts=agora(minutos=m))
+                          for mid, u, m in (("t1", uso(0, 10_000, 0, 10), 70), ("t2", uso(10_000, 1_000, 0, 10), 69),
+                                            ("t3", uso(11_000, 1_000, 0, 10), 68))) + "\n")
+
+
+def montar_ttl_curto(home, raiz):
+    """Fixture da recomendação de TTL sem pausa de 5 a 60 min: 4 chamadas com 1 min de intervalo, que
+    só leem e crescem 1k, e um transcript sem horário, onde a conta não fecha."""
+    vazio = {"type": "text", "text": ""}
+    sessao_em(home, raiz, "6", [linha(f"e{i}", "claude-sonnet-5-5", uso(100_000 + i * 1000, 1000, 0, 10), vazio,
+                                      ts=agora(minutos=50 - i)) for i in range(4)])
+    sessao_em(home, raiz, "7", [linha(f"f{i}", "claude-sonnet-5-5", uso(0, 1000, 0, 10), vazio, ts=None) for i in range(2)])
+
+
+def montar_taxa(home, raiz, nome, chamadas, leitura, entrada):
+    """`chamadas` da principal em sequência de 1 min, cada uma lendo `leitura` do cache e pagando
+    `entrada` sem cache, sem gravar nada."""
+    vazio = {"type": "text", "text": ""}
+    sessao_em(home, raiz, nome, [linha(f"h{i}", "claude-sonnet-5-5", uso(leitura, 0, entrada, 10), vazio,
+                                       ts=agora(minutos=chamadas - i)) for i in range(chamadas)])
 
 
 def montar_classes(home, raiz):
@@ -455,6 +515,20 @@ def ler_json(caminho):
 
 def conferir(nome, condicao):
     casos.append((nome, bool(condicao)))
+
+
+conferir("sonnet-5-5 sai a 2/10 com leitura 0,10", medidor.preco("claude-sonnet-5-5") == (2, 10, 0.10))
+conferir("snapshot datado e contexto [1m] saem pelo ID exato do opus-5-5",
+         medidor.preco("claude-opus-5-5-20261001") == (4, 20, 0.20)
+         and medidor.preco("claude-opus-5-5[1m]") == (4, 20, 0.20))
+conferir("modelo fora da tabela nao cai no vizinho", medidor.preco("claude-opus-5-6") is None)
+conferir("haiku-5-5 com prompt acima de 100k paga a faixa de cima",
+         medidor.preco("claude-haiku-5-5", prompt=150000) == (0.50, 2.50, 0.05))
+conferir("haiku-5-5 com prompt de ate 100k paga a faixa de baixo",
+         medidor.preco("claude-haiku-5-5", prompt=100000) == (0.10, 0.50, 0.01))
+with contextlib.redirect_stderr(io.StringIO()):
+    modelos_ausentes, _ = medidor.carregar_precos(os.path.join("nao-existe", "precos.json"))
+conferir("precos.json ausente: nenhum modelo, so SEM PRECO", modelos_ausentes == {})
 
 
 with tempfile.TemporaryDirectory() as tmp:
@@ -833,9 +907,9 @@ with tempfile.TemporaryDirectory() as tmp:
     conferir("iteração que não é da resposta (advisor) avisa que ficou fora da conta, sem mudar o custo",
              "USO FORA DA CONTA (iteracao que nao e da resposta, como a do advisor): advisor_message (1)" in g8
              and "custo equivalente: US$ 0.98" in g8)
-    conferir("regravação por causa: compactação pelo marcador, pausa acima do TTL de 1 h e de 5 min, retomada e outra",
+    conferir("regravação por causa: compactação pelo marcador, pausa acima do TTL de 1 h e de 5 min, retomada e desconhecida",
              "compactacao US$ 0.05 (5.1%, 1 chamadas)" in l_causa and "pausa US$ 0.34 (35.0%, 2 chamadas)" in l_causa
-             and "retomada US$ 0.15 (15.3%, 1 chamadas)" in l_causa and "outra US$ 0.04 (4.1%, 1 chamadas)" in l_causa
+             and "retomada US$ 0.15 (15.3%, 1 chamadas)" in l_causa and "desconhecida US$ 0.04 (4.1%, 1 chamadas)" in l_causa
              and "deduzida" not in l_causa)
     conferir("raciocínio da principal por esforço: chamadas, mUS$ por chamada e US$",
              l_rac.startswith("RACIOCINIO da principal US$ 0.07 (7.2%)")
@@ -874,6 +948,67 @@ with tempfile.TemporaryDirectory() as tmp:
     rodar(home9, raiz9, "--gravar-baseline")
     conferir("a compactação deduzida entra na contagem de compactações",
              ler_json(os.path.join(raiz9, ".claude", "consumo-baseline.json"))["runtimes"]["claude"].get("compactacoes") == 1)
+
+    # As cinco causas da regravação, a taxa de acerto e a recomendação de TTL
+    home12 = os.path.join(tmp, "home12")
+    raiz12 = os.path.realpath(os.path.join(tmp, "causas"))
+    os.makedirs(os.path.join(raiz12, ".claude"))
+    montar_causas(home12, raiz12)
+    g12 = rodar(home12, raiz12, "--dias", "7")
+    l_c12 = next((l for l in g12.splitlines() if l.startswith("GRAVACAO regravacao")), "")
+    l_taxa = next((l for l in g12.splitlines() if l.startswith("TAXA DE ACERTO do cache")), "")
+    l_ev = next((l for l in g12.splitlines() if l.startswith("REGRAVACOES inteiras")), "")
+    l_ttl = {g: next((l for l in g12.splitlines() if l.startswith(f"TTL recomendado {g}")), "")
+             for g in ("principal", "subagentes")}
+    conferir("cinco causas: pausa, troca de modelo, troca de versão, compactação pelo marcador e desconhecida",
+             all(f"{c} US$" in l_c12 for c in ("pausa", "troca de modelo", "troca de versao", "compactacao", "desconhecida"))
+             and "outra" not in l_c12)
+    # principal: 80k lidos de 412k (80k + 332k gravados); subagentes: 21k de 33k
+    conferir("taxa de acerto por balde: leitura / (leitura + gravação + entrada), principal e subagentes",
+             "principal 19.4% (n=8)" in l_taxa and "subagentes 63.6% (n=3)" in l_taxa)
+    conferir("amostra de 8 chamadas da principal, mesmo com 19,4%, não alerta", "ALERTA" not in l_taxa)
+    for nome_t, leitura_t, grav_t, alerta_t in (("baixa", 1_000, 99_000, True), ("alta", 100_000, 100, False)):
+        h_t = os.path.join(tmp, "home-taxa-" + nome_t)
+        r_t = os.path.realpath(os.path.join(tmp, "taxa-" + nome_t))
+        os.makedirs(r_t)
+        montar_taxa(h_t, r_t, "8", 100, leitura_t, grav_t)
+        l_t = next((l for l in rodar(h_t, r_t, "--dias", "7").splitlines() if l.startswith("TAXA DE ACERTO do cache")), "")
+        conferir(f"100 chamadas da principal com taxa {nome_t}: " + ("alerta com o piso" if alerta_t else "sem alerta"),
+                 ("ALERTA: a principal esta abaixo do piso de 90%" in l_t) == alerta_t and "(n=100)" in l_t)
+    conferir("regravação inteira listada com a causa e o que a prova: o intervalo, o modelo, a versão",
+             "principal" in l_ev and "pausa (20 min, TTL de 5 min)" in l_ev
+             and "troca de modelo (claude-sonnet-5-5 -> claude-opus-5-5)" in l_ev
+             and "troca de versao (2.1.0 -> 2.1.1)" in l_ev and "compactacao" in l_ev and "desconhecida" in l_ev
+             and l_ev.startswith("REGRAVACOES inteiras 5,"))
+    conferir("a sobra pequena e a retomada: só a pequena fica fora das regravações inteiras",
+             "pequena" not in l_ev and "retomada" in next(
+                 (l for l in g8.splitlines() if l.startswith("REGRAVACOES inteiras")), ""))
+    conferir("TTL: uma pausa de 5 a 60 min em 8 turnos, abaixo do limite de 1,6 x C / n, recomenda 1 h",
+             l_ttl["principal"].startswith("TTL recomendado principal: 1 h (pausas de 5 a 60 min: 1 em 8 turnos"))
+    conferir("TTL do subagente sem pausa: 5 min", l_ttl["subagentes"].startswith("TTL recomendado subagentes: 5 min (nenhuma pausa"))
+    rodar(home12, raiz12, "--dias", "7", "--gravar-baseline")
+    m12 = ler_json(os.path.join(raiz12, ".claude", "consumo-baseline.json"))["runtimes"]["claude"]
+    conferir("linha de base guarda a taxa de acerto dos dois baldes, e o delta a compara",
+             m12.get("acerto_principal") == 19.4 and m12.get("acerto_subagentes") == 63.6
+             and "taxa de acerto da principal 19.4% -> 19.4%" in medidor.delta(m12, m12))
+    home13 = os.path.join(tmp, "home13")
+    raiz13 = os.path.realpath(os.path.join(tmp, "ttl_curto"))
+    os.makedirs(raiz13)
+    montar_ttl_curto(home13, raiz13)
+    g13 = rodar(home13, raiz13, "--dias", "7")
+    conferir("sem pausa de 5 a 60 min (e o transcript sem horário não conta pausa), o TTL é de 5 min, sem alerta",
+             "TTL recomendado principal: 5 min (nenhuma pausa de 5 a 60 min em 6 turnos" in g13 and "ALERTA" not in g13)
+    ini_t = dt.datetime(2026, 9, 1, 12, 0, tzinfo=dt.timezone.utc)
+    conferir("pausa vence a troca de modelo que veio junto: o cache expirou de qualquer jeito",
+             medidor.dividir_gravacao(0, 20_000, 60_000, (60_000, ini_t, 5, "m1", "2.0"), False, False,
+                                      ini_t + dt.timedelta(minutes=6), "m2", "2.1")[3] == "pausa"
+             and medidor.dividir_gravacao(0, 20_000, 60_000, (60_000, ini_t, 5, "m1", "2.0"), False, False,
+                                          ini_t + dt.timedelta(minutes=4), "m2", "2.1")[3] == "troca de modelo")
+    conferir("modelo ou versão ausente numa ponta não é troca",
+             medidor.dividir_gravacao(0, 20_000, 60_000, (60_000, None, 5, "m", None), False, False, None, None, "2.1")[3]
+             == "sem horario"
+             and medidor.dividir_gravacao(0, 20_000, 60_000, (60_000, None, 5, "m", "2.0"), False, False, None, "m", "2.1")[3]
+             == "troca de versao")
 
     # ERROS por classe, pelo toolDenialKind e, sem ele, pelo texto
     home10 = os.path.join(tmp, "home10")

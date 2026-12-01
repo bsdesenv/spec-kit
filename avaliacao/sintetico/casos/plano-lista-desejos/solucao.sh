@@ -26,6 +26,7 @@ cat > spec/features/lista-de-desejos.md <<'MD'
 
 ```plano
 limite: 2
+devs: 1
 justificativa: 2 tarefas independentes depois do contrato
 parada: onda vermelha para a fila; contrato muda e replaneja; 2 tentativas por tarefa
 motivo_serial: as duas tarefas leem o contrato, então a onda 1 só tem ele
