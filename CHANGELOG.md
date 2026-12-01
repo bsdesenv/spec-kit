@@ -4,6 +4,18 @@ Uma seção por versão, e cada versão é uma tag. O `atualizar.py` grava a ver
 (`spec/_fontes/kit.json`) quando todas as cópias diretas ficam em dia, e o `aviso-kit.py` avisa o
 usuário, na abertura da sessão, quando sai tag mais nova.
 
+## Não lançado
+
+- **O pacote só sai pelo CI.** O `package.json` exige proveniência: fora do CI, o `npm publish` para
+  antes de enviar qualquer coisa. Quem instala recebe sempre o pacote montado e testado no runner,
+  com o atestado de origem.
+- **Os desenhos do README se leem na largura da página.** O caminho de cada tarefa, o grafo e as
+  frentes ganharam letra maior, mais contraste e menos texto; a explicação fica no próprio README.
+- **Para quem mantém o kit: a trava de genérico ficou mais larga.** Sem lista, e também no CI, ela
+  barra segredo (chave, token, chave privada, senha dentro de URL), CPF, CNPJ, celular, domínio de
+  órgão público e pasta de projeto no servidor. Com a lista local, barra o commit e o push quando um
+  projeto ao lado do kit não está nela.
+
 ## v1.6.0 (01/12/2026)
 
 Quem atualiza regrava a linha de base do consumo depois (`python3 .claude/medir-consumo.py --dias <n>

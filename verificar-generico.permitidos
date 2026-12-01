@@ -11,10 +11,8 @@ hooks/versionamento.test.sh:fulana@exemplo\.com
 # Usuário de mentira num caminho de teste.
 claude/medir-consumo.test.py:/home/x/
 
-# O endereço e o nome do pacote do próprio kit, e o nome do container que o README cita, sem
-# endereço, como ambiente pronto e opcional para quem tem acesso a ele.
+# O endereço e o nome do pacote do próprio kit.
 *:bsdesenv/spec-kit
-README.md:`docker-dev`
 
 # O domínio do site do kit, publicado pelo GitHub Pages: é o endereço público dele, como o do pacote.
 *:spec-kit\.bsdesenv\.com\.br

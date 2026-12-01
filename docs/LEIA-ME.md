@@ -30,8 +30,9 @@ Quem segura a regra é o `verificar-generico.sh`, que só existe no kit e não v
 
 | Camada | O que acusa | Lista |
 |---|---|---|
-| Padrões | E-mail fora de domínio de exemplo; pasta pessoal com nome de usuário (`/home/<nome>/`, `/Users/<nome>/`, `C:\Users\<nome>`); na mensagem de commit, também a marca de ferramenta de IA | Nenhuma: vale em qualquer máquina e no CI |
-| Termos | Nomes de projetos, de clientes e de pessoas, e-mails e caminhos desta máquina | Local, fora do repositório, porque lista dentro do kit seria o próprio vazamento |
+| Padrões | E-mail fora de domínio de exemplo; pasta pessoal com nome de usuário (`/home/<nome>/`, `/Users/<nome>/`, `C:\Users\<nome>`); pasta de projeto no servidor (`/var/www/<pasta>`); segredo (chave de nuvem, token do GitHub e do npm, chave privada, JWT, senha dentro de URL); CPF, CNPJ e celular; domínio de órgão público (`.gov.br`, `.edu.br`, `.jus.br` e afins); na mensagem de commit, também a marca de ferramenta de IA | Nenhuma: vale em qualquer máquina e no CI |
+| Termos | Nomes de projetos, de clientes, de instituições e de pessoas, e-mails e caminhos desta máquina | Local, fora do repositório, porque lista dentro do kit seria o próprio vazamento |
+| Vizinhos | Projeto ao lado do kit que a lista não cobre: o nome da pasta, os grupos e o repositório de cada remoto dela e o nome do `composer.json` e do `package.json` | A mesma lista local, com `git config spec-kit.vizinhos <pasta dos projetos>` |
 
 Onde ela roda:
 
@@ -42,7 +43,9 @@ Onde ela roda:
 
 **A lista local.** Uma expressão regular por linha, sem diferença de caixa, e `#` comenta. Termo específico, nunca palavra comum: "cenário", por exemplo, é palavra do kit inteiro. Mora em `~/.config/spec-kit/termos-proibidos`, ou em `$XDG_CONFIG_HOME/spec-kit/` quando a variável existe. Em máquina que perde o `~/.config` a cada recriação, como um container, guarde a lista numa pasta que persiste e aponte para ela pelo git, cuja configuração costuma persistir: `git config --global spec-kit.termos <arquivo>`. Sem lista, a camada de termos não roda, e a trava diz isso a cada rodada.
 
-**Exceção legítima** vai em `verificar-generico.permitidos`, no formato `<arquivo, aceita glob>:<ERE do trecho permitido>`, com um comentário dizendo por quê. A exceção cala só o trecho que a ERE casa: o resto da linha passa pela trava de novo, e um termo ao lado do endereço do kit continua acusado. Por isso a ERE descreve o trecho, nunca a linha: com `.*` na ponta, ou casando a linha vazia, ela isentaria tudo ao lado, e a trava a recusa com saída 2. As de hoje: o e-mail da marca de IA e o de uma coautoria humana no harness do `commit-msg`, um usuário de mentira num teste, o endereço do próprio kit e o do container que o README aponta.
+**Os vizinhos.** Com `git config spec-kit.vizinhos <pasta dos projetos>`, cada pasta ao lado do kit tem de estar coberta pela lista: o nome dela, os grupos e o repositório de cada remoto e o nome do `composer.json` e do `package.json`. Projeto novo que aparece ali barra o commit e o push até ganhar um termo, e a saída diz qual nome falta. Palavra comum que viria de um esqueleto, e que barraria o próprio texto do kit, se declara na lista com a linha `# genérico: <nome>`, que não vira termo. Assim a lista não depende de alguém lembrar de cada projeto novo.
+
+**Exceção legítima** vai em `verificar-generico.permitidos`, no formato `<arquivo, aceita glob>:<ERE do trecho permitido>`, com um comentário dizendo por quê. A exceção cala só o trecho que a ERE casa: o resto da linha passa pela trava de novo, e um termo ao lado do endereço do kit continua acusado. Por isso a ERE descreve o trecho, nunca a linha: com `.*` na ponta, ou casando a linha vazia, ela isentaria tudo ao lado, e a trava a recusa com saída 2. As de hoje: o e-mail da marca de IA e o de uma coautoria humana no harness do `commit-msg`, um usuário de mentira num teste, o endereço do próprio kit, o domínio do site e o titular do copyright. O arquivo é público como o resto: exceção nunca nomeia o que a lista protege.
 
 ## Template contra instância
 
@@ -108,4 +111,6 @@ sem a lista, então a camada de termos do histórico só roda aqui. Versão anti
 `scripts/kit/historico-retido`, na linha que o gerador imprime, num commit antes da tag. A lista não
 vai ao CI como segredo: a publicação continua sem segredo guardado. Para provar o tarball à mão, use
 `npm pack --ignore-scripts=false`: com `ignore-scripts` ligado no `~/.npmrc`, o `npm pack` pula o
-prepack e empacota o `historico/` que estiver na pasta, mesmo velho.
+prepack e empacota o `historico/` que estiver na pasta, mesmo velho. Esse pacote nunca chega ao
+registro: o `package.json` exige proveniência (`publishConfig.provenance`), e o `npm publish` fora do
+CI para com `EUSAGE` antes de enviar nada. Só o `publicar.yml`, num clone novo, publica.

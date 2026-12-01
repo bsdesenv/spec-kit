@@ -78,6 +78,11 @@ conferir "versão velha nomeia docs/site/index.html:1" 1 "$(contem "$saida" 'doc
 sh "$KIT/scripts/kit/verificar-versao.sh" >/dev/null 2>&1; r=$?
 conferir "sem TAG sai 2" 2 "$r"
 
+# O pacote só se publica com proveniência: fora do CI, o npm publish para antes de enviar nada, e o
+# historico/ velho de uma máquina (o npm pack com ignore-scripts pula o prepack) não chega ao registro.
+conferir "package.json: publishConfig.provenance ligado" True \
+  "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["publishConfig"].get("provenance") is True)' "$KIT/package.json")"
+
 # O publicar.yml lido como texto.
 P="$KIT/.github/workflows/publicar.yml"
 linha() { grep -n "$1" "$P" | head -n 1 | cut -d: -f1; }

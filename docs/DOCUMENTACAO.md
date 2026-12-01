@@ -1556,6 +1556,8 @@ pelo GitHub.
 - Passos: conferir que o commit da tag está na `origin/main` (fora dela, saída 1); Python 3.12 e
   Node 24 com `registry-url`; conferir o npm e instalar `npm@11.15.0` exato se for anterior; `sh
   testar.sh`; `sh scripts/kit/verificar-versao.sh "$GITHUB_REF_NAME"`; `npm stage publish`.
+- O `package.json` exige proveniência (`publishConfig.provenance`): fora do CI, o `npm publish` para
+  com `EUSAGE` antes de enviar nada, e o pacote só sai do runner.
 - Nenhum segredo. O mantenedor aprova cada versão com 2FA, pela aba Staged Packages do npmjs.com ou
   por `npm stage approve`.
 - Tag feita em branch não publica. O `verificar-versao.sh` barra antes do publish se a tag, o
@@ -1704,8 +1706,11 @@ projeto vira lacuna a preencher na instalação. Laravel e Quasar aparecem porqu
 e é neles que foi provado.
 
 Quem segura a regra é a trava de genérico, o `verificar-generico.sh`, que só existe no kit: roda no
-commit e no push, pelos hooks de `.githooks/`, e no CI, a cada push, sobre a árvore de cada commit novo. Ela acusa e-mail e pasta pessoal sem
-precisar de lista, e os nomes de uma lista local, que fica fora do repositório. Como ligar os hooks e
+commit e no push, pelos hooks de `.githooks/`, e no CI, a cada push, sobre a árvore de cada commit novo. Sem lista, e também no CI, ela acusa
+e-mail, pasta pessoal, pasta de projeto no servidor, segredo (chave, token, chave privada, senha
+dentro de URL), CPF, CNPJ, celular e domínio de órgão público. Com a lista local, que fica fora do
+repositório, acusa os nomes dela, e barra o commit e o push quando um projeto ao lado do kit não está
+na lista. Como ligar os hooks e
 preencher a lista está no [`LEIA-ME.md`](LEIA-ME.md#a-trava-de-genérico).
 
 ### Para quem mantém o kit

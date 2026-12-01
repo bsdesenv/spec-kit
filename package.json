@@ -17,7 +17,8 @@
     "url": "git+https://github.com/bsdesenv/spec-kit.git"
   },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "provenance": true
   },
   "files": [
     "bin/",

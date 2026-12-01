@@ -130,6 +130,90 @@ echo "Zorbax" > doc.md; git add -A
 conferir "árvore: a lista apontada pelo git config vale" 1 "$(arvore)"
 git config --global --unset spec-kit.termos
 
+# --- padrões sem lista, que valem também no CI: segredo, dado pessoal, domínio de órgão e pasta de
+# projeto no servidor. Cada valor se monta na hora, para este arquivo não carregar o que a trava acusa.
+um36=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+repo segredo; sem_lista
+printf 'token: gh%s_%s\n' p "$um36" > doc.md; git add -A
+conferir "árvore: token do GitHub reprova, sem lista" 1 "$(arvore)"
+grep -q '^doc.md:1: segredo: token' "$T/out"
+conferir "árvore: o achado diz segredo" 0 $?
+
+repo chave; sem_lista
+printf -- '-----BEG%s RSA PRIVATE KEY-----\n' IN > id.pem; git add -A
+conferir "árvore: chave privada reprova" 1 "$(arvore)"
+
+repo url-senha; sem_lista
+printf 'DATABASE_URL=mysql:/%sapp:s3nh4%sdb.example/app\n' / "$arroba" > config.ini; git add -A
+conferir "árvore: senha dentro de URL reprova" 1 "$(arvore)"
+grep -q 'segredo: DATABASE_URL' "$T/out"
+conferir "árvore: a senha na URL sai como segredo" 0 $?
+
+repo cpf; sem_lista
+printf 'cliente: %s.%s.%s-%s\n' 123 456 789 09 > doc.md; git add -A
+conferir "árvore: CPF reprova" 1 "$(arvore)"
+grep -q 'dado pessoal' "$T/out"
+conferir "árvore: o CPF sai como dado pessoal" 0 $?
+
+repo cnpj; sem_lista
+printf 'cnpj %s.%s.%s/%s-%s\n' 12 345 678 0001 90 > doc.md; git add -A
+conferir "árvore: CNPJ reprova" 1 "$(arvore)"
+
+repo celular; sem_lista
+printf 'ligue (00) 9%s-%s\n' 1234 5678 > doc.md; git add -A
+conferir "árvore: celular reprova" 1 "$(arvore)"
+
+repo orgao; sem_lista
+printf 'portal em https://servicos.exemplo.%s.br/consulta\n' gov > doc.md; git add -A
+conferir "árvore: domínio de órgão público reprova" 1 "$(arvore)"
+
+repo servidor; sem_lista
+printf 'rode em /var/www/%s/app\n' loja > doc.md; git add -A
+conferir "árvore: pasta de projeto no servidor reprova" 1 "$(arvore)"
+
+repo padroes-limpos; sem_lista
+printf '%s\n' 'versão 1.6.0 de 01/12/2026, commit 3d3c42e5aac5ba805825da76410c181273ba90b1' \
+  'o servidor serve /var/www' 'https://example.com/a:b e id-token: write' 'pedido 12345-6789' > doc.md
+git add -A
+conferir "árvore: versão, data, hash, a raiz do servidor sem pasta, URL sem senha e número comum passam" 0 "$(arvore)"
+
+repo segredo-permitido; sem_lista
+printf 'exemplo: gh%s_%s\n' p "$um36" > doc.md
+printf 'doc.md:gh%s_a{36}\n' p > verificar-generico.permitidos; git add -A
+conferir "árvore: a exceção cala o segredo de mentira no arquivo dela" 0 "$(arvore)"
+
+# --- vizinhos: cada projeto ao lado do kit casa um termo da lista ou está declarado genérico
+V="$T/vz"
+mkdir -p "$V/kit" "$V/loja-zorbax" "$V/framework" "$V/.oculta" "$V/app-remoto" "$V/modulo-wex"
+git -C "$V/app-remoto" init -q
+git -C "$V/app-remoto" remote add origin https://gitlab.example.com/grupo-qux/sub-qux/app-qux.git
+printf '{"name": "fornecedor-wex/pacote-wex"}\n' > "$V/modulo-wex/composer.json"
+cd "$V/kit" && git init -q && cp "$KIT/scripts/kit/verificar-generico.sh" . && echo nada > doc.md && git add -A
+git config spec-kit.vizinhos "$V"
+lista 'termo-qualquer'
+conferir "vizinhos: projeto fora da lista reprova" 1 "$(arvore)"
+for n in loja-zorbax framework app-remoto grupo-qux sub-qux app-qux modulo-wex fornecedor-wex pacote-wex; do
+  grep -qxF "(vizinhos): projeto vizinho fora da lista local: $n" "$T/out" || printf '%s ' "$n"
+done > "$T/faltas"
+conferir "vizinhos: acusa a pasta, os grupos e o repositório do remoto e o nome do composer.json" "" "$(cat "$T/faltas")"
+grep -qE 'local: (kit|\.oculta)$' "$T/out"
+conferir "vizinhos: o próprio kit e a pasta oculta não contam" 1 $?
+lista 'zorbax' 'qux' 'wex' 'app-remoto' '# genérico: framework'
+conferir "vizinhos: com um termo para cada nome e a palavra comum declarada, passa" 0 "$(arvore)"
+lista 'zorbax' 'qux' 'wex' 'app-remoto'
+conferir "vizinhos: sem a declaração, a palavra comum reprova" 1 "$(arvore)"
+git config --unset spec-kit.vizinhos
+conferir "vizinhos: sem o spec-kit.vizinhos, não confere" 0 "$(arvore)"
+git config spec-kit.vizinhos "$V"; sem_lista
+conferir "vizinhos: sem a lista, não confere" 0 "$(arvore)"
+lista 'termo-qualquer' '# genérico: framework'
+git commit -qm limpo
+sh verificar-generico.sh --commits HEAD > "$T/out" 2> "$T/err"; st=$?
+conferir "vizinhos: o --commits, que o pre-push roda, também barra" 1 $st
+conferir "vizinhos: e acusa cada nome uma vez" 1 "$(grep -c 'fora da lista local: loja-zorbax$' "$T/out")"
+git config spec-kit.vizinhos "$T/nao-existe"
+conferir "vizinhos: spec-kit.vizinhos que não é pasta barra com 2" 2 "$(arvore)"
+
 # --- trava que falha barra
 repo quebrada; lista '('
 echo "texto" > doc.md; git add -A

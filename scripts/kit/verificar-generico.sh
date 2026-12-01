@@ -1,12 +1,20 @@
 #!/bin/sh
 # Trava de genérico, só do kit (não vai aos projetos): nada de outro projeto nem dado pessoal entra na
-# árvore, na mensagem de commit nem no histórico que o pacote leva. Duas camadas:
-#  - padrões, sem lista: e-mail fora de domínio de exemplo e pasta pessoal com nome de usuário
-#    (/home/<nome>/, /Users/<nome>/, C:\Users\<nome>); na mensagem, também a marca de ferramenta de IA;
+# árvore, na mensagem de commit nem no histórico que o pacote leva. Três camadas:
+#  - padrões, sem lista, que valem também no CI: e-mail fora de domínio de exemplo, pasta pessoal com
+#    nome de usuário (/home/<nome>/, /Users/<nome>/, C:\Users\<nome>), pasta de projeto no servidor
+#    (/var/www/<pasta>), segredo (chave de nuvem, token do GitHub e do npm, chave privada, JWT,
+#    senha dentro de URL), dado pessoal (CPF, CNPJ, celular) e domínio de órgão público (.gov.br,
+#    .edu.br, .jus.br...); na mensagem, também a marca de ferramenta de IA;
 #  - termos de uma lista local, fora do repositório, porque lista dentro do kit seria o próprio
 #    vazamento: uma ERE por linha, sem diferença de caixa, e # comenta. Acha-se pelo
 #    `git config spec-kit.termos` ou em ${XDG_CONFIG_HOME:-~/.config}/spec-kit/termos-proibidos. Sem a
-#    lista, a camada de termos não roda, e a saída diz isso.
+#    lista, a camada de termos não roda, e a saída diz isso;
+#  - os projetos vizinhos, com a lista e o `git config spec-kit.vizinhos PASTA`: cada pasta de PASTA
+#    (menos o próprio kit), cada grupo e repositório dos remotos dela e o nome do composer.json e do
+#    package.json tem de casar um termo da lista, ou estar declarado na lista com a linha
+#    `# genérico: nome` (palavra comum, que barraria o texto do kit). Projeto novo ao lado do kit barra o commit
+#    e o push até entrar na lista: a lista não depende de alguém lembrar.
 # Exceção legítima mora em verificar-generico.permitidos, na raiz do repositório:
 # <arquivo, aceita glob>:<ERE do trecho permitido>. Só o trecho que a ERE casa sai da linha; o resto
 # passa de novo pela busca, e o que estiver ao lado do trecho continua acusado. ERE que casa a linha
@@ -39,6 +47,11 @@ SEP=$(printf '\001')  # delimitador do sed que nenhuma ERE da exceção usa
 EMAIL='[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
 PASTA='(/home|/Users)/[A-Za-z0-9._-]+/|[A-Za-z]:\\Users\\[A-Za-z0-9._-]+'
 MARCA='^co-authored-by:.*(claude|anthropic|opencode)|generated with .*(claude code|opencode)'
+SERVIDOR='/var/www/[A-Za-z0-9._-]+'
+SEGREDO='AKIA[0-9A-Z]{16}|(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{22,}|npm_[A-Za-z0-9]{36}|-----BEGIN [A-Z ]*PRIVATE KEY-----|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}|sk_live_[0-9A-Za-z]{24,}|sk-ant-[A-Za-z0-9_-]{20,}|sk-(proj-)?[A-Za-z0-9]{32,}|eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}|[a-z][a-z0-9+.-]*://[^[:space:]/:@]+:[^[:space:]/@]+@'
+# CPF, CNPJ e celular, com o que vem antes e depois fora de outro número.
+PESSOAL='(^|[^0-9])[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2}([^0-9]|$)|(^|[^0-9])[0-9]{2}\.[0-9]{3}\.[0-9]{3}/[0-9]{4}-[0-9]{2}([^0-9]|$)|(^|[^0-9])\(?[0-9]{2}\)? ?9[0-9]{4}-[0-9]{4}([^0-9]|$)'
+ORGAO='[A-Za-z0-9-]+\.(gov|edu|jus|leg|mil|mp|def)\.br'
 # RFC 2606 e 6761: o domínio de exemplo nunca é de alguém.
 EXEMPLO='(^|\.)(example\.(com|org|net)|example|test|invalid|localhost)$'
 
@@ -87,11 +100,73 @@ if [ -f "$REGRAS" ]; then
   done < "$REGRAS"
 fi
 
+lista=$(git config --type=path --get spec-kit.termos 2>/dev/null)
+[ -n "$lista" ] || lista="${XDG_CONFIG_HOME:-$HOME/.config}/spec-kit/termos-proibidos"
+aviso=""
+if [ -f "$lista" ]; then
+  [ -r "$lista" ] || falhar "a lista local existe e não se lê: $lista"
+  grep -v '^[[:space:]]*\(#\|$\)' "$lista" > "$tmp/termos"
+else
+  : > "$tmp/termos"
+  aviso="verificar-generico: sem lista local ($lista); só a camada de padrões rodou"
+fi
+
+# Cada nome dos projetos vizinhos que nem um termo da lista pega nem a lista declara genérico. Roda só
+# com a lista e o spec-kit.vizinhos; sem um deles, não há o que conferir.
+vizinhos_fora() {
+  base=$(git config --type=path --get spec-kit.vizinhos 2>/dev/null) || return 0
+  [ -s "$tmp/termos" ] || return 0
+  [ -d "$base" ] || falhar "o spec-kit.vizinhos não é uma pasta: $base"
+  sed -nE 's/^#[[:space:]]*(generico|genérico):[[:space:]]*//p' "$lista" | sed 's/[[:space:]]*$//' > "$tmp/genericos"
+  python3 - "$base" "$raiz" > "$tmp/vizinhos" 2> "$tmp/err" <<'PY' || falhar "os vizinhos não se leram: $(cat "$tmp/err")"
+import json, os, re, subprocess, sys
+base, kit = sys.argv[1], os.path.realpath(sys.argv[2])
+nomes = set()
+for d in sorted(os.listdir(base)):
+    p = os.path.join(base, d)
+    if d.startswith(".") or not os.path.isdir(p) or os.path.realpath(p) == kit:
+        continue
+    nomes.add(d)
+    if os.path.exists(os.path.join(p, ".git")):
+        r = subprocess.run(["git", "-C", p, "config", "--get-regexp", r"^remote\..*\.url$"],
+                           capture_output=True, text=True)
+        for linha in r.stdout.splitlines():
+            url = linha.split(None, 1)[-1]
+            caminho = re.sub(r"^[a-z][a-z0-9+.-]*://([^@/]+@)?[^/]+/|^[^@/]+@[^:/]+:", "", url)
+            nomes.update(x for x in re.sub(r"\.git$", "", caminho).split("/") if x)
+    for arq in ("composer.json", "package.json"):
+        try:
+            with open(os.path.join(p, arq), encoding="utf-8") as f:
+                nome = json.load(f).get("name") or ""
+        except (OSError, ValueError, AttributeError):
+            continue
+        if isinstance(nome, str):
+            nomes.update(x for x in nome.lstrip("@").split("/") if x)
+for n in sorted(nomes):
+    print(n)
+PY
+  while IFS= read -r nome; do
+    printf '%s\n' "$nome" | grep -qiE -f "$tmp/termos" && continue
+    grep -qixF -e "$nome" "$tmp/genericos" && continue
+    printf '%s\n' "$nome"
+  done < "$tmp/vizinhos"
+}
+fora_da_lista() {
+  vizinhos_fora > "$tmp/fora" || exit $?
+  [ -s "$tmp/fora" ] || return 1
+  while IFS= read -r nome; do
+    printf '(vizinhos): projeto vizinho fora da lista local: %s\n' "$nome"
+  done < "$tmp/fora"
+  printf "verificar-generico: ponha na lista um termo que pegue cada nome acima, ou, se for palavra comum, a linha '# genérico: nome'.\n" >&2
+  return 0
+}
+
 # Cada commit da faixa passa pelo modo --mensagem e pelo --commit; o achado sai com o commit na frente.
 if [ "$modo" = commits ]; then
   shift
   shas=$(git rev-list --no-merges "$@" 2>&1) || falhar "a faixa de commits não se lê: $shas"
   pior=0
+  fora_da_lista && pior=1
   : > "$tmp/err"
   for c in $shas; do
     curto=$(git rev-parse --short "$c")
@@ -109,16 +184,6 @@ if [ "$modo" = commits ]; then
   exit $pior
 fi
 
-lista=$(git config --type=path --get spec-kit.termos 2>/dev/null)
-[ -n "$lista" ] || lista="${XDG_CONFIG_HOME:-$HOME/.config}/spec-kit/termos-proibidos"
-aviso=""
-if [ -f "$lista" ]; then
-  [ -r "$lista" ] || falhar "a lista local existe e não se lê: $lista"
-  grep -v '^[[:space:]]*\(#\|$\)' "$lista" > "$tmp/termos"
-else
-  : > "$tmp/termos"
-  aviso="verificar-generico: sem lista local ($lista); só a camada de padrões rodou"
-fi
 
 # Cada par origem e hash do histórico com o objeto presente: o objeto que o pacote não leva não se confere.
 if [ "$modo" = historico ]; then
@@ -182,6 +247,10 @@ coletar() {
 
 coletar "e-mail" -i -e "$EMAIL"
 coletar "pasta pessoal" -e "$PASTA"
+coletar "pasta de projeto no servidor" -e "$SERVIDOR"
+coletar "segredo" -e "$SEGREDO"
+coletar "dado pessoal" -e "$PESSOAL"
+coletar "domínio de órgão público" -i -e "$ORGAO"
 [ -s "$tmp/termos" ] && coletar "termo da lista local" -i -f "$tmp/termos"
 [ "$modo" = mensagem ] && coletar "marca de ferramenta de IA" -i -e "$MARCA"
 
@@ -214,11 +283,18 @@ acusa() {
     e-mail) email_real "$2" ;;
     "pasta pessoal") printf '%s\n' "$2" | grep -qE -e "$PASTA" ;;
     "termo da lista local") printf '%s\n' "$2" | grep -qiE -f "$tmp/termos" ;;
+    "pasta de projeto no servidor") printf '%s\n' "$2" | grep -qE -e "$SERVIDOR" ;;
+    segredo) printf '%s\n' "$2" | grep -qE -e "$SEGREDO" ;;
+    "dado pessoal") printf '%s\n' "$2" | grep -qE -e "$PESSOAL" ;;
+    "domínio de órgão público") printf '%s\n' "$2" | grep -qiE -e "$ORGAO" ;;
     *) printf '%s\n' "$2" | grep -qiE -e "$MARCA" ;;
   esac
 }
 
 total=0
+if [ "$modo" = arvore ] && fora_da_lista; then
+  total=1
+fi
 while IFS='	' read -r motivo resto; do
   arq=${resto%%:*}
   r=${resto#*:}
