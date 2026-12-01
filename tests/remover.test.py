@@ -178,8 +178,13 @@ def main():
 
         # --- a confirmação com Enter valendo não, em pty ---
         codigo, saida = pty_rodar(kit, proj, b"\n")
-        conferir("Enter na confirmação não remove nada",
-                 codigo == 0 and os.path.exists(os.path.join(proj, "spec/_fontes/um.txt")))
+        conferir("Enter na confirmação não remove nada, e diz que a remoção foi cancelada",
+                 codigo == 0 and os.path.exists(os.path.join(proj, "spec/_fontes/um.txt"))
+                 and "remoção cancelada: nada foi removido" in saida)
+        codigo, saida = pty_rodar(kit, proj, b"\x1b")
+        conferir("Esc na confirmação sai 130, diz que nada foi removido e não remove",
+                 codigo == 130 and "remoção cancelada: nada foi removido" in saida
+                 and os.path.exists(os.path.join(proj, "spec/_fontes/um.txt")))
 
         # --- a remoção de verdade, sem perguntas ---
         r = rodar(kit, proj, "--sem-perguntas")

@@ -213,6 +213,9 @@ Quem atualiza regrava a linha de base do consumo depois (`python3 .claude/medir-
   a versão do `package.json`, que ainda não tinha saído, e o `atualizar` gravava o `git describe`.
   Agora os três usam o `instalador/versao.py`: no clone, o `git describe`; no pacote, o
   `package.json`. O `spec-kit atualizar --help` se apresenta pelo nome do comando, com acento.
+- **Cancelar diz o que aconteceu.** Esc ou Ctrl-C nas perguntas do `instalar` saíam com 130 e uma
+  linha em branco; agora dizem "instalação cancelada: nada foi escrito". O `remover` diz "remoção
+  cancelada: nada foi removido" no não e no Esc, em vez de "nada removido" ou de nada.
 
 ## v1.5.1 (20/11/2026)
 

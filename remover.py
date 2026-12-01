@@ -133,8 +133,7 @@ def confirmar(mudancas):
         sys.stderr.write("Remover o plano acima (%d mudança(s))? [s/N]: " % mudancas)
         sys.stderr.flush()
         bruto = sys.stdin.readline()
-        if bruto == "":
-            sys.stderr.write("\n")
+        if bruto == "":  # fim da entrada: vale como cancelar, e quem chama quebra a linha
             raise KeyboardInterrupt
         resposta = bruto.strip().lower()
         if resposta in ("", "n", "nao", "não"):
@@ -299,9 +298,11 @@ def main(argv=None):
             else:
                 seguir = confirmar(len(acoes_l))
             if not seguir:
-                print("nada removido", file=sys.stderr)
+                print("remoção cancelada: nada foi removido", file=sys.stderr)
                 return 0
-        except KeyboardInterrupt:
+        except KeyboardInterrupt:  # Esc ou Ctrl-C na confirmação: a pessoa fica sabendo que nada saiu
+            print(("" if terminal.disponivel() else "\n") + "remoção cancelada: nada foi removido",
+                  file=sys.stderr)
             return 130
 
     backup = fazer_backup(proj, acoes_l, a.spec)

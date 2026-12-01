@@ -905,6 +905,7 @@ def provas():
     ])
     conferir("voltar: ← refaz a pergunta anterior e a confirmação refaz as perguntas, sem escrever",
              faltou is None and codigo == 130 and "← voltar" in saida
+             and "instalação cancelada: nada foi escrito" in saida
              and foto(pvolta) == antes_volta and foto(HOME) == antes_home_volta)
 
     psim = projeto("pty-simular")
@@ -929,8 +930,9 @@ def provas():
     antes_ctrl = foto(pctrl)
     antes_home_ctrl = foto(HOME)
     codigo, saida = pty_rodar(pctrl, ctrl_c=True)
-    conferir("Ctrl-C nas perguntas sai 130 sem escrever",
+    conferir("Ctrl-C nas perguntas sai 130 sem escrever, e diz que nada foi escrito",
              codigo == 130 and "Quais assistentes" in saida and foto(pctrl) == antes_ctrl
+             and "instalação cancelada: nada foi escrito" in saida
              and foto(HOME) == antes_home_ctrl)
 
 

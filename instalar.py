@@ -505,6 +505,12 @@ def avisar_arvore_suja(proj):
         print("  roteiro: " + problemas.dica("arvore-suja"), file=sys.stderr)
 
 
+def cancelada():
+    """Esc ou Ctrl-C antes de escrever: a pessoa fica sabendo que nada foi escrito. O seletor já deixa
+    o cursor no começo da linha; no modo linha, a pergunta ficou aberta e precisa da quebra."""
+    print(("" if terminal.disponivel() else "\n") + "instalação cancelada: nada foi escrito", file=sys.stderr)
+
+
 def perguntar_seguir():
     """Seguir, voltar e corrigir, ou cancelar: "seguir", "voltar" ou "cancelar". Setas no TTY; fora
     dele, a linha, com v para voltar."""
@@ -516,8 +522,7 @@ def perguntar_seguir():
     while True:
         print("Seguir? [S/n, v para voltar e corrigir]: ", end="", file=sys.stderr, flush=True)
         linha = sys.stdin.readline()
-        if linha == "":
-            print("", file=sys.stderr)
+        if linha == "":  # fim da entrada: vale como cancelar, e o cancelada() quebra a linha
             raise KeyboardInterrupt
         resposta = linha.strip().lower()
         if resposta in ("", "s", "sim"):
@@ -618,8 +623,8 @@ def main(argv=None):
     while True:  # "voltar e corrigir" na confirmação refaz as perguntas com as respostas dadas
         try:
             r = respostas.resolver(KIT, proj, manifesto, dict(args, padroes=padroes), perguntar=perguntar)
-        except KeyboardInterrupt:
-            print("", file=sys.stderr)
+        except KeyboardInterrupt:  # Esc ou Ctrl-C nas perguntas: nada foi escrito, e a pessoa fica sabendo
+            cancelada()
             return 130
         r_plano = _resolver_e_planejar(r, a, etapas, kit, proj, manifesto, terminal, interativo, avisou)
         if isinstance(r_plano, int):
@@ -633,7 +638,7 @@ def main(argv=None):
         try:
             escolha = perguntar_seguir()
         except KeyboardInterrupt:
-            print("", file=sys.stderr)
+            cancelada()
             return 130
         if escolha == "voltar":
             padroes = {k: v for k, v in r["valor"].items() if r["origem"].get(k) == "tty"}
