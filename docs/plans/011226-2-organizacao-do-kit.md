@@ -1,6 +1,6 @@
 # Organização do kit: a raiz por papel, sem quebrar quem já instalou
 
-**Data:** 01/12/2026 · **Status:** executado, para a v1.7.0
+**Data:** 01/12/2026 · **Status:** concluído, na v1.7.0
 
 Antes da primeira publicação no npm, o dono perguntou se a organização do repositório é a que um
 engenheiro sênior faria, porque o `files` do `package.json` lista 25 pastas e arquivos. A lista em si
@@ -142,3 +142,4 @@ As provas da seção 5:
 | 01/12/2026 | T7: a publicação só pelo CI | `cf10d6a` |
 | 01/12/2026 | T1: o harness do safety-net sem sobras na raiz | `4fffbb6` |
 | 01/12/2026 | T2 a T6: os movimentos, os caminhos, o histórico, a documentação e as provas | `6940f18`, `79c5f7c` |
+| 01/12/2026 | A v1.7.0 publicada no npm, com proveniência, depois do portão de versão no push da tag | `c9a45de`, `73857bf`, `v1.7.0` |
