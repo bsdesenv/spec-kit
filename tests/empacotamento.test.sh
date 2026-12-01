@@ -69,7 +69,7 @@ git -C "$T/kit" add "$peca" && git -C "$T/kit" commit -qm "versão com e-mail"
 plantado=$(git -C "$T/kit" rev-parse "HEAD:$peca")
 cp "$T/peca.orig" "$T/kit/$peca"
 git -C "$T/kit" add "$peca" && git -C "$T/kit" commit -qm "versão sem e-mail"
-printf '%s  # %s (prova do empacotamento)\n' "$plantado" "$peca" >> "$T/kit/scripts/kit/historico-retido"
+printf '%s  # %s (prova do empacotamento)\n' "$plantado" "$peca" >> "$T/kit/manutencao/historico-retido"
 
 mkdir -p "$T/kit/instalador/__pycache__" "$T/kit/claude/hooks/__pycache__"
 printf 'bytecode plantado\n' > "$T/kit/instalador/__pycache__/x.cpython-312.pyc"
@@ -131,9 +131,8 @@ def andar(rel):
             esperado.add(os.path.relpath(os.path.join(raiz, a), kit))
 
 
-# As pastas brancas da seção 4.11, inteiras.
-for pasta in ("bin", "claude", "opencode", "hooks", "mcp", "memory", "skills", "spec",
-              "ci", "scripts/projeto", "instalador"):
+# As pastas do files do package.json (a seção 4.11 do plano do npx), inteiras.
+for pasta in ("bin", "pecas", "skills", "instalador"):
     caminho = os.path.join(kit, pasta)
     if not os.path.isdir(caminho):
         sys.exit("pasta da 4.11 ausente no clone: " + pasta)
@@ -167,14 +166,14 @@ with open(caminho_hist, encoding="utf-8") as f:
 esperado.add("historico/pecas.json")
 # O conteúdo retido não vai ao pacote; o hash dele fica no histórico.
 retido = set()
-with open(os.path.join(kit, "scripts", "kit", "historico-retido"), encoding="utf-8") as f:
+with open(os.path.join(kit, "manutencao", "historico-retido"), encoding="utf-8") as f:
     for linha in f:
         linha = linha.split("#", 1)[0].strip()
         if linha:
             retido.add(linha)
 # A versão legada (de antes do histórico público) sem objeto em historico-legado/objetos também vai só
 # com o hash.
-legado = os.path.join(kit, "scripts", "kit", "historico-legado")
+legado = os.path.join(kit, "manutencao", "historico-legado")
 so_hash = set()
 if os.path.isfile(os.path.join(legado, "pecas.json")):
     with open(os.path.join(legado, "pecas.json"), encoding="utf-8") as f:
@@ -229,8 +228,8 @@ conferir "a versão antiga retida, com e-mail real, fica fora do tarball" 1 "$?"
 grep -q "$plantado" "$T/kit/historico/pecas.json"
 conferir "e o hash dela fica no historico/pecas.json" 0 "$?"
 
-for f in claude/hooks/safety-net.test.sh claude/hooks/trava-pleno.test.py \
-  opencode/plugins/safety-net.test.mjs scripts/projeto/verificar.test.sh scripts/projeto/fixtures/plano/passa-fila.md; do
+for f in pecas/claude/hooks/safety-net.test.sh pecas/claude/hooks/trava-pleno.test.py \
+  pecas/opencode/plugins/safety-net.test.mjs pecas/scripts/verificar.test.sh pecas/scripts/fixtures/plano/passa-fila.md; do
   grep -qxF "$f" "$T/lista.txt"
   conferir "teste ou fixture de peça no tarball: $f" 0 "$?"
 done
@@ -240,7 +239,7 @@ conferir "sem __pycache__ nem .pyc" 0 \
 conferir "sem log local (*.log)" 0 "$(grep -c '\.log$' "$T/lista.txt")"
 conferir "sem docs/plans/ nem docs/estudos/" 0 "$(grep -cE '^docs/(plans|estudos)/' "$T/lista.txt")"
 conferir "docs/DOCUMENTACAO.md vai no tarball" 1 "$(grep -cxF 'docs/DOCUMENTACAO.md' "$T/lista.txt")"
-conferir "sem avaliacao/" 0 "$(grep -c '^avaliacao/' "$T/lista.txt")"
+conferir "sem manutencao/avaliacao/" 0 "$(grep -c '^manutencao/avaliacao/' "$T/lista.txt")"
 conferir "sem .github/" 0 "$(grep -c '^\.github/' "$T/lista.txt")"
 
 # Os testes do kit moram em tests/ (e os entregues, junto dos verificadores). A guarda garante que o laço

@@ -9,7 +9,7 @@ permission:
 color: "#38A169"
 ---
 
-<!-- Gerado por scripts/kit/gerar-agentes.py a partir de agentes/. Editar a fonte, não esta cópia. -->
+<!-- Gerado por manutencao/gerar-agentes.py a partir de manutencao/agentes/. Editar a fonte, não esta cópia. -->
 
 # <NOME DO PROJETO> — Executor mecânico
 

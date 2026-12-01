@@ -13,7 +13,7 @@
 import { execFileSync } from "node:child_process"
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { dirname, join, resolve } from "node:path"
+import { basename, dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
 // Dentro de um hook do git (pre-commit), GIT_DIR e GIT_INDEX_FILE apontam para o repositorio de
@@ -34,17 +34,19 @@ process.env.SAFETY_NET_LOG = join(LOG, "safety-net.log")
 process.on("exit", () => rmSync(LOG, { recursive: true, force: true }))
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
-const RAIZ = resolve(AQUI, "..", "..")
+// No projeto o harness mora em .opencode/plugins; no kit, em pecas/opencode/plugins, uma pasta abaixo.
+const ACIMA = resolve(AQUI, "..", "..")
+const RAIZ = basename(ACIMA) === "pecas" && existsSync(join(ACIMA, "..", "maquina.json")) ? resolve(ACIMA, "..") : ACIMA
 
-// O plugin acha os hooks em <directory>/.claude/hooks. No kit eles moram em claude/hooks: ai o
-// harness liga .claude/hooks a claude/hooks enquanto roda (o .claude/ do kit e ignorado no git) e
+// O plugin acha os hooks em <directory>/.claude/hooks. No kit eles moram em pecas/claude/hooks: ai o
+// harness liga .claude/hooks a pecas/claude/hooks enquanto roda (o .claude/ do kit e ignorado no git) e
 // desfaz ao sair. A raiz continua a mesma, e o que e "dentro do projeto" tambem.
 const HOOKS = join(RAIZ, ".claude", "hooks")
-if (!existsSync(HOOKS) && existsSync(join(RAIZ, "claude", "hooks", "safety-net.sh"))) {
+if (!existsSync(HOOKS) && existsSync(join(RAIZ, "pecas", "claude", "hooks", "safety-net.sh"))) {
   const criouPasta = !existsSync(join(RAIZ, ".claude"))
   rmSync(HOOKS, { force: true }) // link quebrado de rodada interrompida
   mkdirSync(join(RAIZ, ".claude"), { recursive: true })
-  symlinkSync(join(RAIZ, "claude", "hooks"), HOOKS)
+  symlinkSync(join(RAIZ, "pecas", "claude", "hooks"), HOOKS)
   process.on("exit", () => {
     rmSync(HOOKS, { force: true })
     if (criouPasta) rmSync(join(RAIZ, ".claude"), { recursive: true, force: true })

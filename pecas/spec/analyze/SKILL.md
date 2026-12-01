@@ -71,7 +71,7 @@ Ele confronta cada nome **citado** no inventário e nas suas referências com o 
 
 **Por que existe.** O arquivo cuja única função é dar o nome exato é o que envelhece mais rápido, porque muda a cada commit e ninguém relê. Nos dois projetos onde a checagem foi rodada pela primeira vez ela achou nome morto de cara: em um, 13 nomes herdados de um rename que chegou ao código e não à skill; no outro, 8, entre store comentada, arquivo movido para a pasta de código morto e componentes que nunca existiram. Nos dois casos o agente que perguntasse "o nome exato" receberia o errado e gastaria o turno atrás de um arquivo inexistente.
 
-**Se o projeto ainda não tem o script**, copiar `scripts/projeto/verificar-inventario.sh` do kit para `spec/_fontes/` e preencher as lacunas. Enquanto não tiver, conferir seção por seção contra a fonte correspondente, à mão.
+**Se o projeto ainda não tem o script**, copiar `pecas/scripts/verificar-inventario.sh` do kit para `spec/_fontes/` e preencher as lacunas. Enquanto não tiver, conferir seção por seção contra a fonte correspondente, à mão.
 
 **O script não cobre omissão** (o que existe no disco e não está citado). Para isso, rodando com `bash`, não com `sh`:
 
@@ -329,7 +329,7 @@ A última é a que importa: as outras achatam erro de digitação, esta acha doc
 
 Rodou verde? A doc está viva. Reprovou em "vencida"? Ler o `git log` do que a página cobre antes de tocar no texto: metade das vezes a mudança foi interna e só a data precisa subir; a outra metade é tela que mudou e ninguém contou a quem usa.
 
-**Se o projeto ainda não tem o script**, copiar `scripts/projeto/verificar-documentacao.sh` do kit para `spec/_fontes/` e preencher as lacunas. Sem ele esta checagem é `N/A`, e a doc envelhece sem nada avisar.
+**Se o projeto ainda não tem o script**, copiar `pecas/scripts/verificar-documentacao.sh` do kit para `spec/_fontes/` e preencher as lacunas. Sem ele esta checagem é `N/A`, e a doc envelhece sem nada avisar.
 
 ### 10B. Tabelas do banco contra a tabela de siglas
 

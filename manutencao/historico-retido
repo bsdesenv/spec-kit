@@ -1,4 +1,4 @@
-# Versões antigas de peças cujo conteúdo o pacote do npm não leva, lidas pelo gerar-historico.py no
+# Versões antigas de peças cujo conteúdo o pacote do npm não leva, lidas pelo manutencao/gerar-historico.py no
 # prepack. Um hash de blob por linha; # comenta. O hash continua no historico/pecas.json, então a
 # cópia igual a uma destas versões ainda se reconhece como defasada; só o conteúdo fica fora do
 # pacote, e com ele a base do merge daquela versão.
@@ -7,22 +7,22 @@
 # acrescentar; o CI não tem a lista local, e é este arquivo que faz o pacote de lá sair igual ao da
 # máquina de quem lança. O comentário diz a peça e o motivo, nunca o trecho.
 
-030eda6877e0bb83a035c3d6343a6bf883128523  # claude/medir-consumo.test.py (termo da lista local)
-2601e54bff34d6f543bcae6244db52c5cb29c5f6  # spec/consumo/SKILL.md (termo da lista local)
-2724da42f1018837cc53ffaf2829f3e04a091c04  # hooks/versionamento.test.sh (termo da lista local)
-29bbb530bad057154f052c37269ad45be8747166  # hooks/versionamento.test.sh (termo da lista local)
-3b0ce9a57c4bc040cb198ba31c619d7ac2ae0f7c  # spec/consumo/SKILL.md (termo da lista local)
-537c18d0ef7d9fd4e1f11bcf7e2eeec8f3ff8b96  # spec/consumo/SKILL.md (termo da lista local)
-571f7ad5822e10ed1bd48220fb1ff94dfe855037  # spec/consumo/SKILL.md (termo da lista local)
-7aeb61e8202c7371aff7a3f3b8bc350ee8cc881f  # hooks/versionamento.test.sh (termo da lista local)
-7cc172097344ec448e8879079b99816a9c9f70d2  # spec/consumo/SKILL.md (termo da lista local)
-959b1de7ce84ccb318087031451cd2891ccff7fa  # claude/medir-consumo.test.py (termo da lista local)
-95c0bcf2ca91116c6dd97a79db3d58d060c3a7d9  # claude/medir-consumo.test.py (termo da lista local)
-97a36592122e763028bb48922b72f5a64c4eceb4  # claude/medir-consumo.test.py (termo da lista local)
-a34b993f188de0d0bf0aec44b6fe2c2f4fc2a3a1  # hooks/pre-commit (termo da lista local)
-ba2d018f353d195100958b2ae454486a57dd21be  # spec/consumo/SKILL.md (termo da lista local)
-e89ed7dd1543714c85d2af74e4d382a238b71669  # spec/consumo/SKILL.md (termo da lista local)
-eec0878d7567ab806ecb7a259c676d35d9599737  # claude/medir-consumo.test.py (termo da lista local)
-eec8f4d9fb1ebd384bd67f986a3b9f97df9ce1c2  # spec/consumo/SKILL.md (termo da lista local)
-f2059bd503c05b8c4963960014e306f2bcf36834  # claude/medir-consumo.test.py (termo da lista local)
-f68598e2051805937b55d58e87499228cf61d3a2  # spec/consumo/SKILL.md (termo da lista local)
+030eda6877e0bb83a035c3d6343a6bf883128523  # pecas/claude/medir-consumo.test.py (termo da lista local)
+2601e54bff34d6f543bcae6244db52c5cb29c5f6  # pecas/spec/consumo/SKILL.md (termo da lista local)
+2724da42f1018837cc53ffaf2829f3e04a091c04  # pecas/hooks/versionamento.test.sh (termo da lista local)
+29bbb530bad057154f052c37269ad45be8747166  # pecas/hooks/versionamento.test.sh (termo da lista local)
+3b0ce9a57c4bc040cb198ba31c619d7ac2ae0f7c  # pecas/spec/consumo/SKILL.md (termo da lista local)
+537c18d0ef7d9fd4e1f11bcf7e2eeec8f3ff8b96  # pecas/spec/consumo/SKILL.md (termo da lista local)
+571f7ad5822e10ed1bd48220fb1ff94dfe855037  # pecas/spec/consumo/SKILL.md (termo da lista local)
+7aeb61e8202c7371aff7a3f3b8bc350ee8cc881f  # pecas/hooks/versionamento.test.sh (termo da lista local)
+7cc172097344ec448e8879079b99816a9c9f70d2  # pecas/spec/consumo/SKILL.md (termo da lista local)
+959b1de7ce84ccb318087031451cd2891ccff7fa  # pecas/claude/medir-consumo.test.py (termo da lista local)
+95c0bcf2ca91116c6dd97a79db3d58d060c3a7d9  # pecas/claude/medir-consumo.test.py (termo da lista local)
+97a36592122e763028bb48922b72f5a64c4eceb4  # pecas/claude/medir-consumo.test.py (termo da lista local)
+a34b993f188de0d0bf0aec44b6fe2c2f4fc2a3a1  # pecas/hooks/pre-commit (termo da lista local)
+ba2d018f353d195100958b2ae454486a57dd21be  # pecas/spec/consumo/SKILL.md (termo da lista local)
+e89ed7dd1543714c85d2af74e4d382a238b71669  # pecas/spec/consumo/SKILL.md (termo da lista local)
+eec0878d7567ab806ecb7a259c676d35d9599737  # pecas/claude/medir-consumo.test.py (termo da lista local)
+eec8f4d9fb1ebd384bd67f986a3b9f97df9ce1c2  # pecas/spec/consumo/SKILL.md (termo da lista local)
+f2059bd503c05b8c4963960014e306f2bcf36834  # pecas/claude/medir-consumo.test.py (termo da lista local)
+f68598e2051805937b55d58e87499228cf61d3a2  # pecas/spec/consumo/SKILL.md (termo da lista local)

@@ -3,7 +3,7 @@
 #
 # TEMPLATE do spec-kit. Instalar em .github/workflows/release.yml e trocar `main` pela branch de
 # deploy. A logica mora aqui dentro, e nao num script da spec/, porque a spec/ nao e versionada e o
-# CI so enxerga o que e. O par para GitLab e ci/release-gitlab.yml, com a mesma logica.
+# CI so enxerga o que e. O par para GitLab e pecas/ci/release-gitlab.yml, com a mesma logica.
 #
 # Sinaliza, nao bloqueia: bloquear o merge pede regra de branch com este check obrigatorio.
 name: release

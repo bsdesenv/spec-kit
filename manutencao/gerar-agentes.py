@@ -1,28 +1,30 @@
 #!/usr/bin/env python3
-"""Gera os agentes de cada runtime a partir da fonte única em agentes/.
+"""Gera os agentes de cada runtime a partir da fonte única em manutencao/agentes/.
 
 A fonte tem duas partes por agente:
-- agentes/<nome>.md: o corpo. Blocos <!--so claude--> ... <!--/so claude--> (e o mesmo para opencode)
+- manutencao/agentes/<nome>.md: o corpo. Blocos <!--so claude--> ... <!--/so claude--> (e o mesmo para opencode)
   valem só no runtime nomeado. {{subagente_leitura}} vira o subagente de leitura desse runtime.
-- agentes/frontmatter/<runtime>/<nome>.yml: o cabeçalho que o runtime lê, com os delimitadores ---.
+- manutencao/agentes/frontmatter/<runtime>/<nome>.yml: o cabeçalho que o runtime lê, com os delimitadores ---.
   Sem cabeçalho para um runtime, o agente não é gerado para ele (levantamento só existe no Claude).
 
-A saída, claude/agents/<nome>.md e opencode/agents/<nome>.md, é gerada: não editar. Editar a fonte.
+A saída, pecas/claude/agents/<nome>.md e pecas/opencode/agents/<nome>.md, é gerada: não editar. Editar a fonte.
 
 Uso, da raiz do kit:
-  python3 scripts/kit/gerar-agentes.py              grava as saídas
-  python3 scripts/kit/gerar-agentes.py --verificar  sai com 1 se alguma saída está defasada ou sobrando
+  python3 manutencao/gerar-agentes.py              grava as saídas
+  python3 manutencao/gerar-agentes.py --verificar  sai com 1 se alguma saída está defasada ou sobrando
 """
 import os
 import re
 import sys
 
-RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-FONTE = os.path.join(RAIZ, "agentes")
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FONTE = os.path.join(RAIZ, "manutencao", "agentes")
+# As saídas moram nas peças: o caminho relativo de cada uma (claude/agents/<nome>.md) parte daqui.
+PECAS = os.path.join(RAIZ, "pecas")
 RUNTIMES = ("claude", "opencode")
 SUBAGENTE_DE_LEITURA = {"claude": "levantamento", "opencode": "explore"}
 MARCA = re.compile(r"^\s*<!--(/?)so (claude|opencode)-->\s*$")
-NOTA = "<!-- Gerado por scripts/kit/gerar-agentes.py a partir de agentes/. Editar a fonte, não esta cópia. -->"
+NOTA = "<!-- Gerado por manutencao/gerar-agentes.py a partir de manutencao/agentes/. Editar a fonte, não esta cópia. -->"
 
 
 def corpo_do_runtime(texto, runtime, origem):
@@ -82,7 +84,7 @@ def saidas():
 def verificar(mapa):
     problemas = []
     for rel, texto in sorted(mapa.items()):
-        caminho = os.path.join(RAIZ, rel)
+        caminho = os.path.join(PECAS, rel)
         if not os.path.isfile(caminho):
             problemas.append(f"falta {rel}")
             continue
@@ -90,7 +92,7 @@ def verificar(mapa):
             if f.read() != texto:
                 problemas.append(f"defasada {rel}")
     for runtime in RUNTIMES:
-        pasta = os.path.join(RAIZ, runtime, "agents")
+        pasta = os.path.join(PECAS, runtime, "agents")
         if not os.path.isdir(pasta):
             continue
         for arquivo in sorted(os.listdir(pasta)):
@@ -108,7 +110,7 @@ def main(argv):
     if "--verificar" in argv:
         return verificar(mapa)
     for rel, texto in sorted(mapa.items()):
-        with open(os.path.join(RAIZ, rel), "w", encoding="utf-8") as f:
+        with open(os.path.join(PECAS, rel), "w", encoding="utf-8") as f:
             f.write(texto)
         print("gerado", rel)
     return 0

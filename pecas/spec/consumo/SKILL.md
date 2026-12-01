@@ -49,9 +49,10 @@ recusou. Sem parecer anterior, não há ciclo a fechar.
    ```
 
    o `git -C "$K" log --since=<data do parecer anterior> --format='%h %ad %s' --date=short` nas peças
-   de consumo (`claude/medir-consumo.py`, `claude/statusline.py`, `claude/hooks/aviso-*.py`,
-   `claude/settings.json`, `claude/agents/`, `spec/consumo/`, `spec/templates/operacao-barata.md`,
-   `spec/templates/roteamento.md`). Sem acesso ao kit, a lista que a atualização deixou em
+   de consumo (`pecas/claude/medir-consumo.py`, `pecas/claude/statusline.py`, `pecas/claude/hooks/aviso-*.py`,
+   `pecas/claude/settings.json`, `pecas/claude/agents/`, `pecas/spec/consumo/`, `pecas/spec/templates/operacao-barata.md`,
+   `pecas/spec/templates/roteamento.md`; até a v1.6.0 elas moravam na raiz do kit, sem o `pecas/`, e a
+   janela que começa antes da mudança passa também os caminhos antigos). Sem acesso ao kit, a lista que a atualização deixou em
    `.claude/consumo-correcoes.txt`.
 2. Chegou? Na peça copiada, é a cópia do projeto igual à do kit (`cmp`); no texto de instância
    (`CLAUDE.md`, `spec/`), é o trecho novo presente nele. Não é o `git log` da cópia. Cópia
@@ -89,7 +90,7 @@ Correção que piorou a qualidade é a primeira linha do parecer novo, antes de 
 | `ERROS`: falha real (`saida diferente de zero`) concentrada numa cabeça | Comando errado documentado, ferramenta ausente no ambiente |
 | `falha real por ferramenta` concentrada em `Artifact` ou `evaluate_script` | Falha que não depende do esforço de raciocínio (conflito de publicação, script de página): sai do gatilho de qualidade de experimento de esforço, e o remédio é o roteiro da ferramenta, ou a tela no `navegador` |
 | `RETRABALHO` ou `CUSTO POR ENTREGA` subindo, ou `RETRABALHO antes do kit` abaixo do atual | Tarefa no degrau baixo demais (`mecanico` com decisão sobrando), `verifica:` fraco no grafo, revisão pulada em tarefa de 3 ou 4 fases. A linha `antes do kit` é o retrabalho da janela de mesmo tamanho que termina no commit de `.claude/consumo-kit` (ou de `--kit`): sem ela, o retrabalho de depois não diz se a delegação piorou a qualidade |
-| O `aviso-consumo` disparou à toa, ou não disparou numa piora | Os `LIMIARES` de `claude/hooks/aviso-consumo.py`, sem calibração desde que nasceram |
+| O `aviso-consumo` disparou à toa, ou não disparou numa piora | Os `LIMIARES` de `pecas/claude/hooks/aviso-consumo.py`, sem calibração desde que nasceram |
 
 ## 4. Propor até cinco melhorias
 
@@ -99,7 +100,7 @@ melhoria trata dele**, mesmo que economize menos. Cada melhoria leva os cinco ca
 - `Evidência:` o número do medidor que a justifica, com a linha de onde saiu.
 - `Mudança:` a peça do kit e o que muda nela, concreto o bastante para virar tarefa de `mecanico`,
   com o valor atual e o `arquivo:linha` de onde ele saiu. O valor se lê na cópia do projeto, que a
-  atualização mantém igual à peça: a de `.claude/<arquivo>` é `claude/<arquivo>`; a de skill ou de
+  atualização mantém igual à peça: a de `.claude/<arquivo>` é `pecas/claude/<arquivo>`; a de skill ou de
   texto de instância (`CLAUDE.md`, `spec/`) é a skill ou o template de onde ele veio. Sem o valor
   atual, a melhoria não entra: propor o que já está feito é o erro mais barato de evitar.
 - `Economia:` a estimativa em US$ por semana, calculada assim: custo da janela × (7 ÷ dias da janela)

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Confere os links relativos da doc do kit: o arquivo existe e, com #ancora, o titulo tambem.
 
-Uso, da raiz do kit:  python3 scripts/kit/verificar-links.py [ARQUIVO.md ...]
+Uso, da raiz do kit:  python3 manutencao/verificar-links.py [ARQUIVO.md ...]
 Sem argumento, confere a doc de quem chega e de quem mantem: o README, a DOCUMENTACAO, o LEIA-ME,
 os dois roteiros, o CHANGELOG e o roteador. Link externo (http, mailto) e link dentro de bloco de
 codigo ou de crase ficam de fora. A ancora segue a regra do GitHub: minusculas, sem pontuacao,

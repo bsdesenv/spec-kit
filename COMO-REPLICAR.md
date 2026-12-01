@@ -52,24 +52,24 @@ Se o pull trouxe commit, releia este arquivo do começo: o roteiro pode ter muda
 
 | Destino | Origem | Natureza |
 |---|---|---|
-| `spec/produto.md` `regras.md` `convencoes.md` `convencoes-processo.md` `roteamento.md` `glossario.md` `estado.md` | `spec/templates/` | Instância, escrita nos passos 3 a 5 |
-| `spec/_fontes/feature.md` | `spec/templates/feature.md` | Cópia, instanciada com o vocabulário do projeto |
-| `spec/_fontes/review.md` mais os dois frontmatters | `spec/templates/review.md` | Instância |
+| `spec/produto.md` `regras.md` `convencoes.md` `convencoes-processo.md` `roteamento.md` `glossario.md` `estado.md` | `pecas/spec/templates/` | Instância, escrita nos passos 3 a 5 |
+| `spec/_fontes/feature.md` | `pecas/spec/templates/feature.md` | Cópia, instanciada com o vocabulário do projeto |
+| `spec/_fontes/review.md` mais os dois frontmatters | `pecas/spec/templates/review.md` | Instância |
 | `spec/_fontes/instalar-review.sh` | `instalar-review.sh` | Cópia direta |
 | `spec/README.md` | Passo 5, item 7 | Instância. Índice da pasta mais a tabela Rosetta |
-| `.claude/skills/spec/SKILL.md` | `spec/SKILL.md` | Cópia direta |
-| `.claude/skills/spec-analyze/SKILL.md` | `spec/analyze/SKILL.md` | Instância, checagens 1 a 4 com os comandos do projeto |
-| `.claude/skills/consumo/SKILL.md` | `spec/consumo/SKILL.md` | Cópia direta |
-| `.claude/skills/<projeto>/SKILL.md` mais `references/backend.md` e `references/frontend.md` | `spec/templates/inventario.md` | Instância, **três arquivos**. Quase sempre |
-| `.claude/skills/<projeto>-qa/SKILL.md` | `spec/templates/qa.md` | Instância. Só com MCP de navegador |
-| `~/.claude/projects/<slug>/memory/` | `memory/` | Duas cópias diretas, duas instâncias |
-| `.claude/settings.json` `settings.local.json` `hooks/safety-net.sh` | `claude/` | Cópia, com o marcador de build do front resolvido |
-| `.claude/hooks/safety-net.test.sh` e `safety-net.fixtures.txt` | `claude/hooks/` | Cópia. As fixtures ganham os nomes reais de tabela e de branch do projeto, menos o bloco `{REPO}` (o `git grep`), que se copia como veio |
+| `.claude/skills/spec/SKILL.md` | `pecas/spec/SKILL.md` | Cópia direta |
+| `.claude/skills/spec-analyze/SKILL.md` | `pecas/spec/analyze/SKILL.md` | Instância, checagens 1 a 4 com os comandos do projeto |
+| `.claude/skills/consumo/SKILL.md` | `pecas/spec/consumo/SKILL.md` | Cópia direta |
+| `.claude/skills/<projeto>/SKILL.md` mais `references/backend.md` e `references/frontend.md` | `pecas/spec/templates/inventario.md` | Instância, **três arquivos**. Quase sempre |
+| `.claude/skills/<projeto>-qa/SKILL.md` | `pecas/spec/templates/qa.md` | Instância. Só com MCP de navegador |
+| `~/.claude/projects/<slug>/memory/` | `pecas/memory/` | Duas cópias diretas, duas instâncias |
+| `.claude/settings.json` `settings.local.json` `hooks/safety-net.sh` | `pecas/claude/` | Cópia, com o marcador de build do front resolvido |
+| `.claude/hooks/safety-net.test.sh` e `safety-net.fixtures.txt` | `pecas/claude/hooks/` | Cópia. As fixtures ganham os nomes reais de tabela e de branch do projeto, menos o bloco `{REPO}` (o `git grep`), que se copia como veio |
 | `.claude/hooks/safety-net.conf` | — | Instância **opcional**: `BANCO_NASCE_DE_MIGRATION=1` libera `migrate` e `db:seed` onde a base é greenfield, nasce de migration e não tem dado real. A decisão se registra em `spec/regras.md`; sem o conf vale a política estrita |
-| `.opencode/plugins/safety-net.js` e `safety-net.test.mjs` | `opencode/plugins/` | Cópia direta |
-| `spec/_fontes/hooks/pre-commit` | `hooks/pre-commit` | Cópia direta, salvo se o projeto versiona material de IA (então `NAO_VERSIONAR` vira instância, e `VERSIONAR_APESAR`, a lista de exceção a ele, que vem vazia no kit, abre caminho exato que o prefixo barraria) |
-| `spec/_fontes/hooks/commit-msg` e `spec-acompanha` | `hooks/` | Cópia; o `spec-acompanha` com o mapa de gatilhos preenchido |
-| `spec/_fontes/hooks/versionamento.test.sh` | `hooks/versionamento.test.sh` | Cópia direta. Testa o mecanismo e o `pre-commit` com gatilhos e listas de fixture, então roda igual em qualquer projeto |
+| `.opencode/plugins/safety-net.js` e `safety-net.test.mjs` | `pecas/opencode/plugins/` | Cópia direta |
+| `spec/_fontes/hooks/pre-commit` | `pecas/hooks/pre-commit` | Cópia direta, salvo se o projeto versiona material de IA (então `NAO_VERSIONAR` vira instância, e `VERSIONAR_APESAR`, a lista de exceção a ele, que vem vazia no kit, abre caminho exato que o prefixo barraria) |
+| `spec/_fontes/hooks/commit-msg` e `spec-acompanha` | `pecas/hooks/` | Cópia; o `spec-acompanha` com o mapa de gatilhos preenchido |
+| `spec/_fontes/hooks/versionamento.test.sh` | `pecas/hooks/versionamento.test.sh` | Cópia direta. Testa o mecanismo e o `pre-commit` com gatilhos e listas de fixture, então roda igual em qualquer projeto |
 | `spec/_fontes/backup.sh` | `backup.sh` | Instância só no bloco `CAMADA` (vazio onde a camada de IA é versionada) |
 | `spec/_fontes/verificar-inventario.sh` | `verificar-inventario.sh` | Instância, caminhos do stack preenchidos. Vai junto com o inventário |
 | `spec/_fontes/verificar-documentacao.sh` | `verificar-documentacao.sh` | Instância. **Só se houver documentação fora da `spec/`** |
@@ -80,15 +80,15 @@ Se o pull trouxe commit, releia este arquivo do começo: o roteiro pode ter muda
 | `spec/_fontes/verificar-entrega.sh` | `verificar-entrega.sh` | Instância: o bloco de variáveis do topo, com o lint do front e o formatador do back do projeto. É o portão do fim da tarefa, que encadeia o lint, o formatador, o inventário e a documentação. Quase sempre |
 | `spec/_fontes/verificar-entrega.test.sh` | `verificar-entrega.test.sh` | Cópia direta, junto do portão. Sobrepõe a instância toda por `ENTREGA_*`, então roda igual em qualquer projeto |
 | `.claude/agents/review.md` e `.opencode/agents/review.md` | Gerados pelo `instalar-review.sh` | Cópia |
-| `.opencode/agents/mecanico.md` `navegador.md` `pleno.md` | `opencode/agents/` | Instância, lacunas preenchidas. O `navegador.md` é **condicional**: só com MCP de navegador e a skill `<projeto>-qa` instalada |
-| `.claude/agents/navegador.md` | `claude/agents/` | Instância, **condicional**: só com MCP de navegador e a skill `<projeto>-qa` instalada |
-| `.claude/agents/levantamento.md` | `claude/agents/` | Instância, lacunas preenchidas |
-| `.claude/agents/mecanico.md` `pleno.md` | `claude/agents/` | Instância, lacunas preenchidas. **Sem eles a tabela de `roteamento.md` promete executor que não existe** |
-| `.opencode/package.json` | `opencode/package.json` | Cópia direta |
-| `.mcp.json` e `opencode.json` | `mcp/` | Instância, caminhos resolvidos |
+| `.opencode/agents/mecanico.md` `navegador.md` `pleno.md` | `pecas/opencode/agents/` | Instância, lacunas preenchidas. O `navegador.md` é **condicional**: só com MCP de navegador e a skill `<projeto>-qa` instalada |
+| `.claude/agents/navegador.md` | `pecas/claude/agents/` | Instância, **condicional**: só com MCP de navegador e a skill `<projeto>-qa` instalada |
+| `.claude/agents/levantamento.md` | `pecas/claude/agents/` | Instância, lacunas preenchidas |
+| `.claude/agents/mecanico.md` `pleno.md` | `pecas/claude/agents/` | Instância, lacunas preenchidas. **Sem eles a tabela de `roteamento.md` promete executor que não existe** |
+| `.opencode/package.json` | `pecas/opencode/package.json` | Cópia direta |
+| `.mcp.json` e `opencode.json` | `pecas/mcp/` | Instância, caminhos resolvidos |
 | `CLAUDE.md` mais o symlink `AGENTS.md` | Passo 8 | Instância |
 | `docs/plans/README.md` | Passo 6 | Índice vazio, com o cabeçalho de status |
-| `spec/_IAdoc/AMBIENTE-IA.md` | `spec/templates/ambiente-ia.md` | Instância, escrita por último e sem passar do tamanho do modelo |
+| `spec/_IAdoc/AMBIENTE-IA.md` | `pecas/spec/templates/ambiente-ia.md` | Instância, escrita por último e sem passar do tamanho do modelo |
 
 Se em algum momento você precisar **editar o kit** para caber neste projeto, pare: a fronteira está errada e isso se resolve no kit, não se contorna aqui. O inverso também vale, e mais forte: **editar no projeto uma cópia direta `core`** (travas, validadores, receitas — marcadas no `maquina.json`) é fork, não calibração. Mecanismo ou política nova se muda **no spec-kit** e desce a todos pela atualização, senão cada projeto, montado pelo mesmo kit, anda com uma receita diferente; a peculiaridade do projeto entra pela instância que o core lê (fixtures, listas, conf) e, se não tem onde morar, isso é lacuna do kit — abre-se o ponto de calibração lá.
 
@@ -227,7 +227,7 @@ Este é o passo que torna a adoção viável num projeto que já existe. Levanta
 | Autenticação | Middleware das rotas, config de guard, boot do frontend |
 | Glossário candidato | Nomes de model, de rota e de tabela que não são autoexplicativos |
 
-Preencher a partir de `spec/templates/produto.md` e **apresentar como rascunho**, marcando o que foi inferido e o que ficou em branco. Lacuna declarada vale mais que preenchimento inventado.
+Preencher a partir de `pecas/spec/templates/produto.md` e **apresentar como rascunho**, marcando o que foi inferido e o que ficou em branco. Lacuna declarada vale mais que preenchimento inventado.
 
 ## Passo 4 — Entrevistar as lacunas
 
@@ -339,7 +339,7 @@ Depois resolver as lacunas, todas do passo 1:
 | `spec/_fontes/hooks/spec-acompanha` | Preencher `GATILHOS` com os caminhos reais do passo 1: onde vivem models, migrations, controllers, policies, middleware, rotas do backend, telas e roteador do front. Cada linha é `"caminho\|docs aceitos\|o que conferir\|modo"`: os docs aceitos separados por espaço (pasta vale como prefixo, ex. `spec/features/`), e o modo `A` para o que só conta quando nasce (model, controller, tela) ou `*` para o que muda o que a spec afirma mesmo editado (rotas, policy, middleware, dependência). Gatilho largo vira escape em série; na dúvida, `A` |
 | `.claude/hooks/safety-net.fixtures.txt` | Trocar os nomes genéricos (`minha_tabela`, `meu_container`, `minha-branch`, `src/pages/exemplo.vue`) pelos reais, e acrescentar o que for destrutivo **neste** stack. Fixture com nome que não existe testa menos do que parece. **A exceção é o bloco `{REPO}`** (a seção do `git grep`): o harness cria o repositório com os nomes da fixture, que por isso não são do projeto e se copiam como vieram. Ele supõe que o `permissions.deny` mantém `Read(**/package-lock.json)`, `Read(**/composer.lock)`, `Read(**/pnpm-lock.yaml)` e `Read(**/.env*)`: projeto que enxugar a lista mantém essas quatro, que não custam nada onde o arquivo não existe, e sem elas o harness falha. O bloco de escrita (`edit:`, `write:`, `apply_patch:`) supõe seeders e factories no `deny` da base: projeto que os liberou troca essas linhas para `PASSA` |
 | `.claude/skills/spec-analyze/SKILL.md` | Nas checagens 1 a 4, trocar os `<...>` por comandos que **rodam neste projeto**. Executar cada um antes de gravar: comando de auditoria que erra na primeira rodada nunca mais é usado |
-| Memória do runtime | Instanciar `$K/memory/spec-e-a-fonte-de-verdade.md` com a data e o caminho reais, gravar em `$MEM/`, e escrever o `$MEM/MEMORY.md` a partir de `$K/memory/MEMORY.md` com uma linha por memória instalada |
+| Memória do runtime | Instanciar `$K/pecas/memory/spec-e-a-fonte-de-verdade.md` com a data e o caminho reais, gravar em `$MEM/`, e escrever o `$MEM/MEMORY.md` a partir de `$K/pecas/memory/MEMORY.md` com uma linha por memória instalada |
 
 ### Que peça entra, e por qual sinal
 
@@ -358,9 +358,9 @@ Tudo o que é condicional, num lugar só. O sinal vem do passo 1; na dúvida, pe
 | Plugin do OpenCode | O projeto usa o segundo runtime | Apagar plugin e teste, em vez de deixá-los quebrados |
 | Suíte, na seção de teste de `convencoes.md` | O projeto tem runner de teste | Apagar a seção, e dizer isso em uma linha |
 | Regra de dialeto de banco | O banco tem versão ou sintaxe restrita | Não escrever regra de um banco que o projeto não usa |
-| `hooks/pre-push`, e a config do commitlint que liga a segunda parte do `commit-msg` | O projeto versiona pelo commit — tem config do commitlint ou tag `v*` — ou decide adotar agora | Não instalar o `pre-push`. O `commit-msg` entra assim mesmo, porque carrega a spec; sem config do commitlint, a parte do versionamento sai da frente. A checagem 7D do `spec-analyze` fica `PENDENTE`, e a pendência fica à vista em toda auditoria |
+| `pecas/hooks/pre-push`, e a config do commitlint que liga a segunda parte do `commit-msg` | O projeto versiona pelo commit — tem config do commitlint ou tag `v*` — ou decide adotar agora | Não instalar o `pre-push`. O `commit-msg` entra assim mesmo, porque carrega a spec; sem config do commitlint, a parte do versionamento sai da frente. A checagem 7D do `spec-analyze` fica `PENDENTE`, e a pendência fica à vista em toda auditoria |
 | Seção "Commit e release" de `convencoes.md` | Os hooks de versionamento entraram | Apagar a seção |
-| Check de release no CI: `ci/release-github.yml` ou `ci/release-gitlab.yml` | Os hooks de versionamento entraram **e** o deploy entra por PR ou MR. O host sai de `git remote get-url origin`; GitLab próprio pode não ter "gitlab" no domínio, então na dúvida perguntar | Outro host, ou deploy por push direto: o `pre-push` cobre sozinho |
+| Check de release no CI: `pecas/ci/release-github.yml` ou `pecas/ci/release-gitlab.yml` | Os hooks de versionamento entraram **e** o deploy entra por PR ou MR. O host sai de `git remote get-url origin`; GitLab próprio pode não ter "gitlab" no domínio, então na dúvida perguntar | Outro host, ou deploy por push direto: o `pre-push` cobre sozinho |
 | Módulo de vídeo tutorial: saiu do kit em 13/11/2026 e mora em repositório próprio, que traz a instalação e a atualização no README dele | O projeto pede vídeo tutorial | Não instalar daqui: o módulo tem instalação própria |
 
 ### As duas skills condicionais
@@ -369,9 +369,9 @@ Nenhuma das duas é cópia: as duas são instância, e só entram se o projeto p
 
 | Skill | Instalar quando | A partir de |
 |---|---|---|
-| Inventário, `.claude/skills/<projeto>/` (três arquivos) | **Quase sempre.** A checagem 3 do `spec-analyze` audita este arquivo, e sem ele a checagem fica sem alvo | `spec/templates/inventario.md` |
-| QA, `.claude/skills/<projeto>-qa/SKILL.md` | Só se houver MCP de navegador configurado | `spec/templates/qa.md` |
-| Agente `.claude/agents/navegador.md` | Só com MCP de navegador e a skill de QA instalada | `claude/agents/navegador.md` |
+| Inventário, `.claude/skills/<projeto>/` (três arquivos) | **Quase sempre.** A checagem 3 do `spec-analyze` audita este arquivo, e sem ele a checagem fica sem alvo | `pecas/spec/templates/inventario.md` |
+| QA, `.claude/skills/<projeto>-qa/SKILL.md` | Só se houver MCP de navegador configurado | `pecas/spec/templates/qa.md` |
+| Agente `.claude/agents/navegador.md` | Só com MCP de navegador e a skill de QA instalada | `pecas/claude/agents/navegador.md` |
 
 O template de inventário abre com duas regras que a auditoria depende: nome literal um por linha, e zero afirmação sobre domínio. Ler antes de preencher.
 
@@ -381,7 +381,7 @@ O template de inventário abre com duas regras que a auditoria depende: nome lit
 
 Skill de QA num projeto sem navegador descreve um procedimento impossível. **Não instalar é a resposta certa**, não instalar vazia.
 
-E instanciar o review a partir de `spec/templates/review.md`: preencher as lacunas `<...>` com o vocabulário real (camadas de autorização e seus códigos de erro, padrões de front, camada de reuso, comandos de verificação), gravar em `spec/_fontes/review.md`, criar os dois frontmatters ao lado, cada um com o `model:` do degrau de revisão daquele runtime — leve no Claude Code, médio no OpenCode — (nunca `inherit`, que roda o review no tamanho do principal), e rodar `./spec/_fontes/instalar-review.sh`.
+E instanciar o review a partir de `pecas/spec/templates/review.md`: preencher as lacunas `<...>` com o vocabulário real (camadas de autorização e seus códigos de erro, padrões de front, camada de reuso, comandos de verificação), gravar em `spec/_fontes/review.md`, criar os dois frontmatters ao lado, cada um com o `model:` do degrau de revisão daquele runtime — leve no Claude Code, médio no OpenCode — (nunca `inherit`, que roda o review no tamanho do principal), e rodar `./spec/_fontes/instalar-review.sh`.
 
 ### Que skill entra, e qual não entra
 
@@ -464,7 +464,7 @@ job acrescentado ao `.gitlab-ci.yml` no GitLab.
 
 Na checklist entram, além de uma linha por regra inviolável: o portão de entrega verde (`sh spec/_fontes/verificar-entrega.sh`, que já traz o lint, o formatador, o inventário, a documentação e o preâmbulo, e vai também em "Stack e comandos"), o teste da camada tocada, onde o critério de `convencoes.md` o pedir, e — onde houver documentação fora da `spec/` — a linha de que a página de uso e o capítulo de dev mudam no **mesmo commit** que o código que eles cobrem. O harness de cada trava instalada fica na seção das travas, junto do comando que o roda. Checklist que não cobra a doc é a que deixa a doc envelhecer em silêncio.
 
-A seção **Operação barata** não se escreve do zero: colar de `spec/templates/operacao-barata.md`, que já traz a conta (releitura, gravação e saída), as sete regras na ordem do impacto medido — a 6, "Delegar é o padrão", com os embutidos `Explore`, `Plan`, `general-purpose` e `claude` negados, e a 7, "O preâmbulo pesa" —, mais a tabela de output. **É a seção de maior retorno do arquivo inteiro**, e tem que estar no `CLAUDE.md` em vez de numa skill porque regra que decide como cada chamada é feita precisa estar carregada antes da primeira chamada. O texto aponta para a seção 3.10 do `AMBIENTE-IA.md`, que o passo 9 escreve. A conta do cache (camadas, TTL, o que o quebra, as regras de sessão do humano) está no capítulo "O cache de contexto" da `DOCUMENTACAO.md` do kit, e não se copia para o projeto. Depois da primeira medição no projeto (`python3 .claude/medir-consumo.py`), trocar os números do projeto de origem pelos daqui.
+A seção **Operação barata** não se escreve do zero: colar de `pecas/spec/templates/operacao-barata.md`, que já traz a conta (releitura, gravação e saída), as sete regras na ordem do impacto medido — a 6, "Delegar é o padrão", com os embutidos `Explore`, `Plan`, `general-purpose` e `claude` negados, e a 7, "O preâmbulo pesa" —, mais a tabela de output. **É a seção de maior retorno do arquivo inteiro**, e tem que estar no `CLAUDE.md` em vez de numa skill porque regra que decide como cada chamada é feita precisa estar carregada antes da primeira chamada. O texto aponta para a seção 3.10 do `AMBIENTE-IA.md`, que o passo 9 escreve. A conta do cache (camadas, TTL, o que o quebra, as regras de sessão do humano) está no capítulo "O cache de contexto" da `DOCUMENTACAO.md` do kit, e não se copia para o projeto. Depois da primeira medição no projeto (`python3 .claude/medir-consumo.py`), trocar os números do projeto de origem pelos daqui.
 
 Não duplicar as regras nos arquivos de agent: cópia inline é a duplicação que mais deriva, porque ninguém a audita.
 
@@ -486,7 +486,7 @@ Conferir que `AGENTS.md` está coberto pelo ignore junto com o resto (passo 2) e
 
 **Sempre por último.** Este documento descreve o que foi realmente instalado, então só dá para escrever depois que tudo existe.
 
-Gerar `spec/_IAdoc/AMBIENTE-IA.md` a partir de `spec/templates/ambiente-ia.md`. É a porta de entrada de quem chega ao projeto: um arquivo só, explicando MCPs, `spec/`, skills, agentes, travas e como tudo se amarra num fluxo. Não passa do tamanho do modelo: o que não couber vira link para o arquivo que já diz aquilo, e quem delegar a escrita dá o teto no prompt.
+Gerar `spec/_IAdoc/AMBIENTE-IA.md` a partir de `pecas/spec/templates/ambiente-ia.md`. É a porta de entrada de quem chega ao projeto: um arquivo só, explicando MCPs, `spec/`, skills, agentes, travas e como tudo se amarra num fluxo. Não passa do tamanho do modelo: o que não couber vira link para o arquivo que já diz aquilo, e quem delegar a escrita dá o teto no prompt.
 
 Quatro exigências, e nenhuma é opcional:
 

@@ -7,7 +7,7 @@ maxTurns: 60
 tools: Read, Edit, Write, Grep, Glob, Bash, Agent, Skill, WebFetch, mcp__laravel-boost, mcp__context7
 ---
 
-<!-- Gerado por scripts/kit/gerar-agentes.py a partir de agentes/. Editar a fonte, não esta cópia. -->
+<!-- Gerado por manutencao/gerar-agentes.py a partir de manutencao/agentes/. Editar a fonte, não esta cópia. -->
 
 # <NOME DO PROJETO> — Executor pleno
 
@@ -26,7 +26,7 @@ Não repetida aqui, porque duplicata deriva em silêncio. Ler antes de executar:
 
 Nome exato de classe, componente ou rota: derivar do código primeiro (a tabela "considere derivar do código" da skill de inventário); não bastando, ler só a referência da camada que o diff toca.
 
-Os MCPs da lista `tools:` são os do template `mcp/mcp.json`; ajustar aos MCPs que o projeto mantiver.
+Os MCPs da lista `tools:` são os do template `pecas/mcp/mcp.json`; ajustar aos MCPs que o projeto mantiver.
 
 ## Regras de execução
 

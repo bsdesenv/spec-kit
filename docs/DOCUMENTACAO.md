@@ -393,7 +393,7 @@ Duas regras que valem para a pasta inteira:
 
 ## 8. O fluxo de trabalho: SPECIFY, PLAN, TASKS, IMPLEMENT
 
-Este é o coração do kit, e mora na skill `spec` ([`spec/SKILL.md`](../spec/SKILL.md)).
+Este é o coração do kit, e mora na skill `spec` ([`pecas/spec/SKILL.md`](../pecas/spec/SKILL.md)).
 
 ### As quatro fases
 
@@ -726,8 +726,8 @@ substitui a pasta inteira.
 | Harness | `sh spec/_fontes/hooks/versionamento.test.sh` |
 
 Quando o deploy entra por PR ou MR, o `pre-push` só pega o atalho; o caminho real é cobrado no CI,
-por um check que o kit traz para as duas plataformas com a mesma lógica: `ci/release-github.yml`
-(GitHub Actions, em `.github/workflows/`) e `ci/release-gitlab.yml` (job do `.gitlab-ci.yml`). A
+por um check que o kit traz para as duas plataformas com a mesma lógica: `pecas/ci/release-github.yml`
+(GitHub Actions, em `.github/workflows/`) e `pecas/ci/release-gitlab.yml` (job do `.gitlab-ci.yml`). A
 lógica mora no arquivo do CI, e não num script da `spec/`, porque a `spec/` não é versionada e o CI
 só enxerga o que é. Os dois sinalizam; bloquear o merge pede regra de branch com o check
 obrigatório, que é configuração da plataforma.
@@ -905,7 +905,7 @@ encurtaram o resto:
 ### As sete regras, em ordem de impacto
 
 Elas ficam na seção **Operação barata** do `CLAUDE.md` (modelo em
-[`spec/templates/operacao-barata.md`](../spec/templates/operacao-barata.md)), e não numa skill, porque
+[`pecas/spec/templates/operacao-barata.md`](../pecas/spec/templates/operacao-barata.md)), e não numa skill, porque
 regra que decide **como** cada chamada é feita precisa estar carregada antes da primeira chamada.
 
 1. **Lote.** Comandos que não dependem um do outro vão na mesma resposta. Três `grep` e um `cat`
@@ -1127,26 +1127,26 @@ A fronteira do kit não é *genérico contra específico*. É **template contra 
 
 | No kit | No projeto |
 |---|---|
-| `spec/templates/produto.md` | `spec/produto.md` |
-| `spec/templates/review.md` | `spec/_fontes/review.md` |
-| `spec/templates/convencoes-processo.md` | `spec/convencoes-processo.md` |
-| `spec/templates/inventario.md` | `.claude/skills/<projeto>/SKILL.md` mais `references/backend.md` e `references/frontend.md` |
-| `claude/agents/mecanico.md` `pleno.md` `levantamento.md` e `navegador.md` (condicional: só com MCP de navegador e skill de QA) | `.claude/agents/`, com o modelo do runtime preenchido |
+| `pecas/spec/templates/produto.md` | `spec/produto.md` |
+| `pecas/spec/templates/review.md` | `spec/_fontes/review.md` |
+| `pecas/spec/templates/convencoes-processo.md` | `spec/convencoes-processo.md` |
+| `pecas/spec/templates/inventario.md` | `.claude/skills/<projeto>/SKILL.md` mais `references/backend.md` e `references/frontend.md` |
+| `pecas/claude/agents/mecanico.md` `pleno.md` `levantamento.md` e `navegador.md` (condicional: só com MCP de navegador e skill de QA) | `.claude/agents/`, com o modelo do runtime preenchido |
 | `verificar-inventario.sh` | `spec/_fontes/verificar-inventario.sh`, com os caminhos do stack |
 | `verificar-documentacao.sh` `verificar-comentarios.sh` `verificar-template.sh` | `spec/_fontes/`, com os caminhos, as extensões e os arquivos de menu e de rota do stack |
 | `verificar-entrega.sh` | `spec/_fontes/verificar-entrega.sh`, com o lint, as pastas e extensões do front e o formatador do back no bloco do topo |
-| `claude/hooks/safety-net.fixtures.txt` | `.claude/hooks/safety-net.fixtures.txt`, com os nomes reais de tabela, branch e container. O bloco `{REPO}` do `git grep` é a exceção: não leva nome do projeto e se copia como veio, e só os dois harnesses do `safety-net` o entendem |
-| `spec/templates/qa.md` | `.claude/skills/<projeto>-qa/SKILL.md` |
-| `spec/analyze/SKILL.md` com marcador | `.claude/skills/spec-analyze/` com os comandos do projeto |
-| `memory/spec-e-a-fonte-de-verdade.md` | `~/.claude/projects/<slug>/memory/` |
-| `claude/settings.json` com marcador | `.claude/settings.json` resolvido |
-| `mcp/mcp.json` com lacuna | `.mcp.json` com o caminho real |
+| `pecas/claude/hooks/safety-net.fixtures.txt` | `.claude/hooks/safety-net.fixtures.txt`, com os nomes reais de tabela, branch e container. O bloco `{REPO}` do `git grep` é a exceção: não leva nome do projeto e se copia como veio, e só os dois harnesses do `safety-net` o entendem |
+| `pecas/spec/templates/qa.md` | `.claude/skills/<projeto>-qa/SKILL.md` |
+| `pecas/spec/analyze/SKILL.md` com marcador | `.claude/skills/spec-analyze/` com os comandos do projeto |
+| `pecas/memory/spec-e-a-fonte-de-verdade.md` | `~/.claude/projects/<slug>/memory/` |
+| `pecas/claude/settings.json` com marcador | `.claude/settings.json` resolvido |
+| `pecas/mcp/mcp.json` com lacuna | `.mcp.json` com o caminho real |
 
-Cópia direta, sem instanciação: `spec/SKILL.md`, `spec/consumo/SKILL.md`, `instalar-review.sh`, `verificar-plano.sh`, `verificar-preambulo.sh`, `verificar.test.sh`, `verificar-entrega.test.sh` e quatro das cinco memórias (`planos-em-docs-plans`, `executor-nome-modelo-runtime`, `estruturar-resposta-em-passos` e `buscar-o-padrao-antes-de-decidir`), que valem iguais em todo projeto.
+Cópia direta, sem instanciação: `pecas/spec/SKILL.md`, `pecas/spec/consumo/SKILL.md`, `instalar-review.sh`, `verificar-plano.sh`, `verificar-preambulo.sh`, `verificar.test.sh`, `verificar-entrega.test.sh` e quatro das cinco memórias (`planos-em-docs-plans`, `executor-nome-modelo-runtime`, `estruturar-resposta-em-passos` e `buscar-o-padrao-antes-de-decidir`), que valem iguais em todo projeto.
 
 **Duas instalam condicionalmente.** `qa.md` só entra se houver MCP de navegador: skill de QA num projeto sem navegador descreve um procedimento impossível, e não instalar é a resposta certa. `inventario.md` entra quase sempre, porque a checagem 3 do `spec-analyze` audita exatamente esse arquivo e sem ele nasce sem alvo; junto dele entra o `verificar-inventario.sh`, que é o que impede o inventário de mentir.
 
-**Os executores não são opcionais.** `claude/agents/mecanico.md` e `pleno.md` (mais `levantamento.md` e, condicional, `navegador.md`) são os pares do `mecanico`, do `navegador` e do `pleno` do OpenCode; no OpenCode, `navegador.md` também é condicional ao MCP de navegador. Existem porque a tabela de `roteamento.md` nomeia quem executa cada tier (leve, médio e pleno). Sem eles a tabela promete um executor que não existe, e **toda tarefa trivial roda no modelo principal com a pré-leitura inteira carregada**. Isso passou despercebido por semanas em dois projetos: é o defeito mais caro que este kit já produziu, e o mais invisível.
+**Os executores não são opcionais.** `pecas/claude/agents/mecanico.md` e `pleno.md` (mais `levantamento.md` e, condicional, `navegador.md`) são os pares do `mecanico`, do `navegador` e do `pleno` do OpenCode; no OpenCode, `navegador.md` também é condicional ao MCP de navegador. Existem porque a tabela de `roteamento.md` nomeia quem executa cada tier (leve, médio e pleno). Sem eles a tabela promete um executor que não existe, e **toda tarefa trivial roda no modelo principal com a pré-leitura inteira carregada**. Isso passou despercebido por semanas em dois projetos: é o defeito mais caro que este kit já produziu, e o mais invisível.
 
 **Instância nunca se sobrescreve.** É por isso que existem dois roteiros, e é o erro que o
 `ATUALIZAR.md` existe para evitar.
@@ -1508,15 +1508,15 @@ a versão que ainda não saiu, e por isso não vale ali.
 | Versão antiga de uma peça (a base das listas do `pre-commit`) | `git cat-file` do blob | `historico/objetos/<hash>` |
 | Kit alterado depois de pronto | `git status -z` das peças do manifesto; se o git falha, recusa | comparação de cada arquivo de peça com o `atual` registrado |
 
-O [`gerar-historico.py`](../gerar-historico.py) roda no `prepack` e grava `historico/pecas.json`, com
+O [`manutencao/gerar-historico.py`](../manutencao/gerar-historico.py) roda no `prepack` e grava `historico/pecas.json`, com
 o blob atual e todos os blobs que cada origem já teve, e `historico/objetos/`, com o conteúdo de
 cada um. Leva todos os blobs, e não só os das tags: quem instalou de um clone fora de tag tem a
 cópia reconhecida como `defasada`. Antes de gravar, passa cada versão pela trava de genérico, no
 caminho de origem: o pacote é público, e a história guarda o que a árvore de hoje já não tem. Versão
 atual com achado para o prepack; versão antiga com achado também para, até o hash dela entrar em
-`scripts/kit/historico-retido`. O hash retido fica no `pecas.json`, e a cópia igual a ele continua
+`manutencao/historico-retido`. O hash retido fica no `pecas.json`, e a cópia igual a ele continua
 `defasada`; só o conteúdo daquela versão fica fora. O histórico público do kit começa na v1.5.1, e as
-versões de antes moram em `scripts/kit/historico-legado/`: os hashes de cada origem e, em `objetos/`,
+versões de antes moram em `manutencao/historico-legado/`: os hashes de cada origem e, em `objetos/`,
 o conteúdo das que a atualização lê (as do `pre-commit`, base da migração das listas). O gerador junta
 os hashes legados aos do git, e o `atualizar.py` faz o mesmo quando roda de um clone. Assim a cópia
 instalada por uma versão de antes do histórico público ainda se reconhece como `defasada`. Falha em clone raso,
@@ -1555,7 +1555,7 @@ pelo GitHub.
   `persist-credentials: false`.
 - Passos: conferir que o commit da tag está na `origin/main` (fora dela, saída 1); Python 3.12 e
   Node 24 com `registry-url`; conferir o npm e instalar `npm@11.15.0` exato se for anterior; `sh
-  testar.sh`; `sh scripts/kit/verificar-versao.sh "$GITHUB_REF_NAME"`; `npm stage publish`.
+  testar.sh`; `sh manutencao/verificar-versao.sh "$GITHUB_REF_NAME"`; `npm stage publish`.
 - O `package.json` exige proveniência (`publishConfig.provenance`): fora do CI, o `npm publish` para
   com `EUSAGE` antes de enviar nada, e o pacote só sai do runner.
 - Nenhum segredo. O mantenedor aprova cada versão com 2FA, pela aba Staged Packages do npmjs.com ou
@@ -1775,31 +1775,33 @@ remover.py                  # a remoção: tira o que o kit pôs, e só isso
 conferir-maquina.sh         # o primeiro comando dos roteiros: git, bash, python3 e o runtime
 testar.sh                   # todos os harnesses do kit, o mesmo que o CI roda a cada push
 backup.sh                   # empacota a camada de IA fora do repositório
-gerar-historico.py          # o histórico que vai no pacote, no prepack (usa a própria pasta como raiz)
 verificar-generico.permitidos  # as exceções da trava de genérico, lidas na raiz do repositório
 
 bin/spec-kit.mjs            # o shim do npx: caminho, --version, --help e o repasse ao Python
 instalador/                 # as etapas do instalador: respostas, perguntas, ações, cópias, git e pendências
+skills/ambiente-ia/SKILL.md # o roteador: acha o kit, confere se o projeto tem o ambiente e escolhe o roteiro
 historico/                  # o histórico gerado para o modo pacote (fora do git)
 tests/                      # os harnesses do kit, um por módulo; o testar.sh acha todos pelo nome
-avaliacao/                  # medição de qualidade do kit (não vai ao projeto)
 
-scripts/
-├── projeto/                # o que vai ao projeto (spec/_fontes/): verificadores, instalar-review, fixtures e harnesses deles
-│   └── fixtures/           # as fixtures do harness, uma pasta por verificador
-└── kit/                    # ferramentas só do kit: trava de genérico, versão, links da doc, o gerador dos agentes
-                            # o historico-retido (versões antigas que o pacote leva sem conteúdo) e o
-                            # historico-legado (as versões de antes do histórico público, que começa na v1.5.1)
+pecas/                      # tudo o que vai ao projeto
+├── spec/                   # o pipeline e as skills de spec, mais os templates
+├── claude/                 # o lado Claude Code: settings, agentes (gerados), hooks, rodapé e medidores
+├── opencode/               # o lado OpenCode: agentes (gerados), plugin e package.json
+├── hooks/                  # os git hooks: pre-commit, commit-msg, pre-push e spec-acompanha
+├── scripts/                # o que vai ao spec/_fontes/: verificadores, instalar-review, fixtures e harnesses
+├── mcp/                    # os dois arquivos de configuração de MCP
+├── ci/                     # o modelo do check de release no PR (GitHub) ou MR (GitLab)
+└── memory/                 # as memórias do runtime, mais o índice
 
-spec/                       # o pipeline e as skills de spec, mais os templates (vai ao projeto)
-agentes/                    # fonte única dos agentes: corpo e cabeçalho por runtime (só do kit)
-claude/                     # o lado Claude Code: settings, agentes (gerados de agentes/), hooks, rodapé e medidores (vai ao projeto)
-opencode/                   # o lado OpenCode: agentes (gerados de agentes/), plugin, package.json (vai ao projeto)
-mcp/                        # os dois arquivos de configuração de MCP (vai ao projeto)
-skills/ambiente-ia/SKILL.md # o roteador: acha o kit, confere se o projeto tem o ambiente e escolhe o roteiro
-hooks/                      # os git hooks que vão ao projeto: pre-commit, commit-msg, pre-push e spec-acompanha
-ci/                         # o modelo do check de release no PR (GitHub) ou MR (GitLab)
-memory/                     # as memórias do runtime, mais o índice
+manutencao/                 # só de quem mantém o kit; nada daqui vai ao pacote
+├── verificar-generico.sh   # a trava de genérico; ao lado, os verificadores de versão e de links da doc
+├── agentes/                # fonte única dos agentes: corpo e cabeçalho por runtime
+├── gerar-agentes.py        # escreve os agentes de pecas/claude/ e pecas/opencode/ a partir da fonte
+├── gerar-historico.py      # o histórico que vai no pacote, no prepack
+├── historico-retido        # versões antigas que o pacote leva sem conteúdo
+├── historico-legado/       # as versões de antes do histórico público, que começa na v1.5.1
+└── avaliacao/              # medição de qualidade do kit
+
 .github/workflows/          # o CI do próprio kit: testar e publicar
 .githooks/                  # os hooks do próprio kit: trava de genérico e Conventional Commits
 ```
@@ -1812,7 +1814,7 @@ memory/                     # as memórias do runtime, mais o índice
 | Atualizar um projeto | [`ATUALIZAR.md`](../ATUALIZAR.md) |
 | Entender o instalador, as perguntas e a publicação | [seção 16B](#16b-o-instalador-por-linha-de-comando) |
 | Mudar o próprio kit | [`LEIA-ME.md`](LEIA-ME.md) |
-| Ver o pipeline em detalhe | [`spec/SKILL.md`](../spec/SKILL.md) |
-| Ver as checagens da auditoria | [`spec/analyze/SKILL.md`](../spec/analyze/SKILL.md) |
-| Ver as regras de custo, com os números | [`spec/templates/operacao-barata.md`](../spec/templates/operacao-barata.md) |
-| Ver como se decide a profundidade | [`spec/templates/roteamento.md`](../spec/templates/roteamento.md) |
+| Ver o pipeline em detalhe | [`pecas/spec/SKILL.md`](../pecas/spec/SKILL.md) |
+| Ver as checagens da auditoria | [`pecas/spec/analyze/SKILL.md`](../pecas/spec/analyze/SKILL.md) |
+| Ver as regras de custo, com os números | [`pecas/spec/templates/operacao-barata.md`](../pecas/spec/templates/operacao-barata.md) |
+| Ver como se decide a profundidade | [`pecas/spec/templates/roteamento.md`](../pecas/spec/templates/roteamento.md) |

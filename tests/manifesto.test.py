@@ -2,7 +2,7 @@
 """Prova do manifesto da instalacao (maquina.json, o ManifestoInstalacao).
 
 Toda copia do Passo 6 tem entrada em pecas ou instancias, toda origem existe no kit, sinal e opcional
-caem no que o instalador conhece, as lacunas aparecem na origem, e o claude/settings.json so chama
+caem no que o instalador conhece, as lacunas aparecem na origem, e o pecas/claude/settings.json so chama
 .claude/ que esta no manifesto. O manifesto real e lido; MAQUINA_JSON aponta para outra copia, e assim
 a mutacao roda sem tocar no real.
 """
@@ -41,27 +41,27 @@ def strings(valor):
 # Escrito aqui, nao lido do roteiro: a copia nova que entrar no Passo 6 sem entrada no manifesto faz o
 # teste ficar vermelho, em vez de sumir sem ninguem notar.
 COPIAS_PASSO_6 = [
-    ("spec/analyze/SKILL.md", ".claude/skills/spec-analyze/SKILL.md"),
-    ("spec/templates/feature.md", "spec/_fontes/feature.md"),
+    ("pecas/spec/analyze/SKILL.md", ".claude/skills/spec-analyze/SKILL.md"),
+    ("pecas/spec/templates/feature.md", "spec/_fontes/feature.md"),
     ("backup.sh", "spec/_fontes/backup.sh"),
-    ("scripts/projeto/verificar-inventario.sh", "spec/_fontes/verificar-inventario.sh"),
-    ("hooks/spec-acompanha", "spec/_fontes/hooks/spec-acompanha"),
-    ("claude/settings.json", ".claude/settings.json"),
-    ("claude/settings.local.json", ".claude/settings.local.json"),
-    ("claude/hooks/safety-net.fixtures.txt", ".claude/hooks/safety-net.fixtures.txt"),
-    ("claude/agents/mecanico.md", ".claude/agents/mecanico.md"),
-    ("claude/agents/pleno.md", ".claude/agents/pleno.md"),
-    ("claude/agents/levantamento.md", ".claude/agents/levantamento.md"),
-    ("claude/agents/navegador.md", ".claude/agents/navegador.md"),
-    ("opencode/agents/mecanico.md", ".opencode/agents/mecanico.md"),
-    ("opencode/agents/navegador.md", ".opencode/agents/navegador.md"),
-    ("opencode/agents/pleno.md", ".opencode/agents/pleno.md"),
-    ("mcp/mcp.json", ".mcp.json"),
-    ("mcp/opencode.json", "opencode.json"),
-    ("scripts/projeto/verificar-comentarios.sh", "spec/_fontes/verificar-comentarios.sh"),
-    ("scripts/projeto/verificar-documentacao.sh", "spec/_fontes/verificar-documentacao.sh"),
-    ("scripts/projeto/verificar-template.sh", "spec/_fontes/verificar-template.sh"),
-    ("scripts/projeto/verificar-entrega.sh", "spec/_fontes/verificar-entrega.sh"),
+    ("pecas/scripts/verificar-inventario.sh", "spec/_fontes/verificar-inventario.sh"),
+    ("pecas/hooks/spec-acompanha", "spec/_fontes/hooks/spec-acompanha"),
+    ("pecas/claude/settings.json", ".claude/settings.json"),
+    ("pecas/claude/settings.local.json", ".claude/settings.local.json"),
+    ("pecas/claude/hooks/safety-net.fixtures.txt", ".claude/hooks/safety-net.fixtures.txt"),
+    ("pecas/claude/agents/mecanico.md", ".claude/agents/mecanico.md"),
+    ("pecas/claude/agents/pleno.md", ".claude/agents/pleno.md"),
+    ("pecas/claude/agents/levantamento.md", ".claude/agents/levantamento.md"),
+    ("pecas/claude/agents/navegador.md", ".claude/agents/navegador.md"),
+    ("pecas/opencode/agents/mecanico.md", ".opencode/agents/mecanico.md"),
+    ("pecas/opencode/agents/navegador.md", ".opencode/agents/navegador.md"),
+    ("pecas/opencode/agents/pleno.md", ".opencode/agents/pleno.md"),
+    ("pecas/mcp/mcp.json", ".mcp.json"),
+    ("pecas/mcp/opencode.json", "opencode.json"),
+    ("pecas/scripts/verificar-comentarios.sh", "spec/_fontes/verificar-comentarios.sh"),
+    ("pecas/scripts/verificar-documentacao.sh", "spec/_fontes/verificar-documentacao.sh"),
+    ("pecas/scripts/verificar-template.sh", "spec/_fontes/verificar-template.sh"),
+    ("pecas/scripts/verificar-entrega.sh", "spec/_fontes/verificar-entrega.sh"),
 ]
 
 # Os sete caminhos do Passo 2 que a escolha do usuario cobre (docs/ vai sempre, e e o time).
@@ -101,12 +101,12 @@ conferir("todo item do catalogo tem padrao e decide validos, e descricao" + (f" 
          not ruins)
 
 conferir("o catalogo tem rodape com padrao e decisao", item_valido(catalogo.get("rodape", {})))
-statusline = [p for p in pecas if p["origem"] in ("claude/statusline.py", "claude/statusline.test.py")]
+statusline = [p for p in pecas if p["origem"] in ("pecas/claude/statusline.py", "pecas/claude/statusline.test.py")]
 conferir("as duas pecas do statusline sao do opcional rodape",
          len(statusline) == 2 and all(p.get("opcional") == "rodape" for p in statusline))
 # Sem tabela de preço fixa: o precos.json é do projeto, escrito no fim da instalação (ver a receita).
-conferir("o kit não traz tabela de preço: nenhuma peça claude/precos.json",
-         not any(p["origem"] == "claude/precos.json" for p in pecas))
+conferir("o kit não traz tabela de preço: nenhuma peça pecas/claude/precos.json",
+         not any(p["origem"] == "pecas/claude/precos.json" for p in pecas))
 fora_requer = sorted({k for e in entradas for k in e.get("requer", []) if k not in catalogo})
 conferir("toda chave de requer existe no catalogo" + (f" (fora: {fora_requer})" if fora_requer else ""),
          not fora_requer)
@@ -124,16 +124,16 @@ conferir("todo marcador de lacunas aparece literalmente na origem"
 
 # O Passo 1 manda rodar o medir-mcp.py para anotar o custo fixo dos servers: sem a peca no custo, o
 # projeto nao recebe o script e o total nao sai
-conferir("o claude/medir-mcp.py e peca do opcional custo, sinal claude e sem core",
-         any(p["origem"] == "claude/medir-mcp.py" and p["destino"] == ".claude/medir-mcp.py"
+conferir("o pecas/claude/medir-mcp.py e peca do opcional custo, sinal claude e sem core",
+         any(p["origem"] == "pecas/claude/medir-mcp.py" and p["destino"] == ".claude/medir-mcp.py"
              and p.get("sinal") == "claude" and p.get("opcional") == "custo" and not p.get("core")
              for p in pecas))
 
 # Um .claude chamado por python3 no settings sem destino no manifesto fica sem instalar no projeto
-chamados = {c for s in strings(json.loads(ler(os.path.join(AQUI, "claude", "settings.json"))))
+chamados = {c for s in strings(json.loads(ler(os.path.join(AQUI, "pecas", "claude", "settings.json"))))
             for c in re.findall(r'python3\s+"?(?:\$CLAUDE_PROJECT_DIR/)?(\.claude/[^\s"\':)]+)', s)}
 sem_destino = sorted(chamados - {e["destino"] for e in entradas})
-conferir("todo .claude que o claude/settings.json chama por python3 tem destino no manifesto"
+conferir("todo .claude que o pecas/claude/settings.json chama por python3 tem destino no manifesto"
          + (f" (faltam {sem_destino})" if sem_destino else ""), bool(chamados) and not sem_destino)
 
 ignorar = m["ignorar"]

@@ -36,7 +36,7 @@ Claude Code é o total_cost_usd do `claude -p`, com teto por --max-budget-usd; o
 chamadas por agente nos dois, vêm do medidor do kit rodado na pasta da execução.
 
 Caso de commit (a tarefa que um commit do projeto já resolveu, repetida do pai dele): ver
-avaliacao/commit/commit.sh. A suíte fica no projeto, e os scripts chamam os do kit por AVALIACAO_KIT.
+manutencao/avaliacao/commit/commit.sh. A suíte fica no projeto, e os scripts chamam os do kit por AVALIACAO_KIT.
 
 AVALIAR_CLAUDE e AVALIAR_OPENCODE trocam o binário de cada runtime (o harness usa runtime falso).
 """
@@ -55,8 +55,8 @@ import subprocess
 import sys
 import tempfile
 
-KIT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MEDIDOR = os.path.join(KIT, "claude", "medir-consumo.py")
+KIT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+MEDIDOR = os.path.join(KIT, "pecas", "claude", "medir-consumo.py")
 ORCAMENTO = 1.5  # US$ por execução, quando o caso não declara
 TEMPO = 900  # segundos por execução
 # Variáveis da sessão de fora que mudariam o agente de dentro: ele roda como sessão nova

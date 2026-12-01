@@ -3,16 +3,16 @@
 # versão têm de dizer a mesma coisa, senão o pacote sai com número errado. Cada divergência sai
 # como arquivo:linha. Sai 2 sem TAG, 1 se houver divergência, 0 se tudo bate.
 #
-# Uso: sh scripts/kit/verificar-versao.sh TAG [RAIZ]
+# Uso: sh manutencao/verificar-versao.sh TAG [RAIZ]
 #   RAIZ padrão: a pasta deste script. O publicacao.test.sh passa raízes falsas.
 
 set -u
 if [ $# -lt 1 ] || [ -z "$1" ]; then
-  echo "uso: sh scripts/kit/verificar-versao.sh TAG [RAIZ]" >&2
+  echo "uso: sh manutencao/verificar-versao.sh TAG [RAIZ]" >&2
   exit 2
 fi
 TAG=$1
-RAIZ=${2:-$(cd "$(dirname "$0")/../.." && pwd)}
+RAIZ=${2:-$(cd "$(dirname "$0")/.." && pwd)}
 falhas=0
 
 # python3 lê o JSON em vez de grep: o package.json pode vir formatado de qualquer jeito. -I ignora

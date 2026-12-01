@@ -2,7 +2,7 @@
 """Historico do pacote: grava KIT/historico com o blob atual de cada peca do manifesto e todas as suas versoes.
 
 Uso:
-  python3 gerar-historico.py [KIT]   KIT padrao: a pasta deste script
+  python3 manutencao/gerar-historico.py [KIT]   KIT padrao: a pasta acima desta
 
 Roda no prepack. O pacote do npm nao tem git, entao o atualizar.py le daqui o que o git daria: a base
 do merge e o historico que diz se uma copia e defasada. Entram os blobs de todos os commits, nao so os
@@ -11,13 +11,13 @@ das tags: quem adaptou a partir de um clone fora de tag precisa da base dele no 
 O pacote e publico, e a historia guarda o que a arvore de hoje ja nao tem. Cada versao passa pela trava
 de generico do kit, no caminho de origem, com a lista local quando a maquina a tem:
   - versao atual com achado: sai 1, porque a peca vai ao pacote de qualquer jeito;
-  - versao antiga com achado: sai 1 ate o hash entrar em scripts/kit/historico-retido. O hash retido
+  - versao antiga com achado: sai 1 ate o hash entrar em manutencao/historico-retido. O hash retido
     fica no historico (a copia igual a ela ainda se reconhece como defasada), mas o conteudo nao vai.
 O CI nao tem a lista: o arquivo versionado e o que faz o pacote de la sair igual ao da maquina de quem
 lanca, onde a lista acha o que a camada de padroes nao ve.
 
 O historico publico do kit comeca na v1.5.1. As versoes de antes, e as dos commits que viraram um so,
-moram em scripts/kit/historico-legado: o pecas.json com os hashes de cada origem, e em objetos/ o
+moram em manutencao/historico-legado: o pecas.json com os hashes de cada origem, e em objetos/ o
 conteudo das que o atualizar.py le (as do pre-commit, base da migracao das listas). O hash legado
 entra no historico da peca; o conteudo, so quando esta em objetos/, e passa pela trava como os outros.
 """
@@ -30,10 +30,10 @@ import subprocess
 import sys
 import tempfile
 
-KIT = os.path.dirname(os.path.abspath(__file__))
-TRAVA = os.path.join("scripts", "kit", "verificar-generico.sh")
-RETIDO = os.path.join("scripts", "kit", "historico-retido")
-LEGADO = os.path.join("scripts", "kit", "historico-legado")
+KIT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TRAVA = os.path.join("manutencao", "verificar-generico.sh")
+RETIDO = os.path.join("manutencao", "historico-retido")
+LEGADO = os.path.join("manutencao", "historico-legado")
 # Achado da trava no modo --historico: origem@hash:linha: motivo: trecho. O trecho nunca se repete aqui:
 # o log do CI e publico para quem le o repositorio, e o trecho e justamente o que nao pode sair.
 ACHADO = re.compile(r"^(?P<origem>.+)@(?P<hash>[0-9a-f]{40}):\d+: (?P<motivo>[^:]+): ")

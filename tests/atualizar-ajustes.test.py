@@ -60,7 +60,7 @@ def ler(caminho):
         return f.read()
 
 
-KIT_HOOK = ler(os.path.join(AQUI, "hooks", "pre-commit"))
+KIT_HOOK = ler(os.path.join(AQUI, "pecas", "hooks", "pre-commit"))
 tmp = tempfile.mkdtemp(prefix="atualizar-ajustes-")
 
 # --- 1. o pre-commit com listas próprias ---
@@ -83,7 +83,7 @@ proj = os.path.join(tmp, "proj")
 caminho_hook = os.path.join(proj, "spec", "_fontes", "hooks", "pre-commit")
 escrever(caminho_hook, copia)
 escrever(os.path.join(proj, "spec", "_fontes", "kit.json"), json.dumps({"git": {"ignorar": "time"}}))
-item = {"origem": "hooks/pre-commit", "destino": caminho_hook, "estado": "editada", "grupo": "versionamento"}
+item = {"origem": "pecas/hooks/pre-commit", "destino": caminho_hook, "estado": "editada", "grupo": "versionamento"}
 conferir("peça editada só com listas: migravel", at.migravel_hook(item))
 gravado = {"git": {"ignorar": "time"}, "adaptadas": {at.nome(proj, caminho_hook): {"local": "x", "kit": "y"}}}
 at.migrar_hook(proj, item, gravado)
@@ -106,11 +106,11 @@ conferir("migrar: a peça já ok não é migrada de novo", not at.migravel_hook(
 # A cópia que veio de uma versão antiga do kit: o pre-commit do kit de hoje tem código a mais, e a
 # migração tem de achar a versão de que a cópia saiu, no histórico do git. Se o histórico não tem uma
 # versão antiga com a lista no formato de hoje, o caso não se prova aqui e é dito.
-rev = subprocess.run(["git", "-C", AQUI, "log", "--format=%H", "--", "hooks/pre-commit"],
+rev = subprocess.run(["git", "-C", AQUI, "log", "--format=%H", "--", "pecas/hooks/pre-commit"],
                      capture_output=True, text=True).stdout.split()
 antigo = None
 for sha in reversed(rev):
-    texto = subprocess.run(["git", "-C", AQUI, "show", f"{sha}:hooks/pre-commit"],
+    texto = subprocess.run(["git", "-C", AQUI, "show", f"{sha}:pecas/hooks/pre-commit"],
                            capture_output=True, text=True).stdout
     if texto and texto != KIT_HOOK and at.listas_do_hook(texto)[0].get("NAO_VERSIONAR"):
         antigo = texto
@@ -119,7 +119,7 @@ if antigo is None:
     print("pulado: sem versão antiga do pre-commit com a lista, no histórico deste clone")
 else:
     copia_antiga = antigo.replace('"docs/"\n)', '"docs/"\n  "backend/.env"\n)', 1)
-    achado = at.base_do_hook(copia_antiga, "hooks/pre-commit")
+    achado = at.base_do_hook(copia_antiga, "pecas/hooks/pre-commit")
     conferir("base antiga: a cópia de uma versão antiga é achada no histórico",
              achado is not None and achado[0] == antigo)
     conferir("base antiga: o ajuste é só o que o projeto somou, sem tirar nada do kit",
@@ -135,19 +135,19 @@ dados_leg = legada.encode("utf-8")
 h_leg = hashlib.sha1(b"blob %d\0" % len(dados_leg) + dados_leg).hexdigest()
 h_so = "f" * 40
 escrever(os.path.join(legado_tmp, "pecas.json"),
-         json.dumps({"formato": 1, "pecas": {"hooks/pre-commit": [h_leg, h_so]}}))
+         json.dumps({"formato": 1, "pecas": {"pecas/hooks/pre-commit": [h_leg, h_so]}}))
 escrever(os.path.join(legado_tmp, "objetos", h_leg), legada)
 conferir("legado: o git deste clone não tem a versão do teste",
          subprocess.run(["git", "-C", AQUI, "cat-file", "-e", h_leg], capture_output=True).returncode != 0)
 LEGADO_REAL = at.LEGADO
 at.LEGADO, at._LEGADO[:] = legado_tmp, []
 conferir("legado: os hashes entram no histórico da peça, ao lado dos do git",
-         {h_leg, h_so} <= at.historico("hooks/pre-commit") and at.blob(os.path.join(AQUI, "hooks", "pre-commit"))
-         in at.historico("hooks/pre-commit"))
+         {h_leg, h_so} <= at.historico("pecas/hooks/pre-commit") and at.blob(os.path.join(AQUI, "pecas", "hooks", "pre-commit"))
+         in at.historico("pecas/hooks/pre-commit"))
 conferir("legado: o conteúdo vem da pasta legada; o só com hash não tem conteúdo",
          at.texto_do_blob(h_leg) == legada and at.texto_do_blob(h_so) is None)
 copia_legada = legada.replace('  "docs/"\n)', '  "docs/"\n  "backend/.env"\n)', 1)
-achado = at.base_do_hook(copia_legada, "hooks/pre-commit")
+achado = at.base_do_hook(copia_legada, "pecas/hooks/pre-commit")
 conferir("legado: a cópia da versão legada acha a base nela e migra só o que o projeto somou",
          achado is not None and achado[0] == legada and achado[1]["naoversionar"] == ["backend/.env"])
 at.LEGADO, at._LEGADO[:] = LEGADO_REAL, []
@@ -171,7 +171,7 @@ texto = ler(os.path.join(pasta, "pendente.md"))
 conferir("features: devs: 1 entra logo depois do limite",
          feitas == [(os.path.join("spec", "features", "pendente.md"), True)]
          and "limite: 2\ndevs: 1\njustificativa:" in texto)
-saida = subprocess.run(["sh", os.path.join(AQUI, "scripts", "projeto", "verificar-plano.sh"), os.path.join(pasta, "pendente.md")],
+saida = subprocess.run(["sh", os.path.join(AQUI, "pecas", "scripts", "verificar-plano.sh"), os.path.join(pasta, "pendente.md")],
                        capture_output=True, text=True)
 conferir("features: depois da migração o validador do kit passa", saida.returncode == 0)
 conferir("features: concluída e com devs ficam como estão",

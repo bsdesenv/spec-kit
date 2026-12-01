@@ -218,14 +218,17 @@ caso("package.json não tem preinstall, install, postinstall nem prepare", () =>
 
 caso("files tem as pastas da 4.11 e as origens da raiz do manifesto", () => {
   const { files } = lerJson(join(KIT, "package.json"))
-  const pastas = ["bin/", "claude/", "opencode/", "hooks/", "mcp/", "memory/", "skills/", "spec/", "ci/", "scripts/projeto/", "instalador/", "historico/"]
+  const pastas = ["bin/", "pecas/", "skills/", "instalador/", "historico/"]
   for (const pasta of pastas) assert.ok(files.includes(pasta), pasta)
   const arquivos = ["instalar.py", "atualizar.py", "maquina.json", "conferir-maquina.sh", "COMO-REPLICAR.md", "ATUALIZAR.md", "docs/DOCUMENTACAO.md", "CHANGELOG.md"]
   for (const arquivo of arquivos) assert.ok(files.includes(arquivo), arquivo)
   // Origem da raiz vem do manifesto, não de lista à mão. Pasta vale com ou sem a barra no fim.
   const manifesto = lerJson(join(KIT, "maquina.json"))
   for (const peca of [...manifesto.pecas, ...manifesto.instancias]) {
-    if (peca.origem.includes("/")) continue
+    if (peca.origem.includes("/")) {
+      assert.ok(files.some((f) => f.endsWith("/") && peca.origem.startsWith(f)), peca.origem)
+      continue
+    }
     assert.ok(files.includes(peca.origem) || files.includes(`${peca.origem}/`), peca.origem)
   }
   // O .gitignore da raiz não vale dentro das pastas do files: sem a exclusão, o bytecode que o

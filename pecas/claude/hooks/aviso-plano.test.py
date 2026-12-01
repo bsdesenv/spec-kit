@@ -19,7 +19,7 @@ import tempfile
 AQUI = os.path.dirname(os.path.abspath(__file__))
 HOOK = os.path.join(AQUI, "aviso-plano.py")
 VALIDADOR = next((c for c in (os.path.join(AQUI, "..", "..", "spec", "_fontes", "verificar-plano.sh"),
-                              os.path.join(AQUI, "..", "..", "scripts", "projeto", "verificar-plano.sh")) if os.path.isfile(c)), None)
+                              os.path.join(AQUI, "..", "..", "scripts", "verificar-plano.sh")) if os.path.isfile(c)), None)
 casos = []
 
 

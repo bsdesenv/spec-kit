@@ -42,5 +42,5 @@ jobs:
             npm install -g npm@11.15.0
           fi
       - run: sh testar.sh
-      - run: sh scripts/kit/verificar-versao.sh "$GITHUB_REF_NAME"
+      - run: sh manutencao/verificar-versao.sh "$GITHUB_REF_NAME"
       - run: npm stage publish

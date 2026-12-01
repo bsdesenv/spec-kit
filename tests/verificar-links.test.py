@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 
-SCRIPT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts", "kit", "verificar-links.py")
+SCRIPT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "manutencao", "verificar-links.py")
 ALVO = """# Alvo
 
 ## 5.1. Requisitos e instalação

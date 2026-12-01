@@ -46,7 +46,7 @@ if [ "$r" -ne 0 ] || [ ! -d "$T/kit/.git" ]; then
   sed 's/^/       /' "$T/clone.err"
   resumir
 fi
-for f in instalar.py atualizar.py maquina.json gerar-historico.py; do
+for f in instalar.py atualizar.py maquina.json manutencao/gerar-historico.py; do
   cp "$KIT/$f" "$T/kit/$f"
 done
 rm -rf "$T/kit/instalador" "$T/kit/bin"
@@ -55,7 +55,7 @@ cp -R "$KIT/bin" "$T/kit/bin"
 rm -rf "$T/kit/instalador/__pycache__"
 [ -f "$T/kit/instalar.py" ] && [ -f "$T/kit/instalador/respostas.py" ] \
   && [ -f "$T/kit/atualizar.py" ] && [ -f "$T/kit/maquina.json" ] \
-  && [ -f "$T/kit/gerar-historico.py" ] && [ -f "$T/kit/bin/spec-kit.mjs" ] \
+  && [ -f "$T/kit/manutencao/gerar-historico.py" ] && [ -f "$T/kit/bin/spec-kit.mjs" ] \
   && [ ! -e "$T/kit/instalador/__pycache__" ]
 conferir "motores do working tree por cima, sem __pycache__" 0 "$?"
 

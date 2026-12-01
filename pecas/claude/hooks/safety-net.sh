@@ -79,7 +79,7 @@ print(nome)
 # segmento. Sem lista legivel o juiz barra o que confere: trava que falha calada parece
 # cobertura.
 RAIZ="$(cd "$(dirname "$0")/../.." && pwd)"
-# O settings.json e o vizinho da pasta do hook: .claude/ no projeto, claude/ no kit.
+# O settings.json e o vizinho da pasta do hook: .claude/ no projeto, pecas/claude/ no kit.
 SETTINGS="$(dirname "$0")/../settings.json"
 JUIZ_INTOCAVEL='
 import fnmatch, json, os, re, shlex, subprocess, sys

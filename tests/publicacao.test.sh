@@ -38,44 +38,44 @@ montar() {
 # Tag certa e docs certas: saída 0. Sem ATUALIZAR.md, para provar que doc inexistente é pulada.
 montar certa
 rm -f "$T/certa/ATUALIZAR.md"
-saida=$(sh "$KIT/scripts/kit/verificar-versao.sh" v1.2.3 "$T/certa" 2>&1); r=$?
+saida=$(sh "$KIT/manutencao/verificar-versao.sh" v1.2.3 "$T/certa" 2>&1); r=$?
 conferir "tag certa e docs certas saem 0" 0 "$r"
 
 # Tag diferente do package.json: saída 1, nomeando package.json:3.
-saida=$(sh "$KIT/scripts/kit/verificar-versao.sh" v1.2.4 "$T/certa" 2>&1); r=$?
+saida=$(sh "$KIT/manutencao/verificar-versao.sh" v1.2.4 "$T/certa" 2>&1); r=$?
 conferir "tag diferente do package.json sai 1" 1 "$r"
 conferir "tag diferente nomeia package.json:3" 1 "$(contem "$saida" 'package.json:3:')"
 
 # CHANGELOG sem o título da tag: saída 1.
 montar sem-titulo
 printf '# Changelog\n\n## v1.2.2 (20/11/2026)\n' > "$T/sem-titulo/CHANGELOG.md"
-saida=$(sh "$KIT/scripts/kit/verificar-versao.sh" v1.2.3 "$T/sem-titulo" 2>&1); r=$?
+saida=$(sh "$KIT/manutencao/verificar-versao.sh" v1.2.3 "$T/sem-titulo" 2>&1); r=$?
 conferir "CHANGELOG sem o título da tag sai 1" 1 "$r"
 conferir "CHANGELOG sem o título nomeia o arquivo" 1 "$(contem "$saida" 'CHANGELOG.md:')"
 
 # Versão velha numa doc: saída 1, com arquivo:linha na mensagem (a linha 5).
 montar velha
 printf '# doc\n\nlinha\n\nnpx @bsdesenv/spec-kit@1.2.2\n' > "$T/velha/README.md"
-saida=$(sh "$KIT/scripts/kit/verificar-versao.sh" v1.2.3 "$T/velha" 2>&1); r=$?
+saida=$(sh "$KIT/manutencao/verificar-versao.sh" v1.2.3 "$T/velha" 2>&1); r=$?
 conferir "versão velha numa doc sai 1" 1 "$r"
 conferir "versão velha nomeia README.md:5" 1 "$(contem "$saida" 'README.md:5:')"
 
 # Versão velha no shim: o portão também barra bin/spec-kit.mjs.
 montar velha-bin
 printf '# doc\n\nnpx @bsdesenv/spec-kit@1.2.2\n' > "$T/velha-bin/bin/spec-kit.mjs"
-saida=$(sh "$KIT/scripts/kit/verificar-versao.sh" v1.2.3 "$T/velha-bin" 2>&1); r=$?
+saida=$(sh "$KIT/manutencao/verificar-versao.sh" v1.2.3 "$T/velha-bin" 2>&1); r=$?
 conferir "versão velha no bin/spec-kit.mjs sai 1" 1 "$r"
 conferir "versão velha nomeia bin/spec-kit.mjs:3" 1 "$(contem "$saida" 'bin/spec-kit.mjs:3:')"
 
 # Versão velha no site: o comando que a página de entrada manda copiar também passa pelo portão.
 montar velha-site
 printf '<code>npx @bsdesenv/spec-kit@1.2.2 instalar</code>\n' > "$T/velha-site/docs/site/index.html"
-saida=$(sh "$KIT/scripts/kit/verificar-versao.sh" v1.2.3 "$T/velha-site" 2>&1); r=$?
+saida=$(sh "$KIT/manutencao/verificar-versao.sh" v1.2.3 "$T/velha-site" 2>&1); r=$?
 conferir "versão velha no site sai 1" 1 "$r"
 conferir "versão velha nomeia docs/site/index.html:1" 1 "$(contem "$saida" 'docs/site/index.html:1:')"
 
 # Sem TAG: saída 2.
-sh "$KIT/scripts/kit/verificar-versao.sh" >/dev/null 2>&1; r=$?
+sh "$KIT/manutencao/verificar-versao.sh" >/dev/null 2>&1; r=$?
 conferir "sem TAG sai 2" 2 "$r"
 
 # O pacote só se publica com proveniência: fora do CI, o npm publish para antes de enviar nada, e o

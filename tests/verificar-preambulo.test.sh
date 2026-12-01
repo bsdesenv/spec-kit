@@ -9,7 +9,7 @@
 set -u
 # Orcamentos do ambiente de quem roda o teste nao podem mudar o resultado dos casos.
 unset PREAMBULO_CLAUDE_MD PREAMBULO_DESCRICAO PREAMBULO_AGENTE
-script=$(cd "$(dirname "$0")/.." && pwd)/scripts/projeto/verificar-preambulo.sh
+script=$(cd "$(dirname "$0")/.." && pwd)/pecas/scripts/verificar-preambulo.sh
 tmp=$(mktemp -d) && [ -d "$tmp" ] || exit 1
 trap 'rm -rf "$tmp"' EXIT
 

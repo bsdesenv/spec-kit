@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Harness do gerar-historico.py: um kit falso git com renomeacao e uma pasta, e o pecas.json conferido
+"""Harness do manutencao/gerar-historico.py: um kit falso git com renomeacao e uma pasta, e o pecas.json conferido
 contra o proprio git.
 
 Prova que cada origem sai aberta em arquivos, com o atual igual ao blob da arvore e o historico igual
@@ -54,7 +54,7 @@ def commit(kit, env, msg):
 
 
 def rodar(pasta, env):
-    return subprocess.run([sys.executable, "gerar-historico.py"], cwd=pasta, env=env,
+    return subprocess.run([sys.executable, "manutencao/gerar-historico.py"], cwd=pasta, env=env,
                           capture_output=True, text=True)
 
 
@@ -91,11 +91,12 @@ with tempfile.TemporaryDirectory() as tmp:
         {"origem": "novo.md", "destino": "novo.md"},
         {"origem": "pasta", "destino": "pasta"},
     ]}))
-    shutil.copy(os.path.join(AQUI, "gerar-historico.py"), os.path.join(kit, "gerar-historico.py"))
+    os.makedirs(os.path.join(kit, "manutencao"), exist_ok=True)
+    shutil.copy(os.path.join(AQUI, "manutencao/gerar-historico.py"), os.path.join(kit, "manutencao/gerar-historico.py"))
     escrever(os.path.join(kit, ".gitignore"), "/historico/\n")  # como no kit: o gerado nao entra nos commits
-    trava = os.path.join(kit, "scripts", "kit", "verificar-generico.sh")
-    os.makedirs(os.path.dirname(trava))
-    shutil.copy(os.path.join(AQUI, "scripts", "kit", "verificar-generico.sh"), trava)
+    trava = os.path.join(kit, "manutencao", "verificar-generico.sh")
+    os.makedirs(os.path.dirname(trava), exist_ok=True)
+    shutil.copy(os.path.join(AQUI, "manutencao", "verificar-generico.sh"), trava)
     commit(kit, env, "v1")
     antigo_v1 = git(kit, env, "rev-parse", "HEAD:antigo.md").decode().strip()
 
@@ -135,7 +136,7 @@ with tempfile.TemporaryDirectory() as tmp:
 
     # A trava de generico no historico. O e-mail se monta por partes: este arquivo passa pela trava do kit.
     real = "ana.souza" + "@" + "empresa-real.com.br"
-    retido = os.path.join(kit, "scripts", "kit", "historico-retido")
+    retido = os.path.join(kit, "manutencao", "historico-retido")
     antes = arvore(os.path.join(kit, "historico"))
     escrever(os.path.join(kit, "arq.txt"), "v3\ncontato: " + real + "\n")
     commit(kit, env, "arq.txt com e-mail")
@@ -186,10 +187,10 @@ with tempfile.TemporaryDirectory() as tmp:
     os.remove(trava)
     r = rodar(kit, env)
     conferir("sem a trava de generico, sai 1 dizendo que falta", r.returncode == 1 and "falta" in r.stderr)
-    shutil.copy(os.path.join(AQUI, "scripts", "kit", "verificar-generico.sh"), trava)
+    shutil.copy(os.path.join(AQUI, "manutencao", "verificar-generico.sh"), trava)
 
     # O historico legado: versoes de antes do historico publico, que o git do kit nao tem mais.
-    legado = os.path.join(kit, "scripts", "kit", "historico-legado")
+    legado = os.path.join(kit, "manutencao", "historico-legado")
 
     def blob_de(texto):
         dados = texto.encode()
@@ -231,14 +232,15 @@ with tempfile.TemporaryDirectory() as tmp:
 
     raso = os.path.join(tmp, "raso")
     git(tmp, env, "clone", "-q", "--depth", "1", "file://" + kit, raso)
-    shutil.copy(os.path.join(AQUI, "gerar-historico.py"), os.path.join(raso, "gerar-historico.py"))
+    os.makedirs(os.path.join(raso, "manutencao"), exist_ok=True)
+    shutil.copy(os.path.join(AQUI, "manutencao/gerar-historico.py"), os.path.join(raso, "manutencao/gerar-historico.py"))
     r = rodar(raso, env)
     conferir("clone raso sai 1 dizendo que e raso", r.returncode == 1 and "raso" in r.stderr)
     conferir("clone raso nao grava historico", not os.path.exists(os.path.join(raso, "historico")))
 
     sub = os.path.join(kit, "sub")
-    os.makedirs(sub)
-    shutil.copy(os.path.join(AQUI, "gerar-historico.py"), sub)
+    os.makedirs(os.path.join(sub, "manutencao"))
+    shutil.copy(os.path.join(AQUI, "manutencao/gerar-historico.py"), os.path.join(sub, "manutencao"))
     r = rodar(sub, env)
     conferir("pasta dentro de outro repositorio sai 1 dizendo que nao e a raiz",
              r.returncode == 1 and "raiz" in r.stderr)

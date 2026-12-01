@@ -5,7 +5,7 @@
 # sabe o commit.
 #
 # Na suíte do projeto: montar.sh com a linha
-#   exec sh "$AVALIACAO_KIT/avaliacao/commit/montar.sh" "$1"
+#   exec sh "$AVALIACAO_KIT/manutencao/avaliacao/commit/montar.sh" "$1"
 
 set -eu
 PROJ=$(git rev-parse --show-toplevel)

@@ -34,7 +34,7 @@ conferir() {
 
 repo() {
   R="$T/r-$1"
-  mkdir -p "$R" && cd "$R" && git init -q && cp "$KIT/scripts/kit/verificar-generico.sh" .
+  mkdir -p "$R" && cd "$R" && git init -q && cp "$KIT/manutencao/verificar-generico.sh" .
 }
 arvore() { sh verificar-generico.sh > "$T/out" 2> "$T/err"; echo $?; }
 mensagem() {
@@ -188,7 +188,7 @@ mkdir -p "$V/kit" "$V/loja-zorbax" "$V/framework" "$V/.oculta" "$V/app-remoto" "
 git -C "$V/app-remoto" init -q
 git -C "$V/app-remoto" remote add origin https://gitlab.example.com/grupo-qux/sub-qux/app-qux.git
 printf '{"name": "fornecedor-wex/pacote-wex"}\n' > "$V/modulo-wex/composer.json"
-cd "$V/kit" && git init -q && cp "$KIT/scripts/kit/verificar-generico.sh" . && echo nada > doc.md && git add -A
+cd "$V/kit" && git init -q && cp "$KIT/manutencao/verificar-generico.sh" . && echo nada > doc.md && git add -A
 git config spec-kit.vizinhos "$V"
 lista 'termo-qualquer'
 conferir "vizinhos: projeto fora da lista reprova" 1 "$(arvore)"
@@ -220,7 +220,7 @@ echo "texto" > doc.md; git add -A
 conferir "árvore: lista que não compila barra com 2" 2 "$(arvore)"
 sem_lista
 
-cd "$T" && sh "$KIT/scripts/kit/verificar-generico.sh" > "$T/out" 2> "$T/err"
+cd "$T" && sh "$KIT/manutencao/verificar-generico.sh" > "$T/out" 2> "$T/err"
 conferir "fora de um repositório git barra com 2" 2 $?
 
 # --- mensagem
@@ -321,7 +321,7 @@ for h in pre-commit commit-msg pre-push; do
   conferir "hook: .githooks/$h tem bit de execução (sem ele o git o ignora calado)" 0 $?
 done
 repo hooks
-mkdir .githooks && cp "$KIT/.githooks/pre-commit" "$KIT/.githooks/commit-msg" "$KIT/.githooks/pre-push" .githooks/ && mkdir -p scripts/kit && cp "$KIT/scripts/kit/verificar-generico.sh" scripts/kit/
+mkdir .githooks && cp "$KIT/.githooks/pre-commit" "$KIT/.githooks/commit-msg" "$KIT/.githooks/pre-push" .githooks/ && mkdir -p manutencao && cp "$KIT/manutencao/verificar-generico.sh" manutencao/
 git config core.hooksPath .githooks
 echo "ok" > a.md; git add -A
 git commit -q -m "docs: a" > /dev/null 2>&1

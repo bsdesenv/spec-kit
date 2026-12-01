@@ -4,7 +4,7 @@
 # TEMPLATE do spec-kit. Acrescentar este job ao .gitlab-ci.yml (ou salvar como arquivo proprio e
 # incluir com `include: local:`) e trocar `main` pela branch de deploy. A logica mora aqui dentro, e
 # nao num script da spec/, porque a spec/ nao e versionada e o CI so enxerga o que e. O par para
-# GitHub e ci/release-github.yml, com a mesma logica.
+# GitHub e pecas/ci/release-github.yml, com a mesma logica.
 #
 # Sinaliza, nao bloqueia: bloquear o merge pede a opcao de MR que exige pipeline verde.
 release:tag-de-versao:

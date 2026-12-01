@@ -44,7 +44,7 @@ _medidor = None
 
 
 def medidor():
-    """Carrega o medir-consumo.py pelo caminho do hook: vale no kit (claude/hooks/..) e instalado
+    """Carrega o medir-consumo.py pelo caminho do hook: vale no kit (pecas/claude/hooks/..) e instalado
     (.claude/hooks/..). Sem ele o hook sai calado. Carrega sob demanda, para o chdir de main() vir
     antes da importação, que fixa RAIZ no cwd."""
     global _medidor

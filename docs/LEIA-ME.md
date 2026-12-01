@@ -38,8 +38,8 @@ Onde ela roda:
 
 - **No commit e no push**, pelos hooks do kit em `.githooks/`: o `pre-commit` confere a árvore que vai ao commit, o `commit-msg`, a mensagem, e o `pre-push`, a mensagem e a árvore de cada commit que o remoto ainda não tem. O repositório é público, e o commit publica o trecho mesmo que o seguinte o tire: o `pre-push` pega o commit feito com `--no-verify` ou noutra máquina. Ligue uma vez por clone: `git config core.hooksPath .githooks`.
 - **No CI, a cada push e PR**: a árvore inteira, e a mensagem e a árvore de cada commit novo, só com a camada de padrões.
-- **No prepack**, pelo `gerar-historico.py`: cada versão das peças que o pacote levaria passa pela trava, no caminho de origem dela. Versão atual com achado para o empacotamento. Versão antiga com achado também para, até o hash dela entrar em `scripts/kit/historico-retido`: o hash fica no histórico, e o conteúdo não vai ao pacote.
-- **À mão**: `sh scripts/kit/verificar-generico.sh` confere a árvore; `--mensagem ARQUIVO`, uma mensagem; `--commits FAIXA...`, a mensagem e a árvore de cada commit da faixa (argumentos do `git rev-list`); `--commit REV`, a árvore de um commit, com as exceções que ele trazia; `--historico [PASTA]`, as versões que o `historico/` gerado leva.
+- **No prepack**, pelo `manutencao/gerar-historico.py`: cada versão das peças que o pacote levaria passa pela trava, no caminho de origem dela. Versão atual com achado para o empacotamento. Versão antiga com achado também para, até o hash dela entrar em `manutencao/historico-retido`: o hash fica no histórico, e o conteúdo não vai ao pacote.
+- **À mão**: `sh manutencao/verificar-generico.sh` confere a árvore; `--mensagem ARQUIVO`, uma mensagem; `--commits FAIXA...`, a mensagem e a árvore de cada commit da faixa (argumentos do `git rev-list`); `--commit REV`, a árvore de um commit, com as exceções que ele trazia; `--historico [PASTA]`, as versões que o `historico/` gerado leva.
 
 **A lista local.** Uma expressão regular por linha, sem diferença de caixa, e `#` comenta. Termo específico, nunca palavra comum: "cenário", por exemplo, é palavra do kit inteiro. Mora em `~/.config/spec-kit/termos-proibidos`, ou em `$XDG_CONFIG_HOME/spec-kit/` quando a variável existe. Em máquina que perde o `~/.config` a cada recriação, como um container, guarde a lista numa pasta que persiste e aponte para ela pelo git, cuja configuração costuma persistir: `git config --global spec-kit.termos <arquivo>`. Sem lista, a camada de termos não roda, e a trava diz isso a cada rodada.
 
@@ -66,7 +66,7 @@ Cada projeto tem cópias instaladas que **não** se atualizam sozinhas. Alterar 
 
 **Ao acrescentar uma peça**, registre no mesmo commit por onde ela chega aos projetos: cópia direta
 no `maquina.json`, que o `atualizar.py` lê; instância na lista do passo 2 e na tabela do passo 4 do
-`ATUALIZAR.md`; hook com a fiação no `claude/settings.json`, que o `atualizar.py` cobra. Peça nova
+`ATUALIZAR.md`; hook com a fiação no `pecas/claude/settings.json`, que o `atualizar.py` cobra. Peça nova
 sem esse registro nunca chega aos projetos que já existem: a atualização não sabe que ela existe. E
 régua nova (verificador, hook) **nasce com fixture nos dois sentidos**, `reprova-*` e `passa-*`: no
 projeto de origem, dois verificadores nasceram sem fixture e precisaram de quatro correções no mesmo
@@ -79,7 +79,7 @@ não aponta para arquivo ou seção que não existe. Harness novo entra sozinho 
 nome.
 
 **Mudança que mexe no comportamento do agente** (roteamento, esforço, instrução, roteiro) passa
-também pela avaliação: `python3 avaliacao/avaliar.py estimar`, `rodar` e `comparar` contra a rodada
+também pela avaliação: `python3 manutencao/avaliacao/avaliar.py estimar`, `rodar` e `comparar` contra a rodada
 anterior, com o custo aprovado antes de rodar. A rodada gasta a mesma cota da assinatura que a
 sessão interativa.
 
@@ -91,10 +91,10 @@ medidor contando em dobro e a régua que se desligava sob `LC_ALL=C`.
 sair sincronizando todos de uma vez. E **nunca** pelo `COMO-REPLICAR`, que é o atalho que parece
 eficiente e apaga a calibração daquele projeto.
 
-**Agentes têm uma fonte só.** Edite `agentes/<nome>.md` (o corpo, com os blocos `<!--so claude-->` e
-`<!--so opencode-->` para o que vale num runtime só) e `agentes/frontmatter/<runtime>/<nome>.yml` (o
-cabeçalho que o runtime lê). Depois rode `python3 scripts/kit/gerar-agentes.py`. Nunca edite
-`claude/agents/` nem `opencode/agents/` à mão: o `tests/agentes.test.py` falha se a cópia não bater com a fonte.
+**Agentes têm uma fonte só.** Edite `manutencao/agentes/<nome>.md` (o corpo, com os blocos `<!--so claude-->` e
+`<!--so opencode-->` para o que vale num runtime só) e `manutencao/agentes/frontmatter/<runtime>/<nome>.yml` (o
+cabeçalho que o runtime lê). Depois rode `python3 manutencao/gerar-agentes.py`. Nunca edite
+`pecas/claude/agents/` nem `pecas/opencode/agents/` à mão: o `tests/agentes.test.py` falha se a cópia não bater com a fonte.
 
 ## Lançar uma versão
 
@@ -103,12 +103,12 @@ atualiza: o que muda no projeto e o que ele precisa fazer. O commit da versão l
 tag sai nele. Depois do push, o CI roda duas vezes, no `main` e na tag: a versão só está lançada com
 as duas verdes. É da tag que o `aviso-kit` dos projetos parte para dizer que há versão nova.
 
-**Antes da tag, na máquina que tem a lista local**, rode `python3 gerar-historico.py` e
-`sh scripts/kit/verificar-generico.sh --historico`, e os dois têm de sair 0. O primeiro é o mesmo
+**Antes da tag, na máquina que tem a lista local**, rode `python3 manutencao/gerar-historico.py` e
+`sh manutencao/verificar-generico.sh --historico`, e os dois têm de sair 0. O primeiro é o mesmo
 prepack que o CI roda: confere cada versão das peças com a lista. O segundo confere o `historico/`
 que ele gerou. O pacote é público e a história guarda o que a árvore de hoje já não tem. O CI publica
 sem a lista, então a camada de termos do histórico só roda aqui. Versão antiga acusada vai a
-`scripts/kit/historico-retido`, na linha que o gerador imprime, num commit antes da tag. A lista não
+`manutencao/historico-retido`, na linha que o gerador imprime, num commit antes da tag. A lista não
 vai ao CI como segredo: a publicação continua sem segredo guardado. Para provar o tarball à mão, use
 `npm pack --ignore-scripts=false`: com `ignore-scripts` ligado no `~/.npmrc`, o `npm pack` pula o
 prepack e empacota o `historico/` que estiver na pasta, mesmo velho. Esse pacote nunca chega ao

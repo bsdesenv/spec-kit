@@ -13,7 +13,7 @@ permission:
 color: "#319795"
 ---
 
-<!-- Gerado por scripts/kit/gerar-agentes.py a partir de agentes/. Editar a fonte, não esta cópia. -->
+<!-- Gerado por manutencao/gerar-agentes.py a partir de manutencao/agentes/. Editar a fonte, não esta cópia. -->
 
 # <NOME DO PROJETO> — Executor de tela
 
@@ -47,4 +47,4 @@ No máximo 15 linhas, nada além disto:
 | # | Verificação | Resultado | Evidência |
 ```
 
-Resultado é `PASS`, `FAIL` ou `BLOCKED`, os mesmos termos do modelo de QA (`spec/templates/qa.md`). Depois da tabela, a linha **"o que a spec precisa absorver"**, ou "nada".
+Resultado é `PASS`, `FAIL` ou `BLOCKED`, os mesmos termos do modelo de QA (`pecas/spec/templates/qa.md`). Depois da tabela, a linha **"o que a spec precisa absorver"**, ou "nada".

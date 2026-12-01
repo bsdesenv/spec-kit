@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Harness dos agentes: a fonte única em agentes/ gera as cópias de cada runtime, e nenhuma regra se perde.
+"""Harness dos agentes: a fonte única em manutencao/agentes/ gera as cópias de cada runtime, e nenhuma regra se perde.
 
 Prova que a cópia de cada runtime bate com a fonte (sem cópia defasada nem sobrando), que as regras de
 segurança estão nos dois runtimes, que o subagente de leitura é o de cada um, e que o gerador recusa
@@ -11,8 +11,9 @@ import sys
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
+PECAS = os.path.join(RAIZ, "pecas")  # as saídas do gerador: claude/agents/<nome>.md parte daqui
 
-spec = importlib.util.spec_from_file_location("gerar_agentes", os.path.join(RAIZ, "scripts", "kit", "gerar-agentes.py"))
+spec = importlib.util.spec_from_file_location("gerar_agentes", os.path.join(RAIZ, "manutencao", "gerar-agentes.py"))
 gerar = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(gerar)
 
@@ -26,6 +27,7 @@ def conferir(nome, ok):
 
 
 def ler(rel):
+    """O arquivo pelo caminho a partir da raiz do kit."""
     with open(os.path.join(RAIZ, rel), encoding="utf-8") as f:
         return f.read()
 
@@ -33,12 +35,12 @@ def ler(rel):
 mapa = gerar.saidas()
 conferir("a fonte produz 7 cópias: 4 do Claude e 3 do opencode", len(mapa) == 7)
 
-defasadas = [rel for rel, texto in mapa.items() if not os.path.isfile(os.path.join(RAIZ, rel)) or ler(rel) != texto]
+defasadas = [rel for rel, texto in mapa.items() if not os.path.isfile(os.path.join(PECAS, rel)) or ler("pecas/" + rel) != texto]
 conferir("cada cópia bate com a fonte (regenerar não muda nada): " + ", ".join(defasadas), not defasadas)
 
 sobrando = []
 for runtime in gerar.RUNTIMES:
-    pasta = os.path.join(RAIZ, runtime, "agents")
+    pasta = os.path.join(PECAS, runtime, "agents")
     for arquivo in os.listdir(pasta):
         if f"{runtime}/agents/{arquivo}" not in mapa:
             sobrando.append(f"{runtime}/agents/{arquivo}")
@@ -47,19 +49,19 @@ conferir("nenhuma cópia sobra sem fonte: " + ", ".join(sobrando), not sobrando)
 restos = [rel for rel, texto in mapa.items() if "<!--so" in texto or "{{" in texto]
 conferir("nenhum marcador de bloco ou placeholder sobra na cópia", not restos)
 
-levantamento_so_claude = (not os.path.exists(os.path.join(RAIZ, "opencode", "agents", "levantamento.md"))
-                          and os.path.isfile(os.path.join(RAIZ, "claude", "agents", "levantamento.md")))
+levantamento_so_claude = (not os.path.exists(os.path.join(RAIZ, "pecas", "opencode", "agents", "levantamento.md"))
+                          and os.path.isfile(os.path.join(RAIZ, "pecas", "claude", "agents", "levantamento.md")))
 conferir("levantamento existe só no Claude", levantamento_so_claude)
 
 for runtime in gerar.RUNTIMES:
     for nome in ("mecanico", "pleno", "navegador"):
-        cabecalho = ler(f"agentes/frontmatter/{runtime}/{nome}.yml")
+        cabecalho = ler(f"manutencao/agentes/frontmatter/{runtime}/{nome}.yml")
         conferir(f"{runtime}/{nome}: o cabeçalho do runtime é o de sempre",
-                 ler(f"{runtime}/agents/{nome}.md").startswith(cabecalho))
+                 ler(f"pecas/{runtime}/agents/{nome}.md").startswith(cabecalho))
 
 # Regras de segurança do navegador: têm de estar nos dois runtimes, e o termo é o do QA.
 for runtime in gerar.RUNTIMES:
-    navegador = ler(f"{runtime}/agents/navegador.md")
+    navegador = ler(f"pecas/{runtime}/agents/navegador.md")
     conferir(f"navegador {runtime}: nunca tenta logar, nem com senha salva",
              "Nunca tentar logar, nem com senha salva." in navegador)
     conferir(f"navegador {runtime}: não copia dado pessoal para o retorno",
@@ -71,13 +73,13 @@ for runtime in gerar.RUNTIMES:
 # A condição da suíte do backend não pode sumir de nenhum runtime.
 for runtime in gerar.RUNTIMES:
     conferir(f"mecanico {runtime}: a suíte do backend roda quando o critério de teste se aplicar",
-             "quando o critério de teste de `spec/convencoes.md` se aplicar" in ler(f"{runtime}/agents/mecanico.md"))
+             "quando o critério de teste de `spec/convencoes.md` se aplicar" in ler(f"pecas/{runtime}/agents/mecanico.md"))
 
 # O subagente de leitura é o de cada runtime, e não o do outro.
 conferir("pleno do Claude manda leitura grande ao levantamento",
-         "vai ao `levantamento`" in ler("claude/agents/pleno.md") and "`explore`" not in ler("claude/agents/pleno.md"))
+         "vai ao `levantamento`" in ler("pecas/claude/agents/pleno.md") and "`explore`" not in ler("pecas/claude/agents/pleno.md"))
 conferir("pleno do opencode manda leitura grande ao explore",
-         "vai ao `explore`" in ler("opencode/agents/pleno.md") and "levantamento" not in ler("opencode/agents/pleno.md"))
+         "vai ao `explore`" in ler("pecas/opencode/agents/pleno.md") and "levantamento" not in ler("pecas/opencode/agents/pleno.md"))
 
 # O gerador tem de recusar bloco mal fechado, senão a guarda acima nunca falharia.
 ruins = {

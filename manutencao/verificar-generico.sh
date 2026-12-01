@@ -21,12 +21,12 @@
 # vazia, ou com .* na ponta, isentaria a linha inteira e barra com 2. Esse arquivo não passa pela trava.
 #
 # Uso, de dentro do repositório:
-#   sh scripts/kit/verificar-generico.sh                      a árvore que vai ao commit (o índice)
-#   sh scripts/kit/verificar-generico.sh --mensagem ARQUIVO   uma mensagem de commit
-#   sh scripts/kit/verificar-generico.sh --commits FAIXA...   a mensagem e a árvore de cada commit da faixa
+#   sh manutencao/verificar-generico.sh                      a árvore que vai ao commit (o índice)
+#   sh manutencao/verificar-generico.sh --mensagem ARQUIVO   uma mensagem de commit
+#   sh manutencao/verificar-generico.sh --commits FAIXA...   a mensagem e a árvore de cada commit da faixa
 #                                         (argumentos do git rev-list; o CI, a cada push, e o pre-push)
-#   sh scripts/kit/verificar-generico.sh --commit REV         a árvore de um commit
-#   sh scripts/kit/verificar-generico.sh --historico [PASTA]  cada versão de peça que o pacote leva em
+#   sh manutencao/verificar-generico.sh --commit REV         a árvore de um commit
+#   sh manutencao/verificar-generico.sh --historico [PASTA]  cada versão de peça que o pacote leva em
 #                                         PASTA/objetos (padrão: historico/), no caminho de origem dela
 # Sai 0 sem achado; 1 com achado, um por linha (arquivo:linha: motivo: trecho; no histórico, o arquivo é
 # origem@hash; na faixa, a linha começa pelo commit); 2 quando não consegue conferir, porque trava que
@@ -57,19 +57,19 @@ EXEMPLO='(^|\.)(example\.(com|org|net)|example|test|invalid|localhost)$'
 
 modo=arvore
 case "${1:-}" in
-  --mensagem) [ -r "${2:-}" ] || falhar "uso: sh scripts/kit/verificar-generico.sh --mensagem ARQUIVO"; modo=mensagem ;;
-  --commits) [ -n "${2:-}" ] || falhar "uso: sh scripts/kit/verificar-generico.sh --commits FAIXA..."; modo=commits ;;
+  --mensagem) [ -r "${2:-}" ] || falhar "uso: sh manutencao/verificar-generico.sh --mensagem ARQUIVO"; modo=mensagem ;;
+  --commits) [ -n "${2:-}" ] || falhar "uso: sh manutencao/verificar-generico.sh --commits FAIXA..."; modo=commits ;;
   --commit)
-    [ -n "${2:-}" ] || falhar "uso: sh scripts/kit/verificar-generico.sh --commit REV"
+    [ -n "${2:-}" ] || falhar "uso: sh manutencao/verificar-generico.sh --commit REV"
     rev=$(git rev-parse -q --verify "$2^{commit}") || falhar "o commit não se lê: $2"
     modo=commit ;;
   --historico)
     modo=historico
     pasta=${2:-$raiz/historico}
     case $pasta in /*) ;; *) pasta=$chamada/$pasta ;; esac
-    [ -f "$pasta/pecas.json" ] || falhar "sem $pasta/pecas.json: rode python3 gerar-historico.py antes" ;;
+    [ -f "$pasta/pecas.json" ] || falhar "sem $pasta/pecas.json: rode python3 manutencao/gerar-historico.py antes" ;;
   '') ;;
-  *) falhar "uso: sh scripts/kit/verificar-generico.sh [--mensagem ARQUIVO | --commits FAIXA... | --commit REV | --historico [PASTA]]" ;;
+  *) falhar "uso: sh manutencao/verificar-generico.sh [--mensagem ARQUIVO | --commits FAIXA... | --commit REV | --historico [PASTA]]" ;;
 esac
 
 tmp=$(mktemp -d) || falhar "sem pasta temporária"
@@ -311,7 +311,7 @@ done < "$tmp/achados"
 [ -n "$aviso" ] && printf '%s\n' "$aviso" >&2
 if [ "$total" -gt 0 ]; then
   if [ "$modo" = historico ]; then
-    printf 'verificar-generico: %s achado(s) no histórico. O hash da versão vai a scripts/kit/historico-retido, e o pacote deixa de levar o conteúdo dela.\n' "$total" >&2
+    printf 'verificar-generico: %s achado(s) no histórico. O hash da versão vai a manutencao/historico-retido, e o pacote deixa de levar o conteúdo dela.\n' "$total" >&2
   elif [ "$modo" = commit ]; then
     printf 'verificar-generico: achado(s) num commit. Ele publica o trecho mesmo que um commit seguinte o tire: refaça esse commit antes do push.\n' >&2
   else

@@ -2,8 +2,8 @@
 """Trava da raiz do kit: nenhum item versionado entra na raiz sem estar nesta lista.
 
 A raiz cresceu para 56 arquivos porque nada a guardava. Este harness barra o próximo: um item novo na
-raiz faz o teste ficar vermelho. Para aceitar, ponha o item numa pasta que diga o que ele é (scripts/,
-tests/, docs/...) ou acrescente aqui, com o motivo de estar na raiz. Conta o que o git versiona ou ainda não ignora.
+raiz faz o teste ficar vermelho. Para aceitar, ponha o item numa pasta que diga o que ele é (pecas/,
+manutencao/, tests/, docs/...) ou acrescente aqui, com o motivo de estar na raiz. Conta o que o git versiona ou ainda não ignora.
 """
 import os
 import subprocess
@@ -30,26 +30,17 @@ ARQUIVOS = {
     "conferir-maquina.sh": "primeiro comando dos roteiros, o usuário roda pelo nome",
     "testar.sh": "roda todos os harnesses; o CI e a documentação chamam pelo nome",
     "backup.sh": "empacota a camada de IA; decisão do dono de manter na raiz",
-    "gerar-historico.py": "roda no prepack; usa a própria pasta como raiz do kit",
     "verificar-generico.permitidos": "exceções da trava de genérico, lidas na raiz do repositório",
 }
 
 # Pastas da raiz, cada uma com o que contém.
 PASTAS = {
-    "avaliacao": "medição de qualidade do kit (fora do pacote)",
-    "agentes": "fonte única dos agentes; o gerador escreve em claude/ e opencode/ (fora do pacote)",
     "bin": "CLI do npm",
-    "ci": "modelo do check de release, entregue ao projeto",
-    "claude": "lado Claude Code, entregue ao projeto",
     "docs": "documentação técnica e planos",
-    "hooks": "git hooks entregues ao projeto",
     "instalador": "pacote Python do instalador",
-    "mcp": "configuração de MCP, entregue ao projeto",
-    "memory": "memórias do runtime, entregues ao projeto",
-    "opencode": "lado opencode, entregue ao projeto",
-    "scripts": "verificadores entregues (scripts/projeto) e ferramentas do kit (scripts/kit)",
+    "manutencao": "só de quem mantém, fora do pacote: trava de genérico, verificadores do kit, histórico legado, agentes-fonte, avaliação e o gerar-historico.py do prepack",
+    "pecas": "tudo o que vai ao projeto: lados Claude Code e OpenCode, git hooks, MCP, memórias, modelo de CI, spec e verificadores",
     "skills": "skill do roteador de instalação",
-    "spec": "pipeline e templates da spec, entregues ao projeto",
     "tests": "harnesses do kit",
     ".github": "CI do próprio kit",
     ".githooks": "hooks do próprio kit (core.hooksPath)",
@@ -82,7 +73,7 @@ conferir("a raiz versionada não tem nada fora da lista: " + ", ".join(fora_da_l
 conferir("um arquivo novo na raiz falha o teste", fora_da_lista(list(PERMITIDOS) + ["novo.md"]) == ["novo.md"])
 conferir("uma pasta nova na raiz falha o teste", fora_da_lista(list(PERMITIDOS) + ["fixtures"]) == ["fixtures"])
 conferir("pasta da lista, com arquivos dentro, passa",
-         fora_da_lista(list(PERMITIDOS) + ["scripts", "docs"]) == [])
+         fora_da_lista(list(PERMITIDOS) + ["pecas", "docs"]) == [])
 conferir("cada entrada da lista tem motivo escrito",
          all(motivo.strip() for motivo in list(ARQUIVOS.values()) + list(PASTAS.values())))
 

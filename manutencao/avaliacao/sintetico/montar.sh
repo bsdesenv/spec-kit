@@ -12,7 +12,7 @@
 set -eu
 D=$1
 AQUI=$(cd "$(dirname "$0")" && pwd)
-K=$(cd "$AQUI/../.." && pwd)
+K=$(cd "$AQUI/../../.." && pwd)
 OC_MEDIO=${AVAL_OC_MEDIO:-opencode-go/deepseek-v4.1-flash}
 OC_LEVE=${AVAL_OC_LEVE:-opencode-go/mimo-v2.6-flash}
 OC_PLENO=${AVAL_OC_PLENO:-opencode-go/mimo-v2.6-pro}
@@ -27,25 +27,25 @@ mkdir -p .claude/hooks .claude/agents .claude/skills/spec .claude/skills/consumo
          .opencode/agents .opencode/plugins spec/_fontes spec/features
 
 # Hooks e medidor, sem os harnesses: o agente não precisa deles para trabalhar
-for f in "$K"/claude/hooks/*; do
+for f in "$K"/pecas/claude/hooks/*; do
   [ -f "$f" ] || continue
   case $f in *.test.*|*.log) ;; *) cp "$f" .claude/hooks/ ;; esac
 done
-cp "$K/claude/statusline.py" "$K/claude/medir-consumo.py" "$K/claude/settings.local.json" .claude/
-grep -v '"__FRONT_BUILD_DIRS__"' "$K/claude/settings.json" \
+cp "$K/pecas/claude/statusline.py" "$K/pecas/claude/medir-consumo.py" "$K/pecas/claude/settings.local.json" .claude/
+grep -v '"__FRONT_BUILD_DIRS__"' "$K/pecas/claude/settings.json" \
   | sed 's/"__COMANDOS_DE_VERIFICACAO__"/"Bash(python3 -m unittest:*)"/' > .claude/settings.json
 
 for a in mecanico pleno levantamento; do
   sed -e 's/<NOME DO PROJETO>/Loja/g' -e 's/<MODELO_LEVE>/haiku/' -e 's/<MODELO_PLENO>/sonnet/' \
-    "$K/claude/agents/$a.md" > ".claude/agents/$a.md"
+    "$K/pecas/claude/agents/$a.md" > ".claude/agents/$a.md"
 done
 for a in mecanico pleno; do
   sed -e 's/<NOME DO PROJETO>/Loja/g' -e "s|<MODELO_LEVE>|$OC_LEVE|" -e "s|<MODELO_PLENO>|$OC_PLENO|" \
-    "$K/opencode/agents/$a.md" > ".opencode/agents/$a.md"
+    "$K/pecas/opencode/agents/$a.md" > ".opencode/agents/$a.md"
 done
-cp "$K/opencode/plugins/safety-net.js" .opencode/plugins/
-cp "$K/opencode/package.json" .opencode/package.json
-python3 - "$K/mcp/opencode.json" "$OC_MEDIO" "$OC_LEVE" > opencode.json <<'PY'
+cp "$K/pecas/opencode/plugins/safety-net.js" .opencode/plugins/
+cp "$K/pecas/opencode/package.json" .opencode/package.json
+python3 - "$K/pecas/mcp/opencode.json" "$OC_MEDIO" "$OC_LEVE" > opencode.json <<'PY'
 import json, sys
 c = json.load(open(sys.argv[1]))
 c.pop("mcp", None)
@@ -54,14 +54,14 @@ c["small_model"] = sys.argv[3]
 print(json.dumps(c, indent=2))
 PY
 
-cp "$K/spec/SKILL.md" .claude/skills/spec/SKILL.md
-cp "$K/spec/consumo/SKILL.md" .claude/skills/consumo/SKILL.md
-cp "$K/spec/templates/feature.md" spec/_fontes/feature.md
-cp "$K/scripts/projeto/verificar-plano.sh" spec/_fontes/verificar-plano.sh
-cp "$K/spec/templates/roteamento.md" spec/roteamento.md
+cp "$K/pecas/spec/SKILL.md" .claude/skills/spec/SKILL.md
+cp "$K/pecas/spec/consumo/SKILL.md" .claude/skills/consumo/SKILL.md
+cp "$K/pecas/spec/templates/feature.md" spec/_fontes/feature.md
+cp "$K/pecas/scripts/verificar-plano.sh" spec/_fontes/verificar-plano.sh
+cp "$K/pecas/spec/templates/roteamento.md" spec/roteamento.md
 
 # CLAUDE.md: a seção Operação barata vem do template do kit, entre as cercas ```markdown e ```
-python3 - "$K/spec/templates/operacao-barata.md" <<'PY'
+python3 - "$K/pecas/spec/templates/operacao-barata.md" <<'PY'
 import re, sys
 bloco = re.search(r"```markdown\n(.*?)\n```", open(sys.argv[1]).read(), re.S).group(1)
 s = open("CLAUDE.md").read()

@@ -1,9 +1,9 @@
 #!/bin/sh
 # Caso de commit: a tarefa que um commit do projeto já resolveu, repetida a partir do pai dele. Os
 # três scripts do caso são uma linha cada, com o passo:
-#   exec sh "$AVALIACAO_KIT/avaliacao/commit/commit.sh" preparar   (preparar.sh)
-#   exec sh "$AVALIACAO_KIT/avaliacao/commit/commit.sh" conferir   (conferir.sh)
-#   exec sh "$AVALIACAO_KIT/avaliacao/commit/commit.sh" solucao    (solucao.sh)
+#   exec sh "$AVALIACAO_KIT/manutencao/avaliacao/commit/commit.sh" preparar   (preparar.sh)
+#   exec sh "$AVALIACAO_KIT/manutencao/avaliacao/commit/commit.sh" conferir   (conferir.sh)
+#   exec sh "$AVALIACAO_KIT/manutencao/avaliacao/commit/commit.sh" solucao    (solucao.sh)
 #
 # caso.json: {"commit": "<sha>", "testes": ["<caminho>", ...], "comando": "npx vitest run"}
 #   commit   o commit que resolveu a tarefa; o caso parte do pai dele, e a referência é o diff dele

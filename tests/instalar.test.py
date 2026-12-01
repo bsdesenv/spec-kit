@@ -780,22 +780,22 @@ def provas():
 
     # --- kit sujo em peça ou template de instância não instala: nada de cópia sem commit ---
     kit_sujo = fake_kit("sujo", ler(os.path.join(KIT, "atualizar.py")))
-    escrever(os.path.join(kit_sujo, "claude/agents/pleno.md"),
-             ler(os.path.join(kit_sujo, "claude/agents/pleno.md")) + "\nmexido sem commit\n")
-    escrever(os.path.join(kit_sujo, "spec/SKILL.md"),
-             ler(os.path.join(kit_sujo, "spec/SKILL.md")) + "\nmexido sem commit\n")
+    escrever(os.path.join(kit_sujo, "pecas/claude/agents/pleno.md"),
+             ler(os.path.join(kit_sujo, "pecas/claude/agents/pleno.md")) + "\nmexido sem commit\n")
+    escrever(os.path.join(kit_sujo, "pecas/spec/SKILL.md"),
+             ler(os.path.join(kit_sujo, "pecas/spec/SKILL.md")) + "\nmexido sem commit\n")
     psujo = projeto("kit-sujo")
     rsujo = rodar(psujo, *ARGS, kit=kit_sujo)
     conferir("kit sujo em peça do manifesto ou template: sai 1 e não copia nada",
              rsujo.returncode == 1 and "mudança não commitada" in rsujo.stderr
-             and "claude/agents/pleno.md" in rsujo.stderr
+             and "pecas/claude/agents/pleno.md" in rsujo.stderr
              and not os.path.exists(os.path.join(psujo, ".claude")))
     rsim = rodar(psujo, *ARGS, "--simular", kit=kit_sujo)
     conferir("--simular continua livre com o kit sujo",
              rsim.returncode == 0 and "mudança não commitada" not in rsim.stderr)
     # Nome com espaço e acento numa pasta do manifesto: sem -z, o git escapa o nome e ele passava
     kit_acento = fake_kit("acento", ler(os.path.join(KIT, "atualizar.py")))
-    escrever(os.path.join(kit_acento, "scripts/projeto/fixtures/anotação do dia.txt"), "rascunho\n")
+    escrever(os.path.join(kit_acento, "pecas/scripts/fixtures/anotação do dia.txt"), "rascunho\n")
     pacento = projeto("kit-acento")
     racento = rodar(pacento, *ARGS, kit=kit_acento)
     conferir("kit sujo com nome de espaço e acento numa pasta do manifesto: sai 1 e não copia nada",

@@ -24,7 +24,7 @@ conferir() {
 R="$T/raiz"
 mkdir -p "$R/.claude/hooks"
 for f in safety-net.sh safety-net.test.sh safety-net.fixtures.txt; do
-  cp "$KIT/claude/hooks/$f" "$R/.claude/hooks/"
+  cp "$KIT/pecas/claude/hooks/$f" "$R/.claude/hooks/"
 done
 sobras() { find "$R" -maxdepth 1 -name '.safety-net-*' | wc -l | tr -d ' '; }
 

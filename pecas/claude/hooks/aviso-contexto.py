@@ -26,7 +26,7 @@ MINUTOS = {"5m": 5, "1h": 60}
 
 
 def carregar_precos():
-    """(modelos, gravacao) do precos.json, ao lado de claude/. Ausente ou invalido: sem modelos (todo
+    """(modelos, gravacao) do precos.json, ao lado de pecas/claude/. Ausente ou invalido: sem modelos (todo
     modelo fica sem custo) e a gravacao padrao, em silencio, porque hook que falha sai calado."""
     try:
         caminho = os.environ.get("SPEC_KIT_PRECOS") or Path(__file__).resolve().parent.parent / "precos.json"

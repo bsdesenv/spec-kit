@@ -79,8 +79,8 @@ from instalador import problemas as problemas_mod  # noqa: E402
 from instalador import versao as versao_mod  # noqa: E402
 
 ORDEM = ("migrar", "editada", "sobra", "defasada", "falta", "modo")
-HOOK_ORIGEM = "hooks/pre-commit"
-VALIDADOR = os.path.join("scripts", "projeto", "verificar-plano.sh")
+HOOK_ORIGEM = "pecas/hooks/pre-commit"
+VALIDADOR = os.path.join("pecas", "scripts", "verificar-plano.sh")
 # As listas do pre-commit: o bloco inteiro, do nome ao parêntese que fecha.
 LISTAS_HOOK = re.compile(r"^(NAO_VERSIONAR|VERSIONAR_APESAR)=\(\n(.*?)^\)$", re.S | re.M)
 
@@ -105,7 +105,7 @@ _PACOTE = []
 
 def pacote():
     """(pecas, versao) do pacote: o historico/pecas.json e o version do package.json, ou None se falta
-    ou nao le. So existe sem git: o gerar-historico.py grava isso no prepack. Le uma vez por execucao."""
+    ou nao le. So existe sem git: o manutencao/gerar-historico.py grava isso no prepack. Le uma vez por execucao."""
     if not _PACOTE:
         _PACOTE.append(_ler_pacote())
     return _PACOTE[0]
@@ -123,8 +123,8 @@ def _ler_pacote():
 
 
 # As versoes de antes do historico publico do kit, que comeca na v1.5.1: o git do clone nao as tem.
-# No pacote elas ja vem no historico/pecas.json, que o gerar-historico.py monta com esta pasta.
-LEGADO = os.path.join(KIT, "scripts", "kit", "historico-legado")
+# No pacote elas ja vem no historico/pecas.json, que o manutencao/gerar-historico.py monta com esta pasta.
+LEGADO = os.path.join(KIT, "manutencao", "historico-legado")
 _LEGADO = []
 
 
@@ -323,7 +323,7 @@ def hooks_devidos(proj, itens):
     (evento, peca, regra do kit, hook do kit, falta). Falta "fiacao": o evento nao chama a peca em
     formato de comando nenhum, e hook novo do kit (ou que mudou de evento) chegaria ao projeto sem
     nunca rodar. Falta "onFailure": chama, mas sem o "block" que o kit poe nas travas."""
-    kit = ler_settings(os.path.join(KIT, "claude", "settings.json"))
+    kit = ler_settings(os.path.join(KIT, "pecas", "claude", "settings.json"))
     cfg = ler_settings(os.path.join(proj, ".claude", "settings.json"))
     if kit is None or cfg is None:
         return []

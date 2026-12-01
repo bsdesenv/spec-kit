@@ -116,9 +116,9 @@ with tempfile.TemporaryDirectory() as tmp:
         kit = os.path.join(tmp, "pacote")
 
     def sincronizar():
-        """Faz do git do kit falso o pacote: copia sem .git, com o historico do gerar-historico.py real
+        """Faz do git do kit falso o pacote: copia sem .git, com o historico do manutencao/gerar-historico.py real
         e o package.json na versao da ultima tag. O historico sai do git antes da copia e nao fica nele."""
-        r = subprocess.run([sys.executable, os.path.join(AQUI, "gerar-historico.py"), fonte],
+        r = subprocess.run([sys.executable, os.path.join(AQUI, "manutencao/gerar-historico.py"), fonte],
                            capture_output=True, text=True)
         conferir("gerar-historico grava o historico do kit falso", r.returncode == 0)
         shutil.rmtree(kit, ignore_errors=True)
@@ -416,7 +416,7 @@ with tempfile.TemporaryDirectory() as tmp:
              ler(f"{p2}/.claude/settings.json") == proprio and "atribuicao a mao" in r.stdout and r.returncode == 1)
 
     # Hook que o kit liga e o projeto nao: a peca desce pela copia, a fiacao do settings.json nao
-    escrever(f"{kit}/claude/settings.json", json.dumps({"hooks": {
+    escrever(f"{kit}/pecas/claude/settings.json", json.dumps({"hooks": {
         "Stop": [{"hooks": [{"command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/g.sh\""}]}],
         "PreToolUse": [{"hooks": [{"command": "\"$CLAUDE_PROJECT_DIR/.claude/g.sh\""},
                                   {"command": "\"$CLAUDE_PROJECT_DIR/.claude/x.sh\""}]}]}}))
@@ -451,7 +451,7 @@ with tempfile.TemporaryDirectory() as tmp:
              and 'colar em hooks.Stop: {"command": "python3 \\"$CLAUDE_PROJECT_DIR/.claude/g.sh\\""}' in r.stdout)
     conferir("formato proprio: a pendencia da fiacao nao segura a versao", "versao gravada" in r.stdout)
     # Trava: o kit poe o onFailure block, e sem ele a trava que falha libera a chamada
-    escrever(f"{kit}/claude/settings.json", json.dumps({"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [
+    escrever(f"{kit}/pecas/claude/settings.json", json.dumps({"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [
         {"command": "\"$CLAUDE_PROJECT_DIR/.claude/g.sh\"", "onFailure": "block"}]}]}}))
     escrever(f"{p2}/.claude/settings.json", json.dumps(sem_stop, indent=2) + "\n")
     r = rodar2()
@@ -467,7 +467,7 @@ with tempfile.TemporaryDirectory() as tmp:
     escrever(f"{p2}/.claude/settings.json", json.dumps(sem_stop, indent=4) + "\n")
     conferir("formato proprio: a trava fica para a mao, com o campo a colar",
              'no hook de .claude/g.sh em hooks.PreToolUse: "onFailure": "block"' in rodar2("--aplicar").stdout)
-    os.remove(f"{kit}/claude/settings.json")
+    os.remove(f"{kit}/pecas/claude/settings.json")
 
     # opencode 2.x na maquina: o plugin do kit e da API da 1.x e sumiria sem erro
     fb = os.path.join(tmp, "bin")
@@ -538,9 +538,9 @@ conferir("manifesto: opcional conhecido, e a trava de comando destrutivo nunca e
          and all(not p.get("opcional") for p in reais if p["grupo"] == "safety-net"))
 conferir("manifesto: trava, validador e receita sao core",
          all(p.get("core") for p in reais
-             if p["grupo"] in ("safety-net", "verificadores", "trava-pleno", "hooks/commit-msg")
-             or p["origem"] in ("spec/SKILL.md", "spec/consumo/SKILL.md")))
-pin = json.load(open(os.path.join(AQUI, "opencode", "package.json")))["dependencies"]["@opencode-ai/plugin"]
+             if p["grupo"] in ("safety-net", "verificadores", "trava-pleno", "pecas/hooks/commit-msg")
+             or p["origem"] in ("pecas/spec/SKILL.md", "pecas/spec/consumo/SKILL.md")))
+pin = json.load(open(os.path.join(AQUI, "pecas", "opencode", "package.json")))["dependencies"]["@opencode-ai/plugin"]
 conferir("opencode: o plugin fica numa versao exata da linha 1.x", re.fullmatch(r"1\.\d+\.\d+", pin) is not None)
 roteiros = "".join(open(os.path.join(AQUI, d)).read() for d in ("ATUALIZAR.md", "COMO-REPLICAR.md"))
 duplicadas = [p["origem"] for p in reais if f'cp "$K/{p["origem"]}"' in roteiros or f'"$K/{p["origem"]}|' in roteiros]
@@ -552,7 +552,7 @@ conferir("lista unica: nenhum roteiro copia a mao uma peca do manifesto" + (f" (
 BUSCA = ('K=${SPEC_KIT:-$(d=$PWD; while [ "$d" != / ]; do d=$(dirname "$d"); for n in spec-kit .spec-kit; do '
          '[ -f "$d/$n/COMO-REPLICAR.md" ] && echo "$d/$n" && exit; done; done)}')
 blocos_k = {d: [l.strip() for l in open(os.path.join(AQUI, d), encoding="utf-8") if l.strip().startswith("K=")]
-            for d in ("ATUALIZAR.md", "COMO-REPLICAR.md", "skills/ambiente-ia/SKILL.md", "spec/consumo/SKILL.md")}
+            for d in ("ATUALIZAR.md", "COMO-REPLICAR.md", "skills/ambiente-ia/SKILL.md", "pecas/spec/consumo/SKILL.md")}
 conferir("busca do kit: todo bloco K= dos roteiros e das skills e a mesma linha",
          all(blocos_k.values()) and all(l == BUSCA for ls in blocos_k.values() for l in ls))
 with tempfile.TemporaryDirectory() as tb:
@@ -617,13 +617,13 @@ def versao(t):
 
 # O experimento roda contra um clone do kit em HEAD: o atualizar.py recusa kit sujo em peca do
 # manifesto, e o harness nao pode depender de a working tree de quem desenvolve estar limpa. O
-# atualizar.py, o maquina.json, o claude/settings.json (a fiacao que ele confere) e os modulos do
+# atualizar.py, o maquina.json, o pecas/claude/settings.json (a fiacao que ele confere) e os modulos do
 # instalador/ atuais entram no clone, porque sao o que se testa; nenhum deles e peca do manifesto,
 # entao o clone segue limpo.
 exp_tmp = tempfile.mkdtemp()
 KITEXP = os.path.join(exp_tmp, "kit")
 subprocess.run(["git", "clone", "-q", AQUI, KITEXP], check=True, capture_output=True)
-for atual in ["atualizar.py", "maquina.json", "claude/settings.json"] + [
+for atual in ["atualizar.py", "maquina.json", "pecas/claude/settings.json"] + [
         os.path.join("instalador", m) for m in os.listdir(os.path.join(AQUI, "instalador")) if m.endswith(".py")]:
     shutil.copy(os.path.join(AQUI, atual), os.path.join(KITEXP, atual))
 
@@ -657,8 +657,8 @@ def travas(cfg):
 
 # O projeto traz a fiacao da versao anterior, como o settings.json portado na instalacao dela: o
 # --aplicar liga o hook que o kit ligou depois, e so ele, e poe nas travas o onFailure block.
-HOOKS_ANT = json.loads(next((d for _, d, _ in da_tag("claude/settings.json")), b"{}")).get("hooks", {})
-HOOKS_KIT = json.loads(ler(os.path.join(KITEXP, "claude/settings.json"))).get("hooks", {})
+HOOKS_ANT = json.loads(next((d for _, d, _ in da_tag("pecas/claude/settings.json")), b"{}")).get("hooks", {})
+HOOKS_KIT = json.loads(ler(os.path.join(KITEXP, "pecas/claude/settings.json"))).get("hooks", {})
 NOVOS = fiacao({"hooks": HOOKS_KIT}) - fiacao({"hooks": HOOKS_ANT})
 SETTINGS = {"x": 1, "hooks": HOOKS_ANT}
 CONTEUDO = {"spec/produto.md": "# Produto calibrado\n", "CLAUDE.md": "# Projeto\n",
@@ -685,7 +685,7 @@ for no_git in (True, False):
                     os.chmod(destino, 0o755 if exe else 0o644)
             for c, texto in CONTEUDO.items():
                 escrever(os.path.join(proj, c), texto)
-            escrever(os.path.join(proj, EDITADA), ler(os.path.join(KITEXP, "spec/SKILL.md")) + "convencao do projeto\n")
+            escrever(os.path.join(proj, EDITADA), ler(os.path.join(KITEXP, "pecas/spec/SKILL.md")) + "convencao do projeto\n")
             editada = ler(os.path.join(proj, EDITADA))
             git(tmp, "init", "-q", proj)
             if not no_git:
@@ -719,7 +719,7 @@ for no_git in (True, False):
                      and json.loads(ler(os.path.join(proj, "spec/_fontes/kit.json"))).get("porta")
                      == ("npm" if PACOTE else "clone"))
             conferir(f"{cenario}: runtime ausente nao ganha peca", dois or not os.path.exists(os.path.join(proj, ".opencode")))
-            escrever(os.path.join(proj, EDITADA), ler(os.path.join(KITEXP, "spec/SKILL.md")))
+            escrever(os.path.join(proj, EDITADA), ler(os.path.join(KITEXP, "pecas/spec/SKILL.md")))
             r = subprocess.run(cmd, cwd=proj, env=env_exp, capture_output=True, text=True)
             gravado = json.loads(ler(os.path.join(proj, "spec/_fontes/kit.json")) or "{}")
             conferir(f"{cenario}: resolvida a editada, fica em dia sem portar o settings.json e grava a versao sem perder as respostas",

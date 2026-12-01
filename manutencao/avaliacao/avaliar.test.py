@@ -6,7 +6,7 @@ solução quebrada, e a rodada: pasta nova por execução e apagada no fim, sess
 ambiente, orçamento e isolamento passados ao Claude Code, custo do opencode pelo medidor, tempo
 esgotado, veredito passa/falha/instavel, estimativa e comparação.
 
-Uso:  python3 avaliacao/avaliar.test.py   (de qualquer diretório)
+Uso:  python3 manutencao/avaliacao/avaliar.test.py   (de qualquer diretório)
 """
 
 import json
@@ -255,9 +255,9 @@ with tempfile.TemporaryDirectory() as tmp:
             "opencode.json": json.dumps({"model": "m", "mcp": {"x": {"command": ["php", proj + "/artisan"]}}})}, "chore: c")
     escrever(os.path.join(proj, "node_modules", "dep.js"), "dep\n")
     real = os.path.join(proj, "spec", "avaliacao")
-    escrever(os.path.join(real, "montar.sh"), 'exec sh "$AVALIACAO_KIT/avaliacao/commit/montar.sh" "$1"\n')
+    escrever(os.path.join(real, "montar.sh"), 'exec sh "$AVALIACAO_KIT/manutencao/avaliacao/commit/montar.sh" "$1"\n')
     for passo in ("preparar", "conferir", "solucao"):
-        escrever(os.path.join(real, "casos", "fix", f"{passo}.sh"), f'exec sh "$AVALIACAO_KIT/avaliacao/commit/commit.sh" {passo}\n')
+        escrever(os.path.join(real, "casos", "fix", f"{passo}.sh"), f'exec sh "$AVALIACAO_KIT/manutencao/avaliacao/commit/commit.sh" {passo}\n')
     escrever(os.path.join(real, "casos", "fix", "tarefa.md"), "dobro(2) devolve 5; corrija.\n")
     escrever(os.path.join(real, "casos", "fix", "caso.json"),
              json.dumps({"commit": b, "testes": ["test_calc.py"], "comando": "python3 -m unittest"}))
@@ -265,7 +265,7 @@ with tempfile.TemporaryDirectory() as tmp:
     conferir("caso de commit: o juiz reprova o pai e aprova o diff do commit", r.returncode == 0)
     # AVALIACAO_KIT so para o runtime falso aplicar a referencia: o executor nao o passa ao agente
     env_real = {**env, "STUB_CASOS": os.path.join(real, "casos"), "XDG_CACHE_HOME": os.path.join(tmp, "cache"),
-                "AVALIACAO_KIT": os.path.dirname(AQUI)}
+                "AVALIACAO_KIT": os.path.dirname(os.path.dirname(AQUI))}
     r = avaliar("rodar", real, "--runtime", "claude", "--repeticoes", "1", "--manter",
                 "--saida", os.path.join(tmp, "r6.json"), env=env_real)
     e6 = json.load(open(os.path.join(tmp, "r6.json")))["execucoes"][0] if r.returncode == 0 else {}

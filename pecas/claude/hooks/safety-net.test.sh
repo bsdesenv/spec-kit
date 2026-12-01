@@ -217,7 +217,7 @@ barra_caso "Read com o juiz em erro" '{"tool_name": "Read", "tool_input": {"file
 barra_caso "Bash com o juiz em erro" "$BASH_VALIDO" "$SEM_PY:$PATH" "erro interno do juiz"
 rm -rf "$SEM_PY" "$ERR_TMP"
 
-# A forma que barra: o hook do safety-net no settings.json vizinho (claude/ no kit, .claude/ no
+# A forma que barra: o hook do safety-net no settings.json vizinho (pecas/claude/ no kit, .claude/ no
 # projeto) tem "onFailure": "block". Sem ele, o Claude Code deixa passar o comando quando o hook nao
 # inicia, estoura o tempo ou sai com codigo diferente de 0 e 2.
 SETTINGS_VIZINHO="$DIR/../settings.json"

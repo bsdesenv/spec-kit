@@ -10,7 +10,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "prepack": "python3 gerar-historico.py"
+    "prepack": "python3 manutencao/gerar-historico.py"
   },
   "repository": {
     "type": "git",
@@ -22,15 +22,8 @@
   },
   "files": [
     "bin/",
-    "claude/",
-    "opencode/",
-    "hooks/",
-    "mcp/",
-    "memory/",
+    "pecas/",
     "skills/",
-    "spec/",
-    "ci/",
-    "scripts/projeto/",
     "instalador/",
     "historico/",
     "instalar.py",

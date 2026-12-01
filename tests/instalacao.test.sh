@@ -31,15 +31,15 @@ conferir() {
 }
 
 # O kit na pasta de cima: o HEAD do kit, com o instalar.py, o motor, o atualizar.py, o maquina.json
-# e o claude/settings.json de agora, que são o que se testa e não são peças do manifesto (o clone
+# e o pecas/claude/settings.json de agora, que são o que se testa e não são peças do manifesto (o clone
 # segue limpo para o --aplicar).
 P="$T/projetos"
 mkdir -p "$P"
 git clone -q "$KIT" "$P/spec-kit"
-for f in instalar.py atualizar.py maquina.json claude/settings.json; do cp "$KIT/$f" "$P/spec-kit/$f"; done
+for f in instalar.py atualizar.py maquina.json pecas/claude/settings.json; do cp "$KIT/$f" "$P/spec-kit/$f"; done
 rm -rf "$P/spec-kit/instalador"
 cp -R "$KIT/instalador" "$P/spec-kit/instalador"
-mkdir -p "$P/spec-kit/scripts" && cp -R "$KIT/scripts/projeto" "$P/spec-kit/scripts/projeto"
+rm -rf "$P/spec-kit/pecas/scripts" && cp -R "$KIT/pecas/scripts" "$P/spec-kit/pecas/scripts"
 rm -rf "$P/spec-kit/instalador/__pycache__"
 # O clone passa a ter o working tree do kit como commit: a instalação recusa kit sujo em peça do
 # manifesto, e o que este harness copia é a versão que ele quer testar.

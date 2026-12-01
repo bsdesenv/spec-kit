@@ -104,13 +104,13 @@ conferir "o registro guarda a base da v1.5.1" "$BASE151" "$2"
 conferir "o diagnóstico da v1.5.1 vê a peça adaptada" 1 \
   "$(grep -c 'adaptada 1 ' "$T/diag151.out")"
 
-# 3. O pacote do HEAD: o clone do HEAD com o atualizar.py, o gerar-historico.py, o package.json e o
+# 3. O pacote do HEAD: o clone do HEAD com o atualizar.py, o manutencao/gerar-historico.py, o package.json e o
 # verificar-entrega.test.sh de agora por cima. O harness do portão passou a detectar a etapa
 # preambulo no portão ao lado, porque o portão é instância e não é atualizado; sem isso, o teste
 # novo quebraria num projeto antigo. O npm pack roda o prepack de verdade e gera o historico/.
 H="$T/head"
 git clone -q "$KIT" "$H"
-for f in atualizar.py gerar-historico.py package.json scripts/projeto/verificar-entrega.test.sh instalador/ui.py instalador/problemas.py; do mkdir -p "$H/$(dirname "$f")"; cp "$KIT/$f" "$H/$f"; done
+for f in atualizar.py manutencao/gerar-historico.py package.json pecas/scripts/verificar-entrega.test.sh instalador/ui.py instalador/problemas.py; do mkdir -p "$H/$(dirname "$f")"; cp "$KIT/$f" "$H/$f"; done
 mkdir -p "$T/pacote"
 (cd "$H" && npm pack --pack-destination "$T/pacote") > "$T/pack.out" 2>&1
 conferir "o npm pack do HEAD sai" 0 $?
@@ -169,10 +169,10 @@ conferir "a cópia adaptada está no backup" 0 $?
 [ -f "$A/.claude/medir-mcp.py" ]
 conferir "o .claude/medir-mcp.py entra" 0 $?
 conferir "o medir-mcp instalado é o do pacote" \
-  "$(git hash-object "$PKG/claude/medir-mcp.py")" "$(git hash-object "$A/.claude/medir-mcp.py")"
+  "$(git hash-object "$PKG/pecas/claude/medir-mcp.py")" "$(git hash-object "$A/.claude/medir-mcp.py")"
 
 # O kit.json fica com a versao do pacote, a porta npm, e sem o registro antigo de adaptacao.
-KJINFO=$(python3 - "$A/spec/_fontes/kit.json" "$PKG/package.json" "$PKG/claude/statusline.py" <<'PY'
+KJINFO=$(python3 - "$A/spec/_fontes/kit.json" "$PKG/package.json" "$PKG/pecas/claude/statusline.py" <<'PY'
 import hashlib
 import json
 import sys
