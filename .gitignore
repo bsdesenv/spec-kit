@@ -14,7 +14,7 @@ Thumbs.db
 __pycache__/
 
 # Resultados das rodadas de avaliação: ficam na máquina que rodou
-avaliacao/*/resultados/
+manutencao/avaliacao/*/resultados/
 
 # Pacote npm: o histórico e o tarball saem do prepack, não se versionam
 /historico/
@@ -26,4 +26,4 @@ docs/estudos/
 # Sobras do harness do safety-net morto sem limpar, e o log da trava quando ela roda no próprio kit
 /.safety-net-arvore.*/
 /.safety-net-repo.*/
-/claude/hooks/safety-net.log
+/pecas/claude/hooks/safety-net.log

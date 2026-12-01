@@ -7,7 +7,7 @@
 # O git passa o remoto em $1 e, na entrada, uma linha por ref: local, sha local, remota, sha remoto.
 # Sobe o que o remoto ainda não tem: os commits do sha local fora das branches que se conhecem dele.
 zero=0000000000000000000000000000000000000000
-trava="$(git rev-parse --show-toplevel)/scripts/kit/verificar-generico.sh"
+trava="$(git rev-parse --show-toplevel)/manutencao/verificar-generico.sh"
 st=0
 while read -r _ local _ _; do
   [ "$local" = "$zero" ] && continue  # apagar uma ref não sobe conteúdo

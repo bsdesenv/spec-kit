@@ -5,11 +5,11 @@
 # trava: cada exceção nova se justifica aqui, num comentário, e passa pela revisão do commit.
 
 # O harness do commit-msg prova que a marca de IA é recusada e que a coautoria humana passa.
-hooks/versionamento.test.sh:noreply@anthropic\.com
-hooks/versionamento.test.sh:fulana@exemplo\.com
+pecas/hooks/versionamento.test.sh:noreply@anthropic\.com
+pecas/hooks/versionamento.test.sh:fulana@exemplo\.com
 
 # Usuário de mentira num caminho de teste.
-claude/medir-consumo.test.py:/home/x/
+pecas/claude/medir-consumo.test.py:/home/x/
 
 # O endereço e o nome do pacote do próprio kit.
 *:bsdesenv/spec-kit
