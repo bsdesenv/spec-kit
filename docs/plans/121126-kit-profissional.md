@@ -94,7 +94,7 @@ A sincronização entre runtimes sai para o container de desenvolvimento. Os dem
 | Modo | Para quem | Como funciona |
 |---|---|---|
 | `repo` | Projeto próprio | A camada vai no git do projeto, e o `spec-acompanha` roda em modo stage |
-| `paralelo` | Instituição sem autorização | Um repositório só da camada (`git --git-dir=.git-ia --work-tree=.`), escondido do repositório principal por `.git/info/exclude`, que é local e nunca vai para commit. Dá histórico, diff e recuperação sem tocar no repositório da instituição; o remoto privado é opcional |
+| `paralelo` | Empresa sem autorização | Um repositório só da camada (`git --git-dir=.git-ia --work-tree=.`), escondido do repositório principal por `.git/info/exclude`, que é local e nunca vai para commit. Dá histórico, diff e recuperação sem tocar no repositório da empresa; o remoto privado é opcional |
 | `nenhum` | Quem recusa os dois | O `backup.sh` de hoje |
 
 O `pre-commit`, o `spec-acompanha`, o `backup` e a checagem 7B do `analyze` leem o modo no
@@ -225,7 +225,7 @@ foi aprovado.
 |---|---|---|
 | F0 | Linha de base de 30 dias nos dois projetos próprios; CI do kit rodando os harnesses atuais | O CI está verde no `main` e a linha de base está gravada |
 | F1 | `kit.json`, configuração fora do código, pergunta de versionamento (3 modos), mecanismo de migração e a migração 0001 | Nenhum script tem bloco "a preencher"; há fixture por modo; instalação e atualização foram provadas nos dois projetos |
-| F2 | Marketplace e plugins; sincronização entre runtimes no container; aviso de defasagem; hooks em `${CLAUDE_PLUGIN_ROOT}`; travas aceitando o namespace do plugin; opencode conforme D1 | Um projeto é instalado só por plugin mais `instalar`; a atualização 1.0 → 1.1 acontece por migração; um projeto da instituição roda no modo `paralelo` |
+| F2 | Marketplace e plugins; sincronização entre runtimes no container; aviso de defasagem; hooks em `${CLAUDE_PLUGIN_ROOT}`; travas aceitando o namespace do plugin; opencode conforme D1 | Um projeto é instalado só por plugin mais `instalar`; a atualização 1.0 → 1.1 acontece por migração; um projeto da empresa roda no modo `paralelo` |
 | F3 | Os níveis N0, N1 e N2, o modo série do validador e o arquivamento; o experimento do advisor corre junto com a F4 | O validador tem fixtures dos 3 níveis; a decisão do experimento está registrada no `roteamento` |
 | F4 | Régua de orçamento, `prompt-audit` e evals; a meta numérica sai do inventário | A régua está no CI; as evals não regridem; o preâmbulo medido caiu |
 | F5 | Checagem por arquivo, `/goal` gerado, critérios congelados, onda por sessão e o ledger | Retrabalho e custo por entrega medidos contra a F0 |
@@ -248,7 +248,7 @@ foi aprovado.
   `mcpServers` e `permissionMode`. Hoje o kit não usa nenhum dos três.
 - **Hooks de git.** O plugin não os instala: quem instala é a migração, e o `SessionStart` confere
   o hash.
-- **Escopo do plugin nos projetos da instituição.** Escopo `user` ou `local`. O escopo `project`
+- **Escopo do plugin nos projetos da empresa.** Escopo `user` ou `local`. O escopo `project`
   exige o `settings.json` commitado.
 - **Memórias semente.** O plugin não carrega memória, então a skill `instalar` continua copiando.
 - **Medidor.** O medidor precisa conhecer o advisor e os agentes com namespace.

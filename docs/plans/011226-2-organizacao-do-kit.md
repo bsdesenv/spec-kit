@@ -98,10 +98,11 @@ risco do plano.
 | T4 | As chaves novas do `historico-legado` | T2 | `gerar-historico.test.py` com a peça movida |
 | T5 | A documentação: a árvore e as referências da `DOCUMENTACAO.md`, os roteiros, o README | T3 | `verificar-links` verde |
 | T6 | As provas 2 a 5 da seção 5 | T3, T4 | os diagnósticos iguais |
-| T7 | O pacote recusa o `historico/` que não bate com o git, mesmo sem o `prepack` | — | `empacotamento.test.sh` com `ignore-scripts=true` e um `historico/` velho |
+| T7 | ~~O `historico/` velho de uma máquina não chega ao registro~~ Feito: o `package.json` exige proveniência, e o `npm publish` fora do CI para com `EUSAGE` antes de enviar nada. O pacote não roda código no `npm pack` com `ignore-scripts`, então a trava fica na publicação | — | `publicacao.test.sh`, com mutação; provado no npm 10 e no 11 contra um registro falso |
 
 ## 7. Registro
 
 | Data | O que | Commit |
 |---|---|---|
-| 01/12/2026 | Análise e plano; o `.log` fora do pacote já na v1.6.0 | |
+| 01/12/2026 | Análise e plano; o `.log` fora do pacote já na v1.6.0 | `02e9714` |
+| 01/12/2026 | T7: a publicação só pelo CI | |

@@ -18,7 +18,7 @@ token.
 | Árvore de hoje (`main` e `desenv`) | Limpa, só as exceções do `verificar-generico.permitidos` |
 | Versões antigas de arquivo | Nomes de outros projetos, caminhos do servidor e um usuário pessoal em link |
 | Mensagens de commit | Nomes de outros projetos em 8 commits e 77 linhas de marca de ferramenta de IA |
-| Autor e committer | O e-mail pessoal em todos os commits e tags, e um e-mail institucional no primeiro |
+| Autor e committer | O e-mail pessoal em todos os commits e tags, e outro e-mail no primeiro |
 | Chaves, tokens e senhas | Nenhum, em versão nenhuma |
 | GitHub | 0 PR, 0 issue, 75 execuções de CI com log |
 
@@ -32,8 +32,11 @@ inteiro, que vira público junto com o repositório, ela nunca olhou.
 | D1 | Repositório novo em vez de reescrever o atual | dono, com a recomendação | Reescrever tira só o que a lista conhece; o repositório novo expõe só o que se audita inteiro. O antigo fica privado, renomeado |
 | D2 | O histórico público começa na v1.5.1, não num commit só | delegada ao sênior | O experimento de atualização e a migração provam a subida a partir da tag anterior; sem ela, a prova some. A árvore da v1.5.1 passa limpa na auditoria e entra sem os planos, que vêm da `main` |
 | D3 | `main` num commit só sobre a v1.5.1; os commits da `desenv` um a um | delegada ao sênior | As 134 versões intermediárias ficam fora; os commits recentes já passaram pela trava com a lista e são revistos de novo na faixa |
-| D4 | Autoria pelo e-mail noreply do GitHub | dono | O nome fica, que é autoria; o e-mail pessoal e o institucional saem |
+| D4 | Autoria pelo e-mail noreply do GitHub | dono | O nome fica, que é autoria; os e-mails saem |
 | D5 | Publicação no npm, pelo CI, com aprovação por 2FA | dono | O pacote não leva conteúdo do histórico antigo, só hashes |
+| D6 | O e-mail da conta do npm fica nos metadados do pacote | dono | O npm publica o e-mail de todo mantenedor; é a identidade de quem desenvolve o kit |
+| D7 | Nenhum outro projeto, dado ou credencial no kit, hoje nem no futuro, nem nos scripts, testes e exceções públicos | dono | A trava não pode ser ela mesma o vazamento: o que ela protege mora só na lista local, e os testes usam nomes inventados |
+| D8 | Sem nova reescrita do histórico público | dono | A auditoria não achou chave, senha, dado pessoal nem nome que identifique; o que vier depois, a trava barra |
 
 ## 3. O que se fez
 
@@ -63,8 +66,7 @@ inteiro, que vira público junto com o repositório, ela nunca olhou.
    vale pelas exceções que trazia: o endereço de um repositório privado no README e nas exceções da
    v1.5.1, e o identificador de caso nas árvores de antes da correção. Os dois saíram de toda árvore
    na montagem; o README não é peça, e nenhum hash de peça mudou. Depois disso, a varredura inteira
-   (545 blobs, 21 commits, a tag) só acha o endereço do próprio kit, o nome do ambiente sem endereço
-   e o titular do copyright.
+   (545 blobs, 21 commits, a tag) não acha nada fora do que o dono aceitou.
 4. O `empacotamento.test.sh` esperava no tarball o conteúdo de toda versão do histórico; passou a
    descontar a versão legada só com o hash, como o gerador faz. O `testar.sh` saiu verde no
    repositório novo.
@@ -123,11 +125,30 @@ relação com o antigo. Clone de novo.
    `npm audit signatures` com assinatura e atestado verificados, e o `npx @bsdesenv/spec-kit@1.6.0`
    num projeto de exemplo responde a versão e simula a instalação sem escrever nada.
 
-## 7. Registro
+## 7. Depois da publicação: a auditoria de tudo o que é público
+
+Com a v1.6.0 no npm, a varredura passou por tudo o que alguém de fora vê: cada versão de arquivo do
+histórico público, as mensagens e a autoria dos commits e das tags, os logs do CI, os artefatos do
+Pages, o site no ar, as versões do pacote no npm e o atestado de proveniência. As imagens foram vistas
+uma a uma, com os metadados, porque a trava não lê texto em imagem. O critério foi a lista local sem
+as exceções, os padrões de segredo, de dado pessoal, de domínio de órgão e de pasta de servidor, e os
+nomes dos projetos ao lado do kit. Nenhuma chave, senha, token ou dado pessoal.
+
+O que ficou para não depender de lembrar:
+
+- A trava barra segredo, dado pessoal, domínio de órgão público e pasta de projeto no servidor sem
+  precisar de lista, e por isso também no CI.
+- Com a lista e o `spec-kit.vizinhos`, todo projeto ao lado do kit tem de estar coberto pela lista:
+  projeto novo barra o commit e o push até ganhar um termo.
+- O `package.json` exige proveniência: o pacote só se publica pelo CI.
+- No GitHub, a varredura de segredos e o bloqueio de push com segredo estão ligados.
+
+## 8. Registro
 
 | Data | O que | Commit |
 |---|---|---|
 | 01/12/2026 | Auditoria, decisões e o mecanismo, na `desenv` | `2fbacb6`, `2bf5813`, `dfa13e4` |
 | 01/12/2026 | O repositório novo, privado, com o legado e o teste do empacotamento | `25ae9e8`, `af4e27d` |
 | 01/12/2026 | O log local fora do pacote, a v1.6.0 e a tag | `0d63cc3`, `8c8b027`, `v1.6.0` |
-| 01/12/2026 | A v1.6.0 no npm, com proveniência, e o selo de volta ao README | |
+| 01/12/2026 | A v1.6.0 no npm, com proveniência, e o selo de volta ao README | `9edd166` |
+| 01/12/2026 | A auditoria de tudo o que é público e as travas que ela deixou | |

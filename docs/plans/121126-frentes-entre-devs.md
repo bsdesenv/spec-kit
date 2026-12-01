@@ -6,7 +6,7 @@
 > Faz parte do [programa kit profissional](121126-kit-profissional.md): os hubs entram na F1, a
 > trava nos dois runtimes na F2, o validador e o trailer na F3.
 > **A amostra vem de uma cópia local desatualizada de um projeto com dois devs.** Ela dá uma noção, não a medida, e
-> é preciso validar na máquina onde os projetos da instituição rodam.
+> é preciso validar na máquina onde os projetos da empresa rodam.
 
 ## 1. O problema
 
@@ -142,7 +142,7 @@ Cada commit leva o trailer `Tarefa: T-xxx`, no mesmo molde do `Spec-OK:`. O vali
 Isso dá três ganhos:
 
 1. Ninguém edita status à mão, então o arquivo do plano não conflita.
-2. Funciona na instituição: a `spec/` não vai para o repositório, mas a mensagem de commit vai.
+2. Funciona na empresa: a `spec/` não vai para o repositório, mas a mensagem de commit vai.
 3. O fim fica objetivo: todos os trailers estão no main e o fechamento foi feito.
 
 O `commit-msg` cobra o trailer nos branches `frente/*`, com fixture.
@@ -204,13 +204,13 @@ Isto é recomendação, não trava:
   - `passa-frente-unica-com-motivo`.
 - **Trava de frente**, com fixture nos dois runtimes.
 - **`commit-msg`** cobrando o trailer, com fixture.
-- **Prova real:** um plano de 2 devs num projeto da instituição, na máquina certa. A medida é
+- **Prova real:** um plano de 2 devs num projeto da empresa, na máquina certa. A medida é
   quantos arquivos os dois tocam e quantos conflitos de merge acontecem, antes (pelo histórico) e
   depois.
 
 ## 8. Decisões do usuário
 
-- **DU-1.** Na instituição, o plano compartilhado vai para um repositório privado da camada (modo
+- **DU-1.** Na empresa, o plano compartilhado vai para um repositório privado da camada (modo
   `paralelo`, com remoto) ou para uma issue do GitLab?
 - **DU-2.** O outro dev usa o kit? Se não usa, o cartão da frente dele precisa se explicar sozinho,
   para quem não tem a `spec/`.
@@ -272,7 +272,7 @@ O mercado trabalha com branch por mudança. GitHub Flow, DORA, GitLab e o própr
 
 Há dois níveis de adoção:
 
-- **Mínimo**, que cabe em qualquer regra da instituição: o branch por pessoa acaba, e entram
+- **Mínimo**, que cabe em qualquer regra da empresa: o branch por pessoa acaba, e entram
   branches curtos por mudança, com MR para o branch de integração. Ramo de ambiente só recebe promoção, nunca
   trabalho direto.
 - **Completo:** um ramo de integração protegido, com deploy por pipeline e tag.
@@ -323,9 +323,9 @@ Vêm do usuário e da cópia local, que está desatualizada:
 Se a documentação técnica não puder entrar no repositório, ela vai para uma camada compartilhada,
 que pode ficar em dois lugares:
 
-- **GitLab da instituição:** a informação fica sob custódia da instituição e sobrevive a troca de
+- **GitLab da empresa:** a informação fica sob custódia da empresa e sobrevive a troca de
   equipe.
-- **GitHub pessoal:** põe informação institucional numa conta pessoal. É um risco de governança,
+- **GitHub pessoal:** põe informação da empresa numa conta pessoal. É um risco de governança,
   independente da questão da IA.
 
 ### Pendências
