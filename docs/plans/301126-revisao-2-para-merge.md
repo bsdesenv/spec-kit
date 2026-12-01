@@ -1,6 +1,6 @@
 # Segunda revisão da `desenv` antes do merge: achados julgados e plano de correção
 
-> 30/11/2026 · kit `spec-kit` · status: executado, na `main` em 30/11/2026 · branch `desenv` (82 commits à frente da `main`, base `792e428`)
+> 30/11/2026 · kit `spec-kit` · status: executado, na `main` em 30/11/2026; a onda 2 executada em 01/12/2026, na `desenv` · branch `desenv` (82 commits à frente da `main`, base `792e428`)
 > Relacionado: [revisão para o merge](291126-revisao-para-merge.md) (R1–R16, executada), [instalador por npx](271126-instalador-npx.md), [escolha de modelos por harness](281126-escolha-de-modelos-por-harness.md) e [ajustes de engenharia](281126-ajustes-de-engenharia.md).
 > Pronto quando: a onda 0 estiver fechada, a onda 1 corrigida ou adiada com registro neste plano, as decisões D1–D6 respondidas, `sh testar.sh` verde em Python 3.12 e 3.8 e o CI verde na `desenv`.
 
@@ -674,6 +674,9 @@ git -C "$R" add -A && (cd "$R" && sh "$K/scripts/kit/verificar-generico.sh")  # 
 | 30/11/2026 | Merge na `main` por fast-forward, a pedido do dono | CI da `main` conferido pelo `gh` |
 | 30/11/2026 | Push da `desenv` e CI | As duas rodadas verdes no `913d738`: Python 3.8 no ubuntu-22.04 e 3.12 no ubuntu-24.04 |
 | 30/11/2026 | Portão: suíte em 3.12 e 3.8, trava na árvore, nas mensagens de `main..HEAD` e no histórico, `diff --check`, e instalação pelo tarball num projeto vazio | 47/47 nos checkpoints `eccafdf`, `5344ec6` e `5f9fa3c`; `npx --package=<tarball> spec-kit instalar` sai 0, com 115 arquivos e `atualizar` em dia |
+| 01/12/2026 | Autoria: o commit de 20/11 que ficara como "Dev Teste" na `main` foi reescrito para o dono, a pedido dele. Os 130 commits seguintes ganharam hash novo, e as 9 citações de hash nos planos foram trocadas pelo novo no mesmo passo. Push forçado da `main` e da `desenv`, com `--force-with-lease`, e backup do repositório antes | Árvore igual a menos das 9 citações; nenhum "Dev Teste" na `main` nem na `desenv`; as tags não contêm o commit e não mudaram |
+| 01/12/2026 | Escolha única sem bolinha, a pedido do dono: só o `❯` e a opção em destaque | `a2e6062`; o desenho sem `●`/`○` e o destaque com cor, vermelhos com o código antigo |
+| 01/12/2026 | Onda 2, um commit por item: S30 `52a6a76`, S28 `ed2f077`, S27 `fe288ab`, S26 `42b13a6`, S25 `bc01d58`, S24 `c54e04e`, S23 `37a4a83`, S29 `8e1fb56`, S20 `10bb293`, S22 `fcccd06`, S21 `caf4ecd` e `afe752f` | Cada prova nova falha com a correção revertida, menos as estruturais (S29, S30). Suíte em 3.12 e 3.8: 48/48 no `42b13a6`, 49/49 no `fcccd06` e no `afe752f` |
 
 ---
 
@@ -696,7 +699,18 @@ git -C "$R" add -A && (cd "$R" && sh "$K/scripts/kit/verificar-generico.sh")  # 
 - **Com a mescla antiga do S4, o `remover` também perdia** o reconhecimento do agente e do `opencode.json` gravados pelo kit.
 - **O `npm pack` pula o `prepack` quando o `~/.npmrc` tem `ignore-scripts = true`,** como na máquina de quem lança. Ele empacota o `historico/` que estiver na pasta, e a prova do tarball pegou um pacote velho, que o `instalar` recusou como kit alterado. O portão do checklist passou a ser o próprio `python3 gerar-historico.py` (`e5013ab`).
 
-**A autoria dos commits.** O `/etc/environment` da máquina, que o root gravou em 13/11, aponta o `GIT_CONFIG_GLOBAL` para o `~/.config/git/config`, e o git passa a ignorar o `~/.gitconfig`, onde está a identidade do dono. O arquivo apontado tinha uma identidade de teste ("Dev Teste", com e-mail de exemplo), e todo commit feito pelo agente saía com ela. Agora a identidade do dono está no arquivo global e no `.git/config` local deste clone. Recriado o container, o local protege este repositório, mas o global volta ao que a montagem gravar: a correção de raiz é na montagem do ambiente. Um commit de 20/11, já na `main`, ficou como "Dev Teste".
+**A autoria dos commits.** O `/etc/environment` da máquina, que o root gravou em 13/11, aponta o `GIT_CONFIG_GLOBAL` para o `~/.config/git/config`, e o git passa a ignorar o `~/.gitconfig`, onde está a identidade do dono. O arquivo apontado tinha uma identidade de teste ("Dev Teste", com e-mail de exemplo), e todo commit feito pelo agente saía com ela. Agora a identidade do dono está no arquivo global e no `.git/config` local deste clone. Recriado o container, o local protege este repositório, mas o global volta ao que a montagem gravar: a correção de raiz é na montagem do ambiente. O commit de 20/11 que ficara como "Dev Teste" na `main` foi reescrito em 01/12/2026 (seção 16).
+
+**Onda 2, onde a execução saiu do plano:**
+
+- **S21, a categoria sem o resto do S32.** A pendência ganhou `categoria` onde nasce, e no `remover` também o `problema`, o id do roteiro. No `instalar`, o id ainda sai do texto, como o S32 descreve: fica para a onda 3. A ajuda da pergunta de extras já estava enxuta desde a rodada das perguntas em linguagem simples.
+- **S22, o filtro vale para toda escolha única com mais de 10 opções.** "decidir depois" aparece com qualquer filtro, e Backspace apaga o filtro antes de voltar à pergunta anterior.
+- **S23, o "cancelar" do menu já avisava** desde a volta nas perguntas. Faltavam o Esc e o Ctrl-C, no `instalar` e no `remover`.
+- **S24, no clone vale o `git describe`.** O `package.json` de um clone já traz a versão que ainda não saiu.
+- **S25 também no `atualizar`.** O backup dele fazia o `chmod` depois de escrever; agora nasce `0600`. A repetição no tar vinha também do `.gitignore`, que entrava uma vez por linha tirada.
+- **S26, os falsos dos testes passaram a cumprir o contrato.** Os `atualizar.py` falsos não tinham `GIT` nem `alteradas`, e o `except AttributeError` antigo engolia a falta. O experimento do `tests/atualizar.test.py` passou a copiar o `instalador/` inteiro para o clone.
+- **S27 em todo o kit, não só no `atualizar.py`:** 43 `open()` em 12 arquivos. A prova lê o código, porque o Python 3.7+ força UTF-8 no locale C, e a máquina de teste nem sempre tem um locale latin-1.
+- **S29, o texto de `opcionais.custo` também não era usado.** Os itens do README já tinham sido corrigidos antes.
 
 **Pedido do dono durante a execução:** a marcação da escolha múltipla (`◉` e `○`) era difícil de ler. Ele preferiu um X ou um check e escolheu, entre três desenhos, `[✓]` e `[ ]`. O marcado sai em verde, e o desmarcado, esmaecido fora do cursor. O rodapé conta os marcados, e as dicas se alinham (`afd164f`).
 
