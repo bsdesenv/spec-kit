@@ -4,7 +4,7 @@ Uma seção por versão, e cada versão é uma tag. O `atualizar.py` grava a ver
 (`spec/_fontes/kit.json`) quando todas as cópias diretas ficam em dia, e o `aviso-kit.py` avisa o
 usuário, na abertura da sessão, quando sai tag mais nova.
 
-## Não lançado
+## v1.6.0 (01/12/2026)
 
 Quem atualiza regrava a linha de base do consumo depois (`python3 .claude/medir-consumo.py --dias <n>
 --gravar-baseline`): a base antiga não tem a taxa de acerto do cache.
