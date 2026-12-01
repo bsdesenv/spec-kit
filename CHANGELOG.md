@@ -20,6 +20,10 @@ usuário, na abertura da sessão, quando sai tag mais nova.
   ao sair; morto sem chance de limpar, a rodada seguinte apaga as que passaram de uma hora.
 - **Os desenhos do README se leem na largura da página.** O caminho de cada tarefa, o grafo e as
   frentes ganharam letra maior, mais contraste e menos texto; a explicação fica no próprio README.
+- **Para quem mantém o kit: a versão não fica para trás em lugar nenhum.** O portão de versão roda
+  também no push da tag, antes de ela chegar ao remoto, e confere, além do `package.json`, do
+  CHANGELOG e dos comandos das docs, o `PROBLEMAS.md`, a abertura no terminal do site e a imagem
+  dele, que o `manutencao/gerar-instalador-png.py` gera a partir do site com a versão gravada.
 - **Para quem mantém o kit: a trava de genérico ficou mais larga.** Sem lista, e também no CI, ela
   barra segredo (chave, token, chave privada, senha dentro de URL), CPF, CNPJ, celular, domínio de
   órgão público e pasta de projeto no servidor. Com a lista local, barra o commit e o push quando um

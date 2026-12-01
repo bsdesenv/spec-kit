@@ -185,7 +185,8 @@ print(kj.get("versao", "-"), kj.get("porta", "-"), reg, "v" + pk["version"], kit
 PY
 )
 set -- $KJINFO
-conferir "o kit.json fica na versão do pacote (v1.6.0)" v1.6.0 "$4"
+VERSAO_KIT=v$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["version"])' "$KIT/package.json")
+conferir "o kit.json fica na versão do pacote ($VERSAO_KIT)" "$VERSAO_KIT" "$4"
 conferir "o kit.json fica com a versão do pacote" "$4" "$1"
 conferir "o kit.json fica com a porta npm" npm "$2"
 conferir "o kit.json sai sem o registro antigo de adaptação" sem-registro "$3"

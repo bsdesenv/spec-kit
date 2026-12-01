@@ -18,7 +18,7 @@ Funções:
 - barra(atual, total, largura)        "████░░  14/17" (ASCII sem TTY)
 - autor(kit)                          o titular do LICENSE, ou "spec-kit"
 - abertura(kit, versao, verbo)        o painel de apresentação, só do instalar num terminal
-- linha_de_abertura(versao, operacao) ">_ spec-kit v1.6.0 · remoção": a abertura nos outros casos
+- linha_de_abertura(versao, operacao) ">_ spec-kit vX.Y.Z · remoção": a abertura nos outros casos
 - simbolo(tipo)                       "✓" (ok), "!" (aviso), "✗" (erro), "·" (ja), "○" (plano),
                                       "◆" (feito), "◇" (andamento)
 - largura(saida)                      colunas para envolver: piso 60, teto 100; 80 sem TTY
@@ -390,7 +390,7 @@ def abertura(kit, versao, verbo="instalação do ambiente de IA", saida=None, er
 
 
 def linha_de_abertura(versao, operacao, saida=None, erro=None):
-    """Uma linha só: no TTY, a placa do logo e "spec-kit v1.6.0 · remoção"; sem TTY, só o texto. O
+    """Uma linha só: no TTY, a placa do logo e "spec-kit vX.Y.Z · remoção"; sem TTY, só o texto. O
     painel inteiro é do instalar num terminal: no pipe, no remover e no atualizar, ele empurrava o
     que importa para fora da tela."""
     texto = "spec-kit" + ((" " + versao) if versao else "") + " · " + operacao

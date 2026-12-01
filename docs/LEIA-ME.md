@@ -103,6 +103,19 @@ atualiza: o que muda no projeto e o que ele precisa fazer. O commit da versão l
 tag sai nele. Depois do push, o CI roda duas vezes, no `main` e na tag: a versão só está lançada com
 as duas verdes. É da tag que o `aviso-kit` dos projetos parte para dizer que há versão nova.
 
+**O commit da versão** leva, todos na versão nova:
+
+1. o `version` do `package.json`, e o título `## vX.Y.Z (dd/mm/aaaa)` no lugar de "Não lançado";
+2. cada `npx @bsdesenv/spec-kit@X.Y.Z` das docs, do shim e do site, e a abertura `vX.Y.Z` no terminal
+   do site;
+3. o `PROBLEMAS.md` e a imagem do terminal, refeitos: `python3 problemas.py --markdown > PROBLEMAS.md` e
+   `python3 manutencao/gerar-instalador-png.py`, que gera a imagem a partir do terminal do site e grava
+   nela a versão.
+
+Ninguém precisa lembrar disso: o `verificar-versao.sh` confere os três, diz arquivo e linha do que
+ficou para trás, e roda no `pre-push` da tag, antes de ela existir no remoto, e de novo no
+`publicar.yml`, antes do npm. Para conferir antes da tag: `sh manutencao/verificar-versao.sh vX.Y.Z`.
+
 **Antes da tag, na máquina que tem a lista local**, rode `python3 manutencao/gerar-historico.py` e
 `sh manutencao/verificar-generico.sh --historico`, e os dois têm de sair 0. O primeiro é o mesmo
 prepack que o CI roda: confere cada versão das peças com a lista. O segundo confere o `historico/`

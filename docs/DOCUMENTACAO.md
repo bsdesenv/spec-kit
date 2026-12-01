@@ -1265,8 +1265,8 @@ kit, como nos roteiros.
 | npm | `npx @bsdesenv/spec-kit@1.6.0 instalar` e `npx @bsdesenv/spec-kit@1.6.0 atualizar` | O `npx` baixa o pacote e o shim [`bin/spec-kit.mjs`](../bin/spec-kit.mjs) repassa ao Python; não há kit clonado |
 | Agente | A frase da [seção 5.3](#53-o-comando) | O agente lê o roteiro e chama o `instalar` nos Passos 2, 6 e 7; o passo a passo é do [`COMO-REPLICAR.md`](../COMO-REPLICAR.md) |
 
-A versão é sempre fixa, `@1.6.0`, nunca `@latest`: a mesma do [`package.json`](../package.json), da
-tag e do [`CHANGELOG.md`](../CHANGELOG.md). Na instalação, a única parte que usa rede é o download que
+A versão é sempre fixa, nunca `@latest`: a mesma do [`package.json`](../package.json), da tag e do
+[`CHANGELOG.md`](../CHANGELOG.md). Na instalação, a única parte que usa rede é o download que
 o próprio `npx` faz; o `instalar` não usa.
 
 O shim resolve sozinho `caminho`, `--version` e `--help` e, antes de repassar, confere a plataforma
@@ -1356,7 +1356,7 @@ spec-kit --help | --version
 
 Num terminal, o `instalar` abre com uma caixa: versão, o que o kit é, o que ele instala, o
 repositório, a licença e o autor (lido do `LICENSE`). Em pipe, chamado pelo `atualizar`, no
-`atualizar` e no `remover`, a abertura é uma linha só, `spec-kit v1.6.0 · remoção`: a caixa
+`atualizar` e no `remover`, a abertura é uma linha só, `spec-kit vX.Y.Z · remoção`: a caixa
 empurrava para fora da tela o plano do que sai. As perguntas são
 menus: `↑/↓` move, espaço marca (`runtimes` e módulos), Enter confirma, `←` ou Backspace volta à
 pergunta anterior (com a resposta dada como padrão; no modo linha, `<`), Esc/Ctrl-C cancela. Na
@@ -1571,8 +1571,9 @@ versão aprovada pelo stage leva o atestado de proveniência, confere-se na prim
 stage foram descartados: o primeiro sai de uma árvore local, sem o `testar.sh` e o portão de versão
 do CI, e o segundo não tem portão humano.
 
-A versão desta documentação também é 1.6.0. Se outro lançamento vier antes, o commit de versão troca
-tudo junto, e o `verificar-versao.sh` pega o que faltar.
+Os comandos desta documentação citam a versão do `package.json`. O commit de versão troca tudo junto,
+e o `verificar-versao.sh` barra a tag, no push e no CI, se algum texto ou a imagem do terminal ficar
+para trás.
 
 ### 16B.10. O remover
 

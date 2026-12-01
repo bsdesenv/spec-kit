@@ -347,6 +347,23 @@ conferir "hook: o remoto fica onde estava" 0 $?
 git push -q origin --delete naoexiste > /dev/null 2>&1
 git push -q origin HEAD~2:refs/heads/outra > "$T/out" 2> "$T/err"
 conferir "hook: branch nova com o que o remoto já tem passa" 0 $?
+# A tag de versão só sobe com tudo na versão dela: o portão de versão roda sobre a árvore da tag.
+cp "$KIT/manutencao/verificar-versao.sh" manutencao/
+git checkout -q -b versao HEAD~2
+printf '{\n  "version": "2.0.0"\n}\n' > package.json
+printf '# Changelog\n\n## v2.0.0 (01/12/2026)\n' > CHANGELOG.md
+git add package.json CHANGELOG.md && git commit -q -m "chore: v2.0.0" > /dev/null 2>&1
+git tag -a v2.0.1 -m v2.0.1
+git push -q origin v2.0.1 > "$T/out" 2> "$T/err"
+conferir "hook: tag de versão que não bate com o package.json não sobe" 1 $?
+grep -q 'package.json:2: version 2.0.0, mas a tag é v2.0.1' "$T/out" "$T/err"
+conferir "hook: e a saída diz o que não bate" 0 $?
+conferir "hook: o remoto fica sem a tag" "" "$(git --git-dir="$T/remoto.git" tag -l v2.0.1)"
+git tag -a v2.0.0 -m v2.0.0
+git push -q origin v2.0.0 > "$T/out" 2> "$T/err"
+conferir "hook: tag de versão que bate sobe" 0 $?
+git tag marco && git push -q origin marco > "$T/out" 2> "$T/err"
+conferir "hook: tag que não é de versão não passa pelo portão de versão" 0 $?
 
 printf 'verificar-generico: %s ok, %s falha(s)\n' "$ok" "$falhas"
 [ "$falhas" -eq 0 ]

@@ -30,7 +30,7 @@ montar() {
   mkdir -p "$T/$1/skills/ambiente-ia" "$T/$1/bin" "$T/$1/docs/site"
   printf '{\n  "name": "@bsdesenv/spec-kit",\n  "version": "1.2.3"\n}\n' > "$T/$1/package.json"
   printf '# Changelog\n\n## v1.2.3 (27/11/2026)\n\n- nada\n' > "$T/$1/CHANGELOG.md"
-  for d in README.md COMO-REPLICAR.md ATUALIZAR.md docs/DOCUMENTACAO.md skills/ambiente-ia/SKILL.md bin/spec-kit.mjs docs/site/index.html; do
+  for d in README.md COMO-REPLICAR.md ATUALIZAR.md PROBLEMAS.md docs/DOCUMENTACAO.md skills/ambiente-ia/SKILL.md bin/spec-kit.mjs docs/site/index.html; do
     printf '# doc\n\nnpx @bsdesenv/spec-kit@1.2.3\n' > "$T/$1/$d"
   done
 }
@@ -73,6 +73,38 @@ printf '<code>npx @bsdesenv/spec-kit@1.2.2 instalar</code>\n' > "$T/velha-site/d
 saida=$(sh "$KIT/manutencao/verificar-versao.sh" v1.2.3 "$T/velha-site" 2>&1); r=$?
 conferir "versão velha no site sai 1" 1 "$r"
 conferir "versão velha nomeia docs/site/index.html:1" 1 "$(contem "$saida" 'docs/site/index.html:1:')"
+
+# A versão no terminal do site: a abertura do instalador mostra vX.Y.Z.
+montar velha-abertura
+printf '<span> · v1.2.2</span>\n<code>npx @bsdesenv/spec-kit@1.2.3 instalar</code>\n' > "$T/velha-abertura/docs/site/index.html"
+saida=$(sh "$KIT/manutencao/verificar-versao.sh" v1.2.3 "$T/velha-abertura" 2>&1); r=$?
+conferir "abertura velha no site sai 1" 1 "$r"
+conferir "abertura velha nomeia docs/site/index.html:1" 1 "$(contem "$saida" 'docs/site/index.html:1: mostra v1.2.2')"
+
+# A imagem do terminal leva a versão num bloco tEXt; de outra versão ou sem marca, sai 1 com o comando.
+png() {  # png ARQUIVO [VERSAO]: um PNG mínimo, com o bloco tEXt "versao" quando a versão vem
+  python3 -I - "$1" "${2:-}" <<'PY'
+import struct, sys, zlib
+def bloco(t, d): return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
+b = b"\x89PNG\r\n\x1a\n" + bloco(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 0, 0, 0, 0))
+if sys.argv[2]:
+    b += bloco(b"tEXt", b"versao\x00" + sys.argv[2].encode())
+open(sys.argv[1], "wb").write(b + bloco(b"IEND", b""))
+PY
+}
+montar imagem
+mkdir -p "$T/imagem/docs/site/img"
+png "$T/imagem/docs/site/img/instalador.png" 1.2.3
+saida=$(sh "$KIT/manutencao/verificar-versao.sh" v1.2.3 "$T/imagem" 2>&1); r=$?
+conferir "imagem da versão certa sai 0" 0 "$r"
+png "$T/imagem/docs/site/img/instalador.png" 1.2.2
+saida=$(sh "$KIT/manutencao/verificar-versao.sh" v1.2.3 "$T/imagem" 2>&1); r=$?
+conferir "imagem de outra versão sai 1" 1 "$r"
+conferir "e a saída manda gerar a imagem" 1 "$(contem "$saida" 'imagem da versão 1.2.2, e o package.json diz 1.2.3; rode python3 manutencao/gerar-instalador-png.py')"
+png "$T/imagem/docs/site/img/instalador.png"
+saida=$(sh "$KIT/manutencao/verificar-versao.sh" v1.2.3 "$T/imagem" 2>&1); r=$?
+conferir "imagem sem marca de versão sai 1" 1 "$r"
+conferir "e a saída diz que falta a marca" 1 "$(contem "$saida" 'imagem da versão sem marca')"
 
 # Sem TAG: saída 2.
 sh "$KIT/manutencao/verificar-versao.sh" >/dev/null 2>&1; r=$?
