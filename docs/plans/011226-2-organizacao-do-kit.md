@@ -17,7 +17,7 @@ a v1.6.0 sai como está, já provada, e a reorganização vem numa versão só d
 | `spec/` | Na raiz do kit é o fonte das skills `spec`, `spec-analyze` e `consumo` e dos modelos da spec; no projeto, `spec/` é a documentação do próprio projeto. O mesmo nome com dois sentidos |
 | Motor | `instalar.py`, `atualizar.py`, `remover.py`, `problemas.py`, `maquina.json`, `conferir-maquina.sh` e `backup.sh` soltos na raiz, ao lado de `instalador/` |
 | Ferramentas do mantenedor | `gerar-historico.py`, `testar.sh` e `verificar-generico.permitidos` na raiz; `avaliacao/` e `scripts/kit/` fora de um lugar comum |
-| Teste do safety-net | Interrompido, deixa na raiz as pastas `.safety-net-*`, com um `.env` falso. O lugar delas é fora do repositório |
+| Teste do safety-net | Interrompido, deixa na raiz as pastas `.safety-net-*`, com um `.env` falso. Elas nascem na raiz de propósito, porque a lista do safety-net é relativa a ela; o que falta é limpar sempre |
 
 Achado na mesma análise e já corrigido na v1.6.0: o `npm pack` de uma pasta de trabalho levava o
 `claude/hooks/safety-net.log` local, porque entra tudo o que está nas pastas listadas. O `files` ganhou
@@ -92,7 +92,7 @@ risco do plano.
 
 | # | Tarefa | Depende de | Prova |
 |---|---|---|---|
-| T1 | O teste do safety-net cria as pastas de fixture fora do repositório | — | interrompido, nada fica na raiz |
+| T1 | ~~O teste do safety-net não deixa fixture na raiz~~ Feito: interrompido por sinal, sai pelo trap de saída (no dash, só com a armadilha do sinal); morto com `kill -9`, a rodada seguinte apaga a sobra com mais de uma hora; e o `.gitignore` do kit cobre as sobras e o log da trava | — | `safety-net-sobras.test.sh`, com mutação |
 | T2 | Os movimentos, só com `git mv`, num commit sem conteúdo | — | `git log --follow` de cada peça chega à v1.5.1 |
 | T3 | Os caminhos citados: `maquina.json`, `package.json`, shim, workflows, `testar.sh`, exceções da trava, testes | T2 | `testar.sh` verde |
 | T4 | As chaves novas do `historico-legado` | T2 | `gerar-historico.test.py` com a peça movida |
@@ -105,4 +105,5 @@ risco do plano.
 | Data | O que | Commit |
 |---|---|---|
 | 01/12/2026 | Análise e plano; o `.log` fora do pacote já na v1.6.0 | `02e9714` |
-| 01/12/2026 | T7: a publicação só pelo CI | |
+| 01/12/2026 | T7: a publicação só pelo CI | `cf10d6a` |
+| 01/12/2026 | T1: o harness do safety-net sem sobras na raiz | |

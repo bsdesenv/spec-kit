@@ -9,6 +9,8 @@ usuário, na abertura da sessão, quando sai tag mais nova.
 - **O pacote só sai pelo CI.** O `package.json` exige proveniência: fora do CI, o `npm publish` para
   antes de enviar qualquer coisa. Quem instala recebe sempre o pacote montado e testado no runner,
   com o atestado de origem.
+- **O teste do safety-net não deixa pastas na raiz do projeto.** Interrompido, ele apaga as fixtures
+  ao sair; morto sem chance de limpar, a rodada seguinte apaga as que passaram de uma hora.
 - **Os desenhos do README se leem na largura da página.** O caminho de cada tarefa, o grafo e as
   frentes ganharam letra maior, mais contraste e menos texto; a explicação fica no próprio README.
 - **Para quem mantém o kit: a trava de genérico ficou mais larga.** Sem lista, e também no CI, ela

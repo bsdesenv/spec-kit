@@ -29,6 +29,11 @@ RAIZ="$(cd "$DIR/../.." && pwd)"
 # Log descartavel: sem isto cada rodada joga uma centena de linhas no log real.
 LOG_TMP="$(mktemp)"
 
+# Rodada morta sem chance de limpar (kill -9) deixa as fixtures na raiz. A seguinte apaga as que
+# passaram de uma hora, sem tocar na de outra rodada em curso.
+find "$RAIZ" -maxdepth 1 -type d \( -name '.safety-net-arvore.*' -o -name '.safety-net-repo.*' \) \
+    -mmin +60 -exec rm -rf {} + 2>/dev/null
+
 # Arvore descartavel das fixtures de busca recursiva: {ARVORE} vira um diretorio com um .env
 # e um composer.lock. Nasce dentro da raiz porque a lista e relativa a ela, e assim o caso
 # nao depende de o projeto ter .env nem backend/.
@@ -43,6 +48,10 @@ mkdir "$ARVORE/sub" && : > "$ARVORE/sub/composer.lock"
 # lock files nem do .gitignore do projeto. O commit existe para o HEAD resolver como revisao.
 REPO="$(mktemp -d "$RAIZ/.safety-net-repo.XXXXXX")"
 trap 'rm -f "$LOG_TMP"; rm -rf "$ARVORE" "$REPO"' EXIT
+# Interrompida (Ctrl+C, kill), a rodada sai pelo trap acima e leva as fixtures junto.
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
 mkdir "$REPO/sub" "$REPO/src"
 printf '.env\n' > "$REPO/.gitignore"
 for f in composer.lock package-lock.json sub/package-lock.json src/app.js README.md; do

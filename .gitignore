@@ -22,3 +22,8 @@ avaliacao/*/resultados/
 
 # Pastas de estudos e notas de pesquisa: material de trabalho, nao versionado
 docs/estudos/
+
+# Sobras do harness do safety-net morto sem limpar, e o log da trava quando ela roda no próprio kit
+/.safety-net-arvore.*/
+/.safety-net-repo.*/
+/claude/hooks/safety-net.log
