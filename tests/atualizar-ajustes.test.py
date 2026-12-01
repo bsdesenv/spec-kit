@@ -7,6 +7,7 @@ e a cópia do kit entra, que edição fora das listas não se migra, que feature
 comando de mudança. Usa as funções do atualizar.py e o verificar-plano.sh do próprio kit.
 """
 import contextlib
+import hashlib
 import io
 import json
 import os
@@ -124,6 +125,32 @@ else:
     conferir("base antiga: o ajuste é só o que o projeto somou, sem tirar nada do kit",
              achado is not None and achado[1] == {"naoversionar": ["backend/.env"], "liberar": [],
                                                   "versionar_apesar": []})
+
+# --- 1b. a versão legada, de antes do histórico público ---
+# Uma versão do pre-commit que o git deste clone não tem, só a pasta legada: a cópia que saiu dela é
+# reconhecida como do kit (defasada) e é a base da migração, como uma versão do git.
+legado_tmp = os.path.join(tmp, "legado")
+legada = KIT_HOOK.replace("#!/usr/bin/env sh\n", "#!/usr/bin/env sh\n# versao legada\n", 1)
+dados_leg = legada.encode("utf-8")
+h_leg = hashlib.sha1(b"blob %d\0" % len(dados_leg) + dados_leg).hexdigest()
+h_so = "f" * 40
+escrever(os.path.join(legado_tmp, "pecas.json"),
+         json.dumps({"formato": 1, "pecas": {"hooks/pre-commit": [h_leg, h_so]}}))
+escrever(os.path.join(legado_tmp, "objetos", h_leg), legada)
+conferir("legado: o git deste clone não tem a versão do teste",
+         subprocess.run(["git", "-C", AQUI, "cat-file", "-e", h_leg], capture_output=True).returncode != 0)
+LEGADO_REAL = at.LEGADO
+at.LEGADO, at._LEGADO[:] = legado_tmp, []
+conferir("legado: os hashes entram no histórico da peça, ao lado dos do git",
+         {h_leg, h_so} <= at.historico("hooks/pre-commit") and at.blob(os.path.join(AQUI, "hooks", "pre-commit"))
+         in at.historico("hooks/pre-commit"))
+conferir("legado: o conteúdo vem da pasta legada; o só com hash não tem conteúdo",
+         at.texto_do_blob(h_leg) == legada and at.texto_do_blob(h_so) is None)
+copia_legada = legada.replace('  "docs/"\n)', '  "docs/"\n  "backend/.env"\n)', 1)
+achado = at.base_do_hook(copia_legada, "hooks/pre-commit")
+conferir("legado: a cópia da versão legada acha a base nela e migra só o que o projeto somou",
+         achado is not None and achado[0] == legada and achado[1]["naoversionar"] == ["backend/.env"])
+at.LEGADO, at._LEGADO[:] = LEGADO_REAL, []
 
 # --- 2. feature com grafo pendente e sem devs ---
 pasta = os.path.join(proj, "spec", "features")

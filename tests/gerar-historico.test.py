@@ -10,6 +10,7 @@ E prova a trava de generico no historico: versao atual com achado sai 1; versao 
 listando o hash, sem repetir o trecho, ate o hash entrar no historico-retido, que tira o conteudo e
 deixa o hash; a lista local acha o termo que a camada de padroes nao ve; sem a trava, sai 1.
 """
+import hashlib
 import json
 import os
 import shutil
@@ -186,6 +187,47 @@ with tempfile.TemporaryDirectory() as tmp:
     r = rodar(kit, env)
     conferir("sem a trava de generico, sai 1 dizendo que falta", r.returncode == 1 and "falta" in r.stderr)
     shutil.copy(os.path.join(AQUI, "scripts", "kit", "verificar-generico.sh"), trava)
+
+    # O historico legado: versoes de antes do historico publico, que o git do kit nao tem mais.
+    legado = os.path.join(kit, "scripts", "kit", "historico-legado")
+
+    def blob_de(texto):
+        dados = texto.encode()
+        return hashlib.sha1(b"blob %d\0" % len(dados) + dados).hexdigest()
+
+    com_conteudo, so_hash = blob_de("arq legado com conteudo\n"), blob_de("arq legado so com hash\n")
+    escrever(os.path.join(legado, "pecas.json"),
+             json.dumps({"formato": 1, "pecas": {"arq.txt": [com_conteudo, so_hash]}}))
+    escrever(os.path.join(legado, "objetos", com_conteudo), "arq legado com conteudo\n")
+    r = rodar(kit, env)
+    with open(os.path.join(kit, "historico", "pecas.json"), encoding="utf-8") as f:
+        pecas = json.load(f)["pecas"]
+    conferir("legado: os dois hashes entram no historico da peca, ao lado dos do git",
+             r.returncode == 0 and {com_conteudo, so_hash} <= set(pecas["arq.txt"]["historico"])
+             and set(esperado(kit, env, "arq.txt")) <= set(pecas["arq.txt"]["historico"]))
+    conferir("legado: o objeto legado vai ao pacote, e o so com hash nao",
+             arvore(objetos).get(com_conteudo) == b"arq legado com conteudo\n" and so_hash not in arvore(objetos))
+    conferir("legado: a saida conta a versao so com o hash", "1 versao(oes) legada(s) so com o hash" in r.stdout)
+
+    escrever(os.path.join(legado, "objetos", com_conteudo), "trocado\n")
+    r = rodar(kit, env)
+    conferir("legado: objeto com conteudo que nao e o do nome sai 1", r.returncode == 1 and "conteudo que o nome diz" in r.stderr)
+    escrever(os.path.join(legado, "objetos", com_conteudo), "arq legado com conteudo\n")
+    escrever(os.path.join(legado, "objetos", blob_de("solto\n")), "solto\n")
+    r = rodar(kit, env)
+    conferir("legado: objeto que nao e versao de origem nenhuma sai 1", r.returncode == 1 and "nao e versao" in r.stderr)
+    os.remove(os.path.join(legado, "objetos", blob_de("solto\n")))
+    com_email = "v0\ncontato: " + real + "\n"
+    escrever(os.path.join(legado, "pecas.json"),
+             json.dumps({"formato": 1, "pecas": {"arq.txt": [com_conteudo, so_hash, blob_de(com_email)]}}))
+    escrever(os.path.join(legado, "objetos", blob_de(com_email)), com_email)
+    r = rodar(kit, env)
+    conferir("legado: o objeto legado passa pela trava, e o achado sai 1 com o hash",
+             r.returncode == 1 and blob_de(com_email) in r.stderr and real not in r.stderr + r.stdout)
+    escrever(os.path.join(legado, "pecas.json"), json.dumps({"formato": 1, "pecas": {"arq.txt": ["curto"]}}))
+    r = rodar(kit, env)
+    conferir("legado: hash que nao tem 40 caracteres sai 1", r.returncode == 1 and "40 caracteres" in r.stderr)
+    shutil.rmtree(legado)
 
     raso = os.path.join(tmp, "raso")
     git(tmp, env, "clone", "-q", "--depth", "1", "file://" + kit, raso)

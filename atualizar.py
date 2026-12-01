@@ -122,8 +122,27 @@ def _ler_pacote():
     return (hist, versao) if isinstance(hist, dict) else None
 
 
+# As versoes de antes do historico publico do kit, que comeca na v1.5.1: o git do clone nao as tem.
+# No pacote elas ja vem no historico/pecas.json, que o gerar-historico.py monta com esta pasta.
+LEGADO = os.path.join(KIT, "scripts", "kit", "historico-legado")
+_LEGADO = []
+
+
+def legado():
+    """{origem: [hashes]} das versoes legadas. Sem a pasta, ou ilegivel, vazio: a copia antiga deixa de
+    se reconhecer como defasada e vira editada, que pergunta antes de trocar."""
+    if not _LEGADO:
+        try:
+            with open(os.path.join(LEGADO, "pecas.json"), encoding="utf-8") as f:
+                pecas = json.load(f)["pecas"]
+        except (OSError, ValueError, KeyError, TypeError):
+            pecas = {}
+        _LEGADO.append(pecas if isinstance(pecas, dict) else {})
+    return _LEGADO[0]
+
+
 def historico(origem):
-    """Todo blob que a origem ja teve no git do kit, renomeacoes incluidas."""
+    """Todo blob que a origem ja teve no git do kit, renomeacoes e versoes legadas incluidas."""
     if not GIT:
         return set((pacote()[0].get(origem) or {}).get("historico") or [])
     r = subprocess.run(["git", "-C", KIT, "log", "--follow", "--format=", "--raw", "--no-abbrev", "--", origem],
@@ -133,6 +152,9 @@ def historico(origem):
         if linha.startswith(":"):
             hashes.update(linha.split()[2:4])
     hashes.discard("0" * 40)
+    antigas = legado().get(origem)
+    if isinstance(antigas, list):
+        hashes.update(h for h in antigas if isinstance(h, str))
     return hashes
 
 
@@ -417,14 +439,17 @@ def migracao_do_hook(local, do_kit, so_listas=False):
 
 
 def texto_do_blob(h):
-    """Conteúdo de uma versão da peça que o kit já teve: do git do kit, ou do historico/ do pacote."""
-    if GIT:
-        r = subprocess.run(["git", "-C", KIT, "cat-file", "blob", h], capture_output=True)
-        return r.stdout.decode("utf-8", "replace") if r.returncode == 0 else None
+    """Conteúdo de uma versão da peça que o kit já teve: do git do kit (ou da pasta legada, para a
+    versão de antes do histórico público), ou do historico/ do pacote."""
     if not re.fullmatch(r"[0-9a-f]{40}", h):
         return None
+    if GIT:
+        r = subprocess.run(["git", "-C", KIT, "cat-file", "blob", h], capture_output=True)
+        if r.returncode == 0:
+            return r.stdout.decode("utf-8", "replace")
+    pasta = os.path.join(LEGADO, "objetos") if GIT else os.path.join(KIT, "historico", "objetos")
     try:
-        with open(os.path.join(KIT, "historico", "objetos", h), encoding="utf-8") as f:
+        with open(os.path.join(pasta, h), encoding="utf-8") as f:
             return f.read()
     except OSError:
         return None

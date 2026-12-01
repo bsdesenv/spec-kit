@@ -15,6 +15,11 @@ de generico do kit, no caminho de origem, com a lista local quando a maquina a t
     fica no historico (a copia igual a ela ainda se reconhece como defasada), mas o conteudo nao vai.
 O CI nao tem a lista: o arquivo versionado e o que faz o pacote de la sair igual ao da maquina de quem
 lanca, onde a lista acha o que a camada de padroes nao ve.
+
+O historico publico do kit comeca na v1.5.1. As versoes de antes, e as dos commits que viraram um so,
+moram em scripts/kit/historico-legado: o pecas.json com os hashes de cada origem, e em objetos/ o
+conteudo das que o atualizar.py le (as do pre-commit, base da migracao das listas). O hash legado
+entra no historico da peca; o conteudo, so quando esta em objetos/, e passa pela trava como os outros.
 """
 import hashlib
 import json
@@ -28,6 +33,7 @@ import tempfile
 KIT = os.path.dirname(os.path.abspath(__file__))
 TRAVA = os.path.join("scripts", "kit", "verificar-generico.sh")
 RETIDO = os.path.join("scripts", "kit", "historico-retido")
+LEGADO = os.path.join("scripts", "kit", "historico-legado")
 # Achado da trava no modo --historico: origem@hash:linha: motivo: trecho. O trecho nunca se repete aqui:
 # o log do CI e publico para quem le o repositorio, e o trecho e justamente o que nao pode sair.
 ACHADO = re.compile(r"^(?P<origem>.+)@(?P<hash>[0-9a-f]{40}):\d+: (?P<motivo>[^:]+): ")
@@ -77,6 +83,39 @@ def retidos(kit):
                 sair(f"{RETIDO}:{n}: esperado um hash de 40 caracteres")
             hashes.add(linha)
     return hashes
+
+
+def legado(kit):
+    """({origem: hashes}, {hash: conteudo}) das versoes de antes do historico publico. Sem a pasta, vazio.
+    Cada objeto tem de ser um dos hashes e ter o conteudo que o nome diz: objeto trocado barra."""
+    pasta = os.path.join(kit, LEGADO)
+    arquivo = os.path.join(pasta, "pecas.json")
+    if not os.path.isfile(arquivo):
+        return {}, {}
+    try:
+        with open(arquivo, encoding="utf-8") as f:
+            bruto = json.load(f)["pecas"]
+    except (OSError, ValueError, KeyError, TypeError):
+        sair(LEGADO + "/pecas.json nao se le")
+    if not isinstance(bruto, dict):
+        sair(LEGADO + "/pecas.json: pecas tem de ser um objeto")
+    hashes = {}
+    for origem, lista in bruto.items():
+        if not isinstance(lista, list) or not all(isinstance(h, str) and re.fullmatch("[0-9a-f]{40}", h) for h in lista):
+            sair(LEGADO + "/pecas.json: " + origem + " precisa de uma lista de hashes de 40 caracteres")
+        hashes[origem] = set(lista)
+    todos = set().union(*hashes.values()) if hashes else set()
+    objetos = {}
+    pasta_obj = os.path.join(pasta, "objetos")
+    for nome in sorted(os.listdir(pasta_obj)) if os.path.isdir(pasta_obj) else []:
+        if nome not in todos:
+            sair(LEGADO + "/objetos/" + nome + " nao e versao de nenhuma origem do pecas.json")
+        with open(os.path.join(pasta_obj, nome), "rb") as f:
+            dados = f.read()
+        if hashlib.sha1(b"blob %d\0" % len(dados) + dados).hexdigest() != nome:
+            sair(LEGADO + "/objetos/" + nome + " nao tem o conteudo que o nome diz")
+        objetos[nome] = dados
+    return hashes, objetos
 
 
 def achados(kit, pecas, objetos):
@@ -143,9 +182,11 @@ def main():
 
     # Tudo em memoria antes de apagar a pasta: se algo falha, o historico anterior fica como estava.
     retido = retidos(kit)
+    antigos, objetos_antigos = legado(kit)
+    sem_conteudo = set()
     pecas, objetos, atuais = {}, {}, {}
     for origem in sorted(set(origens(kit, manifesto))):
-        hashes = historico(kit, origem)
+        hashes = sorted(set(historico(kit, origem)) | antigos.get(origem, set()))
         atual = blob(os.path.join(kit, origem))
         if atual in retido:
             sair(f"{RETIDO} retem {atual}, que e a versao atual de {origem}: ela vai ao pacote de qualquer jeito")
@@ -153,11 +194,18 @@ def main():
         with open(os.path.join(kit, origem), "rb") as f:
             atuais[atual] = f.read()
         for h in hashes:
-            if h not in objetos and h not in retido:
-                r = git(kit, "cat-file", "blob", h)
-                if r.returncode:
-                    sair("git cat-file falhou em " + h)
+            if h in objetos or h in retido:
+                continue
+            if h in objetos_antigos:
+                objetos[h] = objetos_antigos[h]
+                continue
+            r = git(kit, "cat-file", "blob", h)
+            if r.returncode == 0:
                 objetos[h] = r.stdout
+            elif h in antigos.get(origem, ()):
+                sem_conteudo.add(h)  # versao legada so com o hash: reconhece a copia, nao vira base
+            else:
+                sair("git cat-file falhou em " + h)
 
     # A versao atual tambem se confere: com a arvore suja, ela ainda nao esta no historico do git.
     achou = achados(kit, pecas, dict(atuais, **objetos))
@@ -182,6 +230,8 @@ def main():
         f.write((texto + "\n").encode("utf-8"))
     usados = {h for p in pecas.values() for h in p["historico"]} & retido
     nota = f", {len(usados)} versao(oes) retida(s) sem conteudo" if usados else ""
+    if sem_conteudo:
+        nota += f", {len(sem_conteudo)} versao(oes) legada(s) so com o hash"
     print(f"gerar-historico: {len(pecas)} origens, {len(objetos)} objetos em {destino}{nota}")
 
 
