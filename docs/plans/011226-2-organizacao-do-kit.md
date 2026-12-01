@@ -1,0 +1,100 @@
+# Organização do kit: a raiz por papel, sem quebrar quem já instalou
+
+**Data:** 01/12/2026 · **Status:** proposto, para a v1.7.0
+
+Antes da primeira publicação no npm, o dono perguntou se a organização do repositório é a que um
+engenheiro sênior faria, porque o `files` do `package.json` lista 25 pastas e arquivos. A lista em si
+é a prática certa: dizer o que entra no pacote é o que não vaza, e o `.npmignore`, que diz o que fica
+fora, é por onde os pacotes vazam. Ela é longa porque o conteúdo está espalhado. Decidido com o dono:
+a v1.6.0 sai como está, já provada, e a reorganização vem numa versão só dela.
+
+## 1. O que a análise achou
+
+| Onde | Problema |
+|---|---|
+| Raiz | Quatro papéis misturados em 35 entradas: o que vai ao projeto, o motor do instalador, as ferramentas de quem mantém e a documentação. No GitHub, essa lista vem antes do README |
+| O que vai ao projeto | Espalhado em `claude/`, `opencode/`, `hooks/`, `mcp/`, `memory/`, `spec/`, `ci/`, `agentes/` e metade de `scripts/`; a outra metade (`scripts/kit/`) é do mantenedor |
+| `spec/` | Na raiz do kit é o fonte das skills `spec`, `spec-analyze` e `consumo` e dos modelos da spec; no projeto, `spec/` é a documentação do próprio projeto. O mesmo nome com dois sentidos |
+| Motor | `instalar.py`, `atualizar.py`, `remover.py`, `problemas.py`, `maquina.json`, `conferir-maquina.sh` e `backup.sh` soltos na raiz, ao lado de `instalador/` |
+| Ferramentas do mantenedor | `gerar-historico.py`, `testar.sh` e `verificar-generico.permitidos` na raiz; `avaliacao/` e `scripts/kit/` fora de um lugar comum |
+| Teste do safety-net | Interrompido, deixa na raiz as pastas `.safety-net-*`, com um `.env` falso. O lugar delas é fora do repositório |
+
+Achado na mesma análise e já corrigido na v1.6.0: o `npm pack` de uma pasta de trabalho levava o
+`claude/hooks/safety-net.log` local, porque entra tudo o que está nas pastas listadas. O `files` ganhou
+`!**/*.log`, e o `empacotamento.test.sh` planta o log e exige que ele fique fora.
+
+## 2. O que não muda: os contratos
+
+| O quê | Por quê |
+|---|---|
+| `COMO-REPLICAR.md` na raiz | É por ele que o projeto instalado acha o clone do kit ([aviso-kit.py:42](../../claude/hooks/aviso-kit.py), `spec/consumo/SKILL.md:47`). Movido, o aviso de versão nova some de todo projeto instalado, e é esse aviso que leva o projeto a atualizar |
+| `ATUALIZAR.md` na raiz | O texto do aviso que os projetos já têm manda ler o `ATUALIZAR.md` do kit ([aviso-kit.py:114](../../claude/hooks/aviso-kit.py)). O `PROBLEMAS.md` fica ao lado, por ser documento de quem usa |
+| `instalar.py`, `atualizar.py`, `remover.py`, `problemas.py` na raiz | A porta do clone (`python3 spec-kit/instalar.py`) está no README, no site e nos roteiros. Ficam como entradas finas, que chamam o motor |
+| Os destinos no projeto | Nada muda no projeto: `.claude/`, `spec/`, os hooks e os scripts caem onde caem hoje |
+| Os comandos do `npx` | `instalar`, `atualizar`, `remover` e `problemas`, com as mesmas opções |
+
+## 3. A estrutura proposta
+
+```
+spec-kit/
+├─ README.md  LICENSE  CHANGELOG.md  package.json
+├─ COMO-REPLICAR.md  ATUALIZAR.md  PROBLEMAS.md     contrato: ficam
+├─ instalar.py  atualizar.py  remover.py  problemas.py   contrato: entradas finas
+├─ bin/          o shim do npx
+├─ motor/        instalador/, maquina.json, conferir-maquina.sh, backup.sh
+├─ pecas/        tudo o que vai ao projeto
+│  ├─ claude/  opencode/  hooks/  mcp/  memory/  ci/  scripts/
+│  ├─ agentes/   o fonte dos agentes gerados
+│  └─ skills/    spec/, spec-analyze/, consumo/ e os modelos (hoje em spec/)
+├─ docs/         DOCUMENTACAO.md, LEIA-ME.md, site/, plans/
+├─ tests/
+└─ manutencao/   gerar-historico.py, verificar-*, historico-legado/, historico-retido, avaliacao/
+```
+
+O `files` cai para as entradas da raiz que são contrato, `bin/`, `motor/`, `pecas/`, `historico/` e a
+`DOCUMENTACAO.md`. Fica no executar: os nomes (`motor/`, `pecas/` e `manutencao/` seguem a língua do
+kit) e se a `skills/ambiente-ia/`, que só o kit lê, vai para `motor/` ou fica.
+
+## 4. Como mover sem quebrar a atualização
+
+A atualização reconhece a cópia do projeto pelo histórico da origem dela no kit. Mudar a origem é o
+risco do plano.
+
+- O `git log --follow` do `atualizar.py` e do `gerar-historico.py` já atravessa a renomeação. Por isso
+  cada peça se move com `git mv`, num commit só de movimentos, sem mudar conteúdo: com conteúdo junto,
+  o git pode não reconhecer a renomeação e cortar o histórico.
+- O `historico-legado/pecas.json` é indexado pela origem antiga. Ganha as chaves novas no mesmo
+  commit, e o `gerar-historico.test.py` prova que a versão legada de uma peça movida continua
+  reconhecida.
+- Tudo o que cita caminho do kit muda junto: o `maquina.json` (peças, instâncias e pastas), o
+  `package.json`, o shim, os workflows, o `testar.sh`, o `verificar-generico.permitidos`, os testes, a
+  árvore e as referências da `DOCUMENTACAO.md` e os roteiros.
+
+## 5. A prova
+
+1. O `testar.sh` verde nas duas rodadas do CI.
+2. Um projeto instalado pela v1.6.0 do npm atualiza pela v1.7.0 empacotada: diagnóstico sem nenhuma
+   cópia intacta tida como editada, e o `atualizar --aplicar` sem sobra.
+3. Os quatro projetos que usam o kit, em cópias da camada de IA: o diagnóstico do `atualizar` pela
+   v1.6.0 e pela v1.7.0 sai igual, arquivo por arquivo, como na [abertura pública](011226-abertura-publica.md#4-a-migração-executada).
+4. A lista do tarball da v1.7.0 contra a da v1.6.0: os mesmos arquivos, só em outros caminhos, mais
+   nada.
+5. Um clone antigo do kit ao lado de um projeto: o aviso de versão nova continua achando o kit pelo
+   `COMO-REPLICAR.md`.
+
+## 6. Tarefas
+
+| # | Tarefa | Depende de | Prova |
+|---|---|---|---|
+| T1 | O teste do safety-net cria as pastas de fixture fora do repositório | — | interrompido, nada fica na raiz |
+| T2 | Os movimentos, só com `git mv`, num commit sem conteúdo | — | `git log --follow` de cada peça chega à v1.5.1 |
+| T3 | Os caminhos citados: `maquina.json`, `package.json`, shim, workflows, `testar.sh`, exceções da trava, testes | T2 | `testar.sh` verde |
+| T4 | As chaves novas do `historico-legado` | T2 | `gerar-historico.test.py` com a peça movida |
+| T5 | A documentação: a árvore e as referências da `DOCUMENTACAO.md`, os roteiros, o README | T3 | `verificar-links` verde |
+| T6 | As provas 2 a 5 da seção 5 | T3, T4 | os diagnósticos iguais |
+
+## 7. Registro
+
+| Data | O que | Commit |
+|---|---|---|
+| 01/12/2026 | Análise e plano; o `.log` fora do pacote já na v1.6.0 | |

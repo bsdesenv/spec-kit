@@ -1,6 +1,6 @@
 # Abertura pública: repositório limpo, README de entrada e site
 
-**Data:** 01/12/2026 · **Status:** público, com o Pages ligado; faltam o DNS e o npm
+**Data:** 01/12/2026 · **Status:** público, com o site no ar; falta o npm
 
 O dono pediu o README como porta de entrada (o porquê, o começo e o guia de comandos), um site no
 GitHub Pages em `spec-kit.bsdesenv.com.br` e o repositório público, sem que nada tenha vazado em
@@ -98,10 +98,22 @@ relação com o antigo. Clone de novo.
 
 1. ~~Merge da `desenv` na `main`.~~ Feito.
 2. ~~Tornar o repositório público.~~ Feito.
-3. DNS no Cloudflare: `CNAME spec-kit` para o domínio `github.io` da organização, só DNS (nuvem cinza) até o certificado
-   sair. Depois, o domínio no Pages e a verificação do domínio na organização.
-4. npm: o escopo do pacote, o trusted publisher (`bsdesenv/spec-kit`, `publicar.yml`), a tag
-   `v1.6.0` e a aprovação com 2FA, como no [plano do npx](271126-instalador-npx.md#6-o-que-depende-do-usuário).
+3. ~~DNS no Cloudflare e o domínio no Pages.~~ Feito, com HTTPS. Fica para o dono conferir a
+   verificação do domínio na organização, que protege o subdomínio.
+4. npm, na ordem abaixo. O publicador confiável se cadastra na página do pacote, então o pacote tem
+   de existir antes: a primeira versão é uma reserva `0.0.0`, publicada à mão uma vez só, como o
+   [plano do npx](271126-instalador-npx.md#6-o-que-depende-do-usuário) previa.
+   1. Conta no npmjs.com com 2FA, de preferência por chave de segurança ou passkey.
+   2. A org do escopo de `@bsdesenv/spec-kit`, no plano grátis de pacotes públicos (foto do perfil, Add
+      an Organization).
+   3. A reserva, do terminal: `npm login`, `npm publish` na pasta da reserva, `npm deprecate` da
+      `0.0.0` e `npm logout`, para nenhum token ficar na máquina.
+   4. O publicador confiável, nas configurações do pacote: GitHub Actions, a org e o repositório do
+      kit no GitHub, `publicar.yml`, sem environment, sem publish direto e sem dist-tag. A primeira
+      publicação tem de sair em até 2 dias, senão a configuração expira.
+   5. A tag `v1.6.0` na `main`, logo depois do passo 4: o `publicar.yml` testa, confere a versão e
+      deixa a 1.6.0 em stage.
+   6. A aprovação com 2FA, na aba Staged Packages do npmjs.com.
 
 ## 7. Registro
 
