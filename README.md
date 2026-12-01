@@ -35,7 +35,8 @@ confere o projeto e escolhe o roteiro, para instalar ou para atualizar.
 - **Sistema:** Linux, ou WSL2 no Windows
 - **Ferramentas:** git, bash, `python3` 3.8+ e Node 22+
 - **Agente:** [Claude Code](https://code.claude.com) 2.1.295+ ou [OpenCode](https://opencode.ai) 1.x
-- **Stack:** feito e provado em Laravel + Quasar
+- **Stack:** nasceu em Laravel + Quasar; em Node, TypeScript ou outro stack, a instalação ajusta o kit
+  ao seu projeto
 
 > [!TIP]
 > No Claude Code, ponha `"effortLevel": "high"` no `~/.claude/settings.json`, uma vez por máquina. O
@@ -141,6 +142,13 @@ O agente acha o kit na pasta de cima. Clonou em outro lugar? Diga onde no pedido
 Não. Ele instala arquivos de configuração e de documentação: a pasta <code>spec/</code>, a
 configuração do agente e alguns scripts. O código continua seu, e quem o altera é o agente, quando
 você pede.
+</details>
+
+<details>
+<summary>Meu projeto não é Laravel + Quasar. Serve?</summary>
+<br>
+Serve. O kit nasceu e foi provado em Laravel + Quasar, mas não depende deles. Na instalação, o agente lê o seu projeto, seja Node, TypeScript ou outro stack, confere com você o que achou e ajusta o kit a ele: os caminhos, os comandos de teste e de lint, e as convenções da casa. O detalhe de cada stack está na
+<a href="docs/DOCUMENTACAO.md#1-o-que-é-o-spec-kit">documentação técnica</a>.
 </details>
 
 <details>

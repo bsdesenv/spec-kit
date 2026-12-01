@@ -13,7 +13,8 @@ Quem atualiza regrava a linha de base do consumo depois (`python3 .claude/medir-
   partir da v1.5.1, e o clone deixa de pedir acesso. O README passa a ser a porta de entrada: por
   que usar, o começo em três passos e o guia de comandos do terminal, do agente e do projeto. O site
   em `spec-kit.bsdesenv.com.br` sai do `docs/site/`, pelo GitHub Pages, e o portão de versão confere
-  o comando que ele manda copiar.
+  o comando que ele manda copiar. O kit se apresenta como nascido em Laravel + Quasar e ajustado ao
+  stack do projeto na instalação; a documentação técnica diz o que ainda só conhece Laravel.
 - **A cópia de uma versão antiga continua reconhecida.** As versões de antes do histórico público
   ficam em `scripts/kit/historico-legado/`, só com o hash, e com o conteúdo nas do `pre-commit`, que
   a migração das listas lê. O `gerar-historico.py` as põe no pacote, e o `atualizar.py` as lê de um

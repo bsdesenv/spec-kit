@@ -45,8 +45,12 @@ Ele não é um programa nem um serviço: é texto, mais scripts de shell e de Py
 git chamam nos momentos certos. Quem faz o trabalho é o próprio assistente de IA, lendo esses
 arquivos. Da máquina, pede pouco: git, `python3` e o runtime (seção 5.1).
 
-É feito para projetos Laravel + Quasar, e é neles que cada peça foi provada. Em outros stacks pode
-não haver suporte.
+Nasceu em projetos Laravel + Quasar, e é neles que cada peça foi provada. O núcleo não depende de
+stack: em Node, TypeScript ou outro, a instalação detecta o stack, confirma com você e preenche as
+lacunas com os caminhos, os comandos e as convenções de lá. Duas peças ainda só conhecem Laravel: a
+trava de comando destrutivo reconhece os comandos de banco do `artisan`, e não os de um ORM de Node
+(como o `prisma migrate reset`); e o MCP `laravel-boost`, que a instalação tira onde não serve. Um
+`DROP` em SQL é barrado em qualquer stack.
 
 Depois de instalado, um projeto ganha três coisas:
 
@@ -1692,8 +1696,8 @@ chamada de todos.
 
 **Nada de outro projeto nem dado pessoal entra no kit.** Nem nome de sistema, de cliente, de
 entidade, de método ou de tabela, nem e-mail ou caminho de uma máquina. O que é específico de um
-projeto vira lacuna a preencher na instalação. Laravel e Quasar aparecem porque o kit é calibrado
-para eles.
+projeto vira lacuna a preencher na instalação. Laravel e Quasar aparecem porque o kit nasceu neles
+e é neles que foi provado.
 
 Quem segura a regra é a trava de genérico, o `verificar-generico.sh`, que só existe no kit: roda no
 commit e no push, pelos hooks de `.githooks/`, e no CI, a cada push, sobre a árvore de cada commit novo. Ela acusa e-mail e pasta pessoal sem
