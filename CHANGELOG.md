@@ -232,6 +232,9 @@ Quem atualiza regrava a linha de base do consumo depois (`python3 .claude/medir-
   do `instalar` e do `remover` trocam "passo 6" e "passo memoria" por uma categoria em palavra
   (`agente`, `memória`, `modelo`, `módulo`, `sobra`, `editado`), sem citar o `COMO-REPLICAR.md`, e
   o caminho da memória sai com `~` no lugar de `$MEM` e do HOME.
+- **O catálogo de extras sai acentuado.** As descrições do `maquina.json` que aparecem na pergunta
+  de extras e nas pendências diziam "so", "codigo" e "portao"; o `tests/manifesto.test.py` barra a
+  volta.
 
 ## v1.5.1 (20/11/2026)
 

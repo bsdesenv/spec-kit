@@ -691,10 +691,13 @@ def provas():
                  "opencode": {"principal": "google/gemini-x", "leve": "google/gemini-x", "pleno": "google/gemini-x"}})
     rrem = subprocess.run([sys.executable, os.path.join(KIT, "remover.py"), "--projeto", pm, "--simular"],
                           stdin=subprocess.DEVNULL, capture_output=True, text=True, env=ENV)
-    linhas_rem = [l.strip() for l in rrem.stdout.splitlines()]
+    # do kit: entra no plano para apagar; editado: viraria pendência "editado", com o caminho
+    pend_rem = rrem.stdout[rrem.stdout.find("pendência"):] if "pendência" in rrem.stdout else ""
+    plano_rem = rrem.stdout[:len(rrem.stdout) - len(pend_rem)]
     conferir("depois da flag parcial, o remover reconhece o agente e o opencode.json gravados pelo kit",
-             rrem.returncode == 0 and "apaga .opencode/agents/mecanico.md" in linhas_rem
-             and "apaga opencode.json" in linhas_rem)
+             rrem.returncode == 0 and re.search(r"apagar\s+opencode\.json", plano_rem) is not None
+             and re.search(r"apagar\s+\.opencode/ \(", plano_rem) is not None
+             and "mecanico.md" not in pend_rem and "opencode.json" not in pend_rem)
     # o que o Claude Code aceita no agente (fable, inherit) entra; o que só vale na sessão, não
     rfi = rodar(projeto("fable-inherit"), "--etapa", "modelos", "--runtimes", "claude", "--sem-perguntas",
                 "--modelo", "claude:leve=fable", "--modelo", "claude:pleno=inherit", "--simular")

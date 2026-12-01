@@ -140,5 +140,10 @@ ignorar = m["ignorar"]
 conferir("ignorar.time e docs/ e ignorar.escolha tem os sete caminhos do Passo 2",
          ignorar["time"] == ["docs/"] and sorted(ignorar["escolha"]) == sorted(ESCOLHA_PASSO_2))
 
+# O catálogo aparece para quem instala: a descrição sai acentuada, como o resto da tela
+sem_acento = re.compile(r"\b(so|codigo|portao|comentario|expressao|nao|padrao|configuracao|memoria)\b")
+sem = sorted(k for k, v in m["opcionais"].items() if sem_acento.search(v.get("descricao", "")))
+conferir("as descrições do catálogo saem acentuadas" + (f" (sem acento: {sem})" if sem else ""), not sem)
+
 print(f"manifesto: {len(falhas)} falha(s)")
 sys.exit(1 if falhas else 0)

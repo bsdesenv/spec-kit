@@ -475,27 +475,27 @@
   "verificar-comentarios": {
    "padrao": null,
    "decide": "agente",
-   "descricao": "reprova comentario que virou artigo; so onde o codigo tem docblock e //"
+   "descricao": "reprova comentário que virou artigo; só onde o código tem docblock e //"
   },
   "verificar-documentacao": {
    "padrao": null,
    "decide": "agente",
-   "descricao": "confronta docs/dev e docs/uso com o codigo; so onde as duas pastas existem"
+   "descricao": "confronta docs/dev e docs/uso com o código; só onde as duas pastas existem"
   },
   "verificar-template": {
    "padrao": null,
    "decide": "agente",
-   "descricao": "reprova expressao de template que so funciona no script; so com template declarativo"
+   "descricao": "reprova expressão de template que só funciona no script; só com template declarativo"
   },
   "verificar-entrega": {
    "padrao": null,
    "decide": "agente",
-   "descricao": "portao do fim da tarefa: lint, formatador e verificadores"
+   "descricao": "portão do fim da tarefa: lint, formatador e verificadores"
   },
   "navegador": {
    "padrao": null,
    "decide": "agente",
-   "descricao": "agente navegador nos dois runtimes; so com MCP de navegador e a skill de QA"
+   "descricao": "agente navegador nos dois runtimes; só com MCP de navegador e a skill de QA"
   }
  },
  "ignorar": {
