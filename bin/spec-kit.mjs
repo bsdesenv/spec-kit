@@ -69,10 +69,10 @@ comandos:
   --help       mostra este uso
 
 exemplos:
-  npx @bsdesenv/spec-kit@1.7.0 instalar --runtimes claude
-  npx @bsdesenv/spec-kit@1.7.0 instalar --simular --sem-perguntas --runtimes claude
-  npx @bsdesenv/spec-kit@1.7.0 atualizar --aplicar
-  npx @bsdesenv/spec-kit@1.7.0 problemas editada-core
+  npx @bsdesenv/spec-kit@1.8.0 instalar --runtimes claude
+  npx @bsdesenv/spec-kit@1.8.0 instalar --simular --sem-perguntas --runtimes claude
+  npx @bsdesenv/spec-kit@1.8.0 atualizar --aplicar
+  npx @bsdesenv/spec-kit@1.8.0 problemas editada-core
 
 --opcional CHAVE=sim|nao${lista}
 `

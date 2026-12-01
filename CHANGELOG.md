@@ -4,7 +4,7 @@ Uma seção por versão, e cada versão é uma tag. O `atualizar.py` grava a ver
 (`spec/_fontes/kit.json`) quando todas as cópias diretas ficam em dia, e o `aviso-kit.py` avisa o
 usuário, na abertura da sessão, quando sai tag mais nova.
 
-## Não lançado
+## v1.8.0 (01/12/2026)
 
 - **Quem assume uma frente só diz qual é.** O nome do dev vem do `git config user.name`, o mesmo dos
   commits, qualquer que seja o remoto. A pergunta da frente já traz o nome, para o dev corrigir ali

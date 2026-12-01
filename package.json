@@ -1,6 +1,6 @@
 {
   "name": "@bsdesenv/spec-kit",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "Instala e atualiza o spec-kit no projeto: skills, hooks e regras para Claude Code e OpenCode.",
   "license": "MIT",
   "bin": {
