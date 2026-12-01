@@ -34,4 +34,4 @@
 | 29/11/2026 | [Revisão sênior para o merge da desenv na main: correções, provas e portão de saída](291126-revisao-para-merge.md) | executado, aguardando o dono |
 | 30/11/2026 | [Segunda revisão da desenv antes do merge: achados julgados e plano de correção](301126-revisao-2-para-merge.md) | executado; a onda 2 na `desenv` |
 | 30/11/2026 | [O kit é soberano, as perguntas voltam, e o roteiro funciona antes da publicação](301126-2-kit-soberano-e-voltar.md) | executado, na `desenv` |
-| 01/12/2026 | [Abertura pública: repositório limpo, README de entrada e site](011226-abertura-publica.md) | em execução |
+| 01/12/2026 | [Abertura pública: repositório limpo, README de entrada e site](011226-abertura-publica.md) | executado no repositório novo, privado; aguardando o dono |

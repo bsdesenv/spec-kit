@@ -1,6 +1,6 @@
 # Abertura pública: repositório limpo, README de entrada e site
 
-**Data:** 01/12/2026 · **Status:** em execução
+**Data:** 01/12/2026 · **Status:** executado até o repositório novo, privado; aguardando o dono
 
 O dono pediu o README como porta de entrada (o porquê, o começo e o guia de comandos), um site no
 GitHub Pages em `spec-kit.bsdesenv.com.br` e o repositório público, sem que nada tenha vazado em
@@ -51,16 +51,32 @@ inteiro, que vira público junto com o repositório, ela nunca olhou.
 - As menções a repositório privado saíram das docs, do roteador de instalação e dos workflows. Um
   identificador de caso real saiu de um plano antigo.
 
-## 4. A migração
+## 4. A migração, executada
 
-1. Gerar o `historico-legado` a partir do repositório antigo, e auditar os objetos.
-2. Montar o repositório novo: a árvore da v1.5.1 sem `docs/plans/` (tag `v1.5.1`), a `main` num
-   commit, e os commits da `desenv` em cima, com a autoria noreply e sem marca de IA.
-3. Auditar o repositório novo inteiro, com a varredura de antes, e rodar o `testar.sh` nele.
-4. Renomear o atual para `spec-kit-privado`, criar o `bsdesenv/spec-kit` privado e subir.
-5. Trocar o `.git` da pasta de trabalho pelo do repositório novo; o antigo vai para
-   `spec-kit-privado/`, ao lado.
-6. CI verde nas duas rodadas.
+1. O `historico-legado` saiu do repositório antigo: 165 versões de 45 origens que o novo não tem, e
+   o conteúdo das 7 do `pre-commit`. As linhas desses objetos que não estão no `pre-commit` de hoje
+   foram lidas uma a uma: só o hook genérico do kit.
+2. O repositório novo tem a árvore da v1.5.1 sem `docs/plans/` (tag `v1.5.1`), a `main` num commit e
+   os commits da `desenv` em cima, com a autoria noreply e sem marca de IA. A ponta da `desenv` é
+   igual, árvore por árvore, à do repositório antigo, mais o legado e a correção do teste.
+3. A auditoria do repositório novo achou o que a trava de cada commit não acusa, porque cada commit
+   vale pelas exceções que trazia: o endereço de um repositório privado no README e nas exceções da
+   v1.5.1, e o identificador de caso nas árvores de antes da correção. Os dois saíram de toda árvore
+   na montagem; o README não é peça, e nenhum hash de peça mudou. Depois disso, a varredura inteira
+   (545 blobs, 21 commits, a tag) só acha o endereço do próprio kit, o nome do ambiente sem endereço
+   e o titular do copyright.
+4. O `empacotamento.test.sh` esperava no tarball o conteúdo de toda versão do histórico; passou a
+   descontar a versão legada só com o hash, como o gerador faz. O `testar.sh` saiu verde no
+   repositório novo.
+5. O antigo virou `bsdesenv/spec-kit-privado`, privado e arquivado, com um `git bundle` e o `.git`
+   em `~/backups-ia/`. O `bsdesenv/spec-kit` novo nasceu privado e recebeu `main`, `desenv` e
+   `v1.5.1` pelo `pre-push`, com a lista local. A pasta de trabalho passou a usar o `.git` novo.
+6. Prova com os quatro projetos que usam o kit, em cópias da camada de IA: o diagnóstico do
+   `atualizar` pelo kit antigo e pelo novo sai igual, arquivo por arquivo. Sem o legado, duas cópias
+   intactas de um deles passariam a editadas.
+
+Clone do kit feito antes da troca, em outra máquina, não atualiza mais: o histórico novo não tem
+relação com o antigo. Clone de novo.
 
 ## 5. O que depende do dono
 
@@ -75,4 +91,5 @@ inteiro, que vira público junto com o repositório, ela nunca olhou.
 
 | Data | O que | Commit |
 |---|---|---|
-| 01/12/2026 | Auditoria, decisões e o mecanismo, na `desenv` | — |
+| 01/12/2026 | Auditoria, decisões e o mecanismo, na `desenv` | `2fbacb6`, `2bf5813`, `dfa13e4` |
+| 01/12/2026 | O repositório novo, privado, com o legado e o teste do empacotamento | `25ae9e8`, `af4e27d` |
