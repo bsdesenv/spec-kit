@@ -239,8 +239,47 @@ def main():
             "ignorar": None, "trava": None, "anterior": None}
     respostas.resolver(proj, manifesto, args, perguntar=falso)
     passos = [i.get("passo") for i in capturadas]
-    conferir("resolver: numera as perguntas de (1/5) a (5/5)",
-             passos == [(1, 5), (2, 5), (3, 5), (4, 5), (5, 5)])
+    conferir("resolver: a de agentes sai sem total, e as outras de (2/5) a (5/5)",
+             passos == [(1, None), (2, 5), (3, 5), (4, 5), (5, 5)])
+
+    # Os modelos do OpenCode no seletor: agrupados pelo provedor, com o nome curto no rótulo e o id
+    # inteiro na resposta; "decidir depois" fica com qualquer filtro
+    ops = perguntas._opcoes_terminal(respostas.item_modelo(
+        "opencode", "principal", ["openai/gpt-5", "google/gemini-x", "openai/gpt-4o", "google/gemini-mini"]))
+    conferir("opencode no seletor: agrupado por provedor, rótulo curto e id inteiro na resposta",
+             [o.get("grupo") for o in ops[1:]] == ["google", "google", "openai", "openai"]
+             and ops[1]["rotulo"] == "gemini-x" and ops[1]["resposta"] == "google/gemini-x"
+             and ops[0]["valor"] == "pendente" and ops[0].get("fixa"))
+
+    # O opencode models é um subprocesso lento: só roda depois da resposta de agentes, e só com o
+    # OpenCode escolhido
+    listagens, perguntas_feitas = [], []
+    original = respostas.modelos_mod.listar_opencode
+
+    def lista_falsa(binario=None):
+        listagens.append(len(perguntas_feitas))
+        return ["google/gemini-x"]
+
+    def responde(rts):
+        def falso_rts(itens):
+            perguntas_feitas.append([i["chave"] for i in itens])
+            return {"runtimes": rts} if itens[0]["chave"] == "runtimes" else {}
+        return falso_rts
+
+    args_mod = dict(args, etapas=["maquina", "modelos"])
+    vazio = os.path.join(tmp, "vazio")  # nada detectado: antes, o total contava o OpenCode e listava
+    os.makedirs(vazio)
+    respostas.modelos_mod.listar_opencode = lista_falsa
+    try:
+        respostas.resolver(vazio, manifesto, args_mod, perguntar=responde(["claude"]))
+        so_claude = list(listagens)
+        del listagens[:], perguntas_feitas[:]
+        respostas.resolver(vazio, manifesto, args_mod, perguntar=responde(["opencode"]))
+    finally:
+        respostas.modelos_mod.listar_opencode = original
+    conferir("só Claude escolhido: o opencode models não roda", so_claude == [])
+    conferir("OpenCode escolhido: a lista sai depois da pergunta de agentes, e uma vez só",
+             listagens == [1] and perguntas_feitas[0] == ["runtimes"])
     conferir("resolver: runtimes abre e trava fecha",
              capturadas[0]["chave"] == "runtimes" and capturadas[-1]["chave"] == "trava")
     conferir("resolver: versionar vem antes de ignorar, com as quatro escolhas",

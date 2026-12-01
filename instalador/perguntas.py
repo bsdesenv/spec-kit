@@ -150,11 +150,16 @@ def _opcoes_terminal(item):
                 for v in item["opcoes"]]
     opcoes = []
     if item.get("consentimento"):
-        opcoes.append({"valor": "pendente", "rotulo": "decidir depois"})
+        opcoes.append({"valor": "pendente", "rotulo": "decidir depois", "fixa": True})
     if tipo == "modelo":
         dicas = item.get("dicas") or {}
-        opcoes += [{"valor": v, "rotulo": v, "dica": dicas.get(v, "")}
-                   for v in item.get("opcoes", [])]
+        if item.get("runtime") == "opencode":  # provedor/modelo: o provedor vira o cabeçalho do grupo
+            ids = sorted(item.get("opcoes", []), key=lambda v: v.split("/", 1)[0] if "/" in v else "")
+            opcoes += [{"valor": v, "rotulo": v.split("/", 1)[1] if "/" in v else v, "resposta": v,
+                        "grupo": v.split("/", 1)[0] if "/" in v else "", "dica": dicas.get(v, "")}
+                       for v in ids]
+        else:
+            opcoes += [{"valor": v, "rotulo": v, "dica": dicas.get(v, "")} for v in item.get("opcoes", [])]
         return opcoes
     if tipo == "escolha":
         rotulos, dicas = item.get("rotulos") or {}, item.get("dicas") or {}
@@ -162,6 +167,9 @@ def _opcoes_terminal(item):
     else:
         opcoes += [{"valor": "sim", "rotulo": "sim"}, {"valor": "nao", "rotulo": "não"}]
     return opcoes
+
+
+LISTA_LONGA = 10  # mais opções que isto: digitar filtra, em vez de rolar
 
 
 def _indice_padrao(item, opcoes):
@@ -192,7 +200,7 @@ def _interativa(item, entrada, saida):
             minimo=1 if item["tipo"] == "runtimes" else 0,
             entrada=entrada, saida=saida, ajuda=ajuda, pode_voltar=pode)
     escolha = terminal.selecionar(titulo, opcoes, _indice_padrao(item, opcoes), entrada, saida, ajuda,
-                                  pode_voltar=pode)
+                                  pode_voltar=pode, filtro=len(opcoes) > LISTA_LONGA)
     if escolha is None or escolha == "pendente":
         return None
     return escolha == "sim" if item["tipo"] == "simnao" else escolha

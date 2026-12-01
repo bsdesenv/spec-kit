@@ -327,8 +327,9 @@ def resolver(proj, manifesto, args, perguntar=None):
     sinal = sinal_release(proj)
 
     if perguntar:
-        # O runtimes é a primeira pergunta: custo e rodapé dependem dele. A lista final decide os
-        # módulos; o total de passos é recalculado depois da resposta, sem buraco na numeração.
+        # O runtimes é a primeira pergunta: custo, rodapé e modelos dependem dele. Ela sai sem total,
+        # porque o total depende da resposta, e o `opencode models` (um subprocesso lento) só roda
+        # depois dela, e só se o OpenCode foi escolhido.
         lista_oc = []
 
         def lista_opencode():
@@ -371,15 +372,11 @@ def resolver(proj, manifesto, args, perguntar=None):
 
         padrao_runtimes = None
         while True:  # a volta da primeira pergunta deste lote refaz a de agentes
-            # primeira chamada: runtimes. O total provisório já conta os módulos que claude pode pedir;
-            # a resposta recalcula o número exato antes das outras perguntas.
+            # primeira chamada: runtimes, sem total; a resposta dá o total das outras perguntas
             perguntou_runtimes = maquina and "runtimes" not in origem
-            provisorios = valor.get("runtimes") or detectados(proj) or list(RUNTIMES)
-            total_provisorio = (1 if perguntou_runtimes else 0) + len(
-                demais_previstas(modulos_de(provisorios), provisorios))
             if perguntou_runtimes:
                 ouve([item("runtimes", "runtimes", padrao_runtimes or anteriores.get("runtimes")
-                           or detectados(proj) or None, passo=(1, total_provisorio))])
+                           or detectados(proj) or None, passo=(1, None))])
 
             rts_finais = valor.get("runtimes") or detectados(proj)
             # Os modelos se perguntam para os runtimes respondidos. Com --reconfigurar e sem a etapa

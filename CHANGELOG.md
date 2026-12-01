@@ -220,6 +220,11 @@ Quem atualiza regrava a linha de base do consumo depois (`python3 .claude/medir-
   `instalar` e do `remover`, também em pipe, e no `atualizar`, duas vezes quando ele reabria as
   escolhas. No `remover`, "O QUE O KIT ENTREGA" aparecia logo antes de apagar. Nos outros casos, a
   abertura é uma linha: `spec-kit v1.6.0 · remoção`.
+- **O seletor de modelos do OpenCode filtra pelo que se digita.** A lista de `opencode models`
+  passava de 50 opções para rolar. Agora ela sai agrupada pelo provedor, e digitar parte do nome
+  filtra; Backspace apaga o filtro antes de voltar. O `opencode models` só roda depois da escolha do
+  OpenCode: quem escolhe só o Claude não espera por ele. A primeira pergunta sai sem total, e a
+  numeração não pula mais de "(1/11)" para "(2/8)".
 
 ## v1.5.1 (20/11/2026)
 

@@ -1359,8 +1359,10 @@ pergunta anterior (com a resposta dada como padrão; no modo linha, `<`), Esc/Ct
 escolha múltipla, o marcado aparece como `[✓]`, em verde, e o desmarcado como `[ ]`, esmaecido fora
 do cursor; o rodapé conta os marcados, e as dicas começam na mesma coluna. Na escolha única não
 há bolinha nem caixa: só o `❯` e a opção do cursor em destaque. Os
-modelos também são menu, com os aliases do Claude ou a lista de `opencode models` da máquina, e
-nunca digitação. Sem TTY vale o modo linha. No fim, a pergunta vira uma linha `◆ Título  resposta`.
+modelos também são menu, com os aliases do Claude ou a lista de `opencode models` da máquina. A
+lista do OpenCode sai agrupada pelo provedor e, com mais de 10 opções, digitar filtra pelo nome
+(Backspace apaga o filtro antes de voltar). O `opencode models` só roda depois que a pessoa escolhe
+o OpenCode, e a primeira pergunta, a de agentes, sai sem total, porque o total depende dela. Sem TTY vale o modo linha. No fim, a pergunta vira uma linha `◆ Título  resposta`.
 
 O `instalar` faz o que é determinístico ou o que o usuário consentiu de forma explícita. O
 julgamento fica com o agente.

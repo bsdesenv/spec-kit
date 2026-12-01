@@ -6,6 +6,7 @@ sem TTY confere que disponivel() é falso e o seletor devolve None. A mutação 
 termios) deixa o teste vermelho.
 """
 import os
+import re
 import pty
 import select
 import signal
@@ -67,6 +68,17 @@ elif cena == "voltar":
 elif cena == "sem-volta":
     r = terminal.selecionar("Sem volta", [{{"valor": "a", "rotulo": "A"}}], 0)
     print("RESULT:%s" % r, flush=True)
+elif cena.startswith("filtro"):
+    # 30 modelos de três provedores, agrupados, com a fixa "decidir depois" no topo
+    opcoes = [{{"valor": "pendente", "rotulo": "decidir depois", "fixa": True}}]
+    for prov, nome in (("anthropic", "claude"), ("google", "gemini"), ("openai", "gpt")):
+        opcoes += [{{"valor": "%s/%s-%d" % (prov, nome, n), "rotulo": "%s-%d" % (nome, n),
+                    "resposta": "%s/%s-%d" % (prov, nome, n), "grupo": prov}} for n in range(10)]
+    try:
+        r = terminal.selecionar("Modelo", opcoes, 0, pode_voltar=True, filtro=True)
+        print("RESULT:%s" % r, flush=True)
+    except terminal.Voltar:
+        print("RESULT:voltou", flush=True)
 elif cena == "minimo":
     r = terminal.multiselecionar("Escolha ao menos um", [
         {{"valor": "a", "rotulo": "A"}}, {{"valor": "b", "rotulo": "B"}}], [], minimo=1)
@@ -160,6 +172,22 @@ def main():
     conferir("múltipla: Enter sem marca avisa e não fecha; depois marca e confirma",
              codigo == 0 and resultado(saida) == "a" and "marque ao menos" in saida)
 
+    # --- filtro: lista longa sem rolar ---
+    codigo, saida = cena("filtro", b"gemini-3\r")
+    conferir("filtro: digitar filtra, e Enter devolve a primeira que sobrou",
+             codigo == 0 and resultado(saida) == "google/gemini-3")
+    conferir("filtro: a linha de histórico traz o id inteiro, com o provedor",
+             "◆ Modelo  google/gemini-3" in re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", saida))
+    codigo, saida = cena("filtro-apaga", b"x\x7f\x1b[B\r")
+    conferir("filtro: Backspace apaga o filtro antes de voltar, e a lista volta inteira",
+             codigo == 0 and resultado(saida) == "anthropic/claude-0")
+    codigo, saida = cena("filtro-volta", b"\x7f")
+    conferir("filtro: com o filtro vazio, Backspace volta à pergunta anterior",
+             resultado(saida) == "voltou")
+    codigo, saida = cena("filtro-nada", b"zzz\x1b", espera="“zzz”: apague".encode())
+    conferir("filtro: quando nada casa, o aviso aparece na hora, sem precisar do Enter",
+             "nenhuma opção com “zzz”: apague com Backspace" in saida and "RESULT:" not in saida)
+
     # --- a ajuda fica sob o título, antes das opções ---
     codigo, saida = cena("ajuda", b"\x1b[B\r")
     conferir("selecionar: a ajuda aparece sob o título, antes das opções",
@@ -245,6 +273,19 @@ def main():
              and not any("← voltar" in l for l in terminal._linhas("T", opcoes, 0, set(), False, "", 80, Sem())))
     conferir("desenho: o marcado sai com [✓], e o desmarcado com [ ]",
              "[✓] Claude Code" in das_opcoes[0] and "[ ] OpenCode" in das_opcoes[1])
+
+    # Lista agrupada: o cabeçalho sai quando o grupo muda, e a janela com os cabeçalhos cabe na tela
+    os.environ["LINES"] = "20"
+    agrupadas = [{"valor": "%s/m%d" % (g, n), "rotulo": "m%d" % n, "grupo": g}
+                 for g in ("anthropic", "google", "openai") for n in range(10)]
+    bloco = terminal._linhas("Modelo", agrupadas, 12, set(), False, "", 60, Sem(), busca="")
+    conferir("grupos: o cabeçalho do provedor sai uma vez, antes dos modelos dele",
+             sum(1 for l in bloco if l == "│  google") == 1
+             and bloco.index("│  google") < next(i for i, l in enumerate(bloco) if "❯ m2" in l))
+    conferir("grupos: com os cabeçalhos, o bloco cabe na altura da tela", len(bloco) <= 20)
+    conferir("filtro: a linha do filtro e a dica de digitar aparecem",
+             any("filtro:" in l for l in bloco) and any("digite para filtrar" in l for l in bloco))
+    del os.environ["LINES"]
 
     unica = terminal._linhas("Modelo", opcoes[:2], 1, set(), False, "", 60, Sem())
     das_unicas = [l for l in unica if l.startswith("│  ") and l[3] in "❯ "][:2]

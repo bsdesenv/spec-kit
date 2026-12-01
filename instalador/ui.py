@@ -215,7 +215,8 @@ def curto(caminho):
 
 
 def passo(n, total):
-    return "(%d/%d) " % (n, total)
+    """"(2/8) "; sem total, "(1) ": a primeira pergunta não sabe quantas virão."""
+    return "(%d/%d) " % (n, total) if total else "(%d) " % n
 
 
 def caixa(titulo, linhas, largura_max=None, saida=None, erro=None):

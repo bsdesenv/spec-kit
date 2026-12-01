@@ -286,7 +286,7 @@ def provas(base):
     passos_claude = [i.get("passo") for c in perg_claude.chamadas for i in c]
     conferir("projeto vazio + claude: custo e rodapé são perguntados",
              mods_claude.get("opcoes") == ["custo", "rodape", "release"]
-             and passos_claude == [(1, 2), (2, 2)])
+             and passos_claude == [(1, None), (2, 2)])
 
     # projeto vazio escolhendo opencode: só o release, e sem buraco na numeração
     perg_oc = Pergunta({"runtimes": ["opencode"]})
@@ -294,7 +294,7 @@ def provas(base):
     mods_oc = next((i for c in perg_oc.chamadas for i in c if i["chave"] == "modulos"), {})
     passos_oc = [i.get("passo") for c in perg_oc.chamadas for i in c]
     conferir("projeto vazio + opencode: a pergunta de módulos traz só o release",
-             mods_oc.get("opcoes") == ["release"] and passos_oc == [(1, 2), (2, 2)])
+             mods_oc.get("opcoes") == ["release"] and passos_oc == [(1, None), (2, 2)])
 
     # projeto com .claude que escolhe só opencode também não vê custo nem rodapé
     p_oc = projeto(base, "claude-vira-opencode")
