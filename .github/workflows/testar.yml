@@ -37,9 +37,10 @@ jobs:
       - run: sh testar.sh
       - name: trava de genérico
         if: matrix.python == '3.12'
-        # A árvore inteira e as mensagens dos commits deste push ou PR: o histórico antigo guarda
-        # marcas e nomes e fica como está. A lista local nunca vem ao repositório, então aqui roda só
-        # a camada de padrões. Push de branch nova não tem base: confere o commit do topo.
+        # A árvore inteira, e a mensagem e a árvore de cada commit deste push ou PR: o repositório é
+        # público, e o commit publica o que o seguinte tira. A lista local nunca vem ao repositório,
+        # então aqui roda só a camada de padrões; com ela, roda o pre-push do kit. Push de branch nova
+        # não tem base: confere o commit do topo.
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |

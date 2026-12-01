@@ -167,6 +167,42 @@ sh verificar-generico.sh --commits "HEAD~1..HEAD" > "$T/out" 2> "$T/err"
 conferir "commits: fora da faixa, o histórico não conta" 0 $?
 sh verificar-generico.sh --commits "naoexiste..HEAD" > "$T/out" 2> "$T/err"
 conferir "commits: faixa que não se lê barra com 2" 2 $?
+# A árvore de cada commit conta: o trecho que um commit põe e o seguinte tira foi publicado assim mesmo.
+base=$(git rev-parse HEAD)
+echo "contato: $real" > d.md; git add -A; git commit -q -m "docs: d"
+git rm -q d.md; git commit -q -m "docs: sem d"
+sh verificar-generico.sh > "$T/out" 2> "$T/err"
+conferir "commits: a árvore do topo, sozinha, passa" 0 $?
+sh verificar-generico.sh --commits "$base..HEAD" > "$T/out" 2> "$T/err"
+conferir "commits: o e-mail que um commit pôs e o seguinte tirou reprova" 1 $?
+grep -q "^$(git rev-parse --short HEAD~1):d.md:1: e-mail: contato" "$T/out" && [ "$(grep -c . "$T/out")" -eq 1 ]
+conferir "commits: o achado diz commit, arquivo e linha, uma vez" 0 $?
+sh verificar-generico.sh --commits HEAD --not "$base" > "$T/out" 2> "$T/err"
+conferir "commits: aceita a faixa em vários argumentos, como o pre-push passa" 1 $?
+sh verificar-generico.sh --commit HEAD > "$T/out" 2> "$T/err"
+conferir "commit: a árvore de um commit limpo passa" 0 $?
+sh verificar-generico.sh --commit naoexiste > "$T/out" 2> "$T/err"
+conferir "commit: commit que não se lê barra com 2" 2 $?
+lista 'zorbax'
+echo "Projeto Zorbax" > z.md; git add -A; git commit -q -m "docs: z"
+git rm -q z.md; git commit -q -m "docs: sem z"
+sh verificar-generico.sh --commits HEAD~2..HEAD > "$T/out" 2> "$T/err"
+grep -q "^$(git rev-parse --short HEAD~1):z.md:1: termo da lista local" "$T/out"
+conferir "commits: com a lista local, o termo na árvore de um commit reprova" 0 $?
+# Cada commit vale pelas exceções que ele trazia: depois de renomear o arquivo e a exceção, o commit
+# antigo segue coberto pela dele, e a exceção de hoje não isenta o commit que não a tinha.
+lista 'zorbax'
+base=$(git rev-parse HEAD)
+echo "Projeto Zorbax" > velho.md; echo "velho.md:Zorbax" > verificar-generico.permitidos; git add -A; git commit -q -m "docs: velho"
+git mv velho.md novo.md; echo "novo.md:Zorbax" > verificar-generico.permitidos; git add -A; git commit -q -m "docs: novo"
+sh verificar-generico.sh --commits "$base..HEAD" > "$T/out" 2> "$T/err"
+conferir "commits: o commit de antes da renomeação vale pela exceção que ele trazia" 0 $?
+git rm -q novo.md; git commit -q -m "docs: sem novo"
+echo "Projeto Zorbax" > outro.md; git add -A; git commit -q -m "docs: outro"
+sh verificar-generico.sh --commits HEAD~1..HEAD > "$T/out" 2> "$T/err"
+conferir "commits: a exceção de outro arquivo não isenta" 1 $?
+git rm -q outro.md verificar-generico.permitidos; git commit -q -m "docs: limpo"
+sem_lista
 
 # --- histórico do pacote: cada versão no caminho de origem, só o objeto que o pacote leva
 repo historico; sem_lista
@@ -196,12 +232,12 @@ conferir "histórico: sem o objeto acusado, passa" 0 "$(sh verificar-generico.sh
 conferir "histórico: sem pecas.json barra com 2" 2 "$(sh verificar-generico.sh --historico sub > "$T/out" 2> "$T/err"; echo $?)"
 
 # --- os hooks do kit, num commit de verdade
-for h in pre-commit commit-msg; do
+for h in pre-commit commit-msg pre-push; do
   [ -x "$KIT/.githooks/$h" ]
   conferir "hook: .githooks/$h tem bit de execução (sem ele o git o ignora calado)" 0 $?
 done
 repo hooks
-mkdir .githooks && cp "$KIT/.githooks/pre-commit" "$KIT/.githooks/commit-msg" .githooks/ && mkdir -p scripts/kit && cp "$KIT/scripts/kit/verificar-generico.sh" scripts/kit/
+mkdir .githooks && cp "$KIT/.githooks/pre-commit" "$KIT/.githooks/commit-msg" "$KIT/.githooks/pre-push" .githooks/ && mkdir -p scripts/kit && cp "$KIT/scripts/kit/verificar-generico.sh" scripts/kit/
 git config core.hooksPath .githooks
 echo "ok" > a.md; git add -A
 git commit -q -m "docs: a" > /dev/null 2>&1
@@ -213,6 +249,20 @@ git rm -q --cached b.md && rm b.md
 echo "ok" > c.md; git add -A
 git commit -q -m "fix: c" -m "Co-Authored-By: Claude <noreply${arroba}anthropic.com>" > /dev/null 2>&1
 conferir "hook: o commit-msg barra a marca" 1 $?
+# O pre-push: o commit feito com --no-verify não chega ao remoto, nem com o seguinte tirando o trecho.
+git init -q --bare "$T/remoto.git" && git remote add origin "$T/remoto.git"
+git commit -q -m "docs: c" > /dev/null 2>&1
+git push -q origin main > "$T/out" 2> "$T/err"
+conferir "hook: o pre-push deixa subir o commit limpo" 0 $?
+echo "$real" > e.md; git add -A; git commit -q --no-verify -m "docs: e"
+git rm -q e.md; git commit -q -m "docs: sem e" > /dev/null 2>&1
+git push -q origin main > "$T/out" 2> "$T/err"
+conferir "hook: o pre-push barra o commit com achado, mesmo tirado depois" 1 $?
+[ "$(git --git-dir="$T/remoto.git" rev-parse main)" = "$(git rev-parse HEAD~2)" ]
+conferir "hook: o remoto fica onde estava" 0 $?
+git push -q origin --delete naoexiste > /dev/null 2>&1
+git push -q origin HEAD~2:refs/heads/outra > "$T/out" 2> "$T/err"
+conferir "hook: branch nova com o que o remoto já tem passa" 0 $?
 
 printf 'verificar-generico: %s ok, %s falha(s)\n' "$ok" "$falhas"
 [ "$falhas" -eq 0 ]

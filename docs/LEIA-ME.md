@@ -35,10 +35,10 @@ Quem segura a regra é o `verificar-generico.sh`, que só existe no kit e não v
 
 Onde ela roda:
 
-- **No commit**, pelos hooks do kit em `.githooks/`: o `pre-commit` confere a árvore que vai ao commit, e o `commit-msg`, a mensagem. Ligue uma vez por clone: `git config core.hooksPath .githooks`.
-- **No CI, a cada push e PR**: a árvore inteira e as mensagens dos commits novos, só com a camada de padrões. O histórico antigo guarda marcas e nomes e fica como está.
+- **No commit e no push**, pelos hooks do kit em `.githooks/`: o `pre-commit` confere a árvore que vai ao commit, o `commit-msg`, a mensagem, e o `pre-push`, a mensagem e a árvore de cada commit que o remoto ainda não tem. O repositório é público, e o commit publica o trecho mesmo que o seguinte o tire: o `pre-push` pega o commit feito com `--no-verify` ou noutra máquina. Ligue uma vez por clone: `git config core.hooksPath .githooks`.
+- **No CI, a cada push e PR**: a árvore inteira, e a mensagem e a árvore de cada commit novo, só com a camada de padrões.
 - **No prepack**, pelo `gerar-historico.py`: cada versão das peças que o pacote levaria passa pela trava, no caminho de origem dela. Versão atual com achado para o empacotamento. Versão antiga com achado também para, até o hash dela entrar em `scripts/kit/historico-retido`: o hash fica no histórico, e o conteúdo não vai ao pacote.
-- **À mão**: `sh scripts/kit/verificar-generico.sh` confere a árvore; `--mensagem ARQUIVO`, uma mensagem; `--commits FAIXA`, as mensagens de uma faixa; `--historico [PASTA]`, as versões que o `historico/` gerado leva.
+- **À mão**: `sh scripts/kit/verificar-generico.sh` confere a árvore; `--mensagem ARQUIVO`, uma mensagem; `--commits FAIXA...`, a mensagem e a árvore de cada commit da faixa (argumentos do `git rev-list`); `--commit REV`, a árvore de um commit, com as exceções que ele trazia; `--historico [PASTA]`, as versões que o `historico/` gerado leva.
 
 **A lista local.** Uma expressão regular por linha, sem diferença de caixa, e `#` comenta. Termo específico, nunca palavra comum: "cenário", por exemplo, é palavra do kit inteiro. Mora em `~/.config/spec-kit/termos-proibidos`, ou em `$XDG_CONFIG_HOME/spec-kit/` quando a variável existe. Em máquina que perde o `~/.config` a cada recriação, como um container, guarde a lista numa pasta que persiste e aponte para ela pelo git, cuja configuração costuma persistir: `git config --global spec-kit.termos <arquivo>`. Sem lista, a camada de termos não roda, e a trava diz isso a cada rodada.
 

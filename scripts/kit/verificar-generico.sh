@@ -15,11 +15,15 @@
 # Uso, de dentro do repositório:
 #   sh scripts/kit/verificar-generico.sh                      a árvore que vai ao commit (o índice)
 #   sh scripts/kit/verificar-generico.sh --mensagem ARQUIVO   uma mensagem de commit
-#   sh scripts/kit/verificar-generico.sh --commits FAIXA      as mensagens dos commits da faixa (o CI, a cada push)
+#   sh scripts/kit/verificar-generico.sh --commits FAIXA...   a mensagem e a árvore de cada commit da faixa
+#                                         (argumentos do git rev-list; o CI, a cada push, e o pre-push)
+#   sh scripts/kit/verificar-generico.sh --commit REV         a árvore de um commit
 #   sh scripts/kit/verificar-generico.sh --historico [PASTA]  cada versão de peça que o pacote leva em
 #                                         PASTA/objetos (padrão: historico/), no caminho de origem dela
 # Sai 0 sem achado; 1 com achado, um por linha (arquivo:linha: motivo: trecho; no histórico, o arquivo é
-# origem@hash); 2 quando não consegue conferir, porque trava que falha barra.
+# origem@hash; na faixa, a linha começa pelo commit); 2 quando não consegue conferir, porque trava que
+# falha barra. O commit que leva o trecho o publica mesmo que o seguinte o tire: por isso a faixa confere
+# a árvore de cada commit, e não só a do topo.
 
 set -u
 
@@ -41,18 +45,34 @@ EXEMPLO='(^|\.)(example\.(com|org|net)|example|test|invalid|localhost)$'
 modo=arvore
 case "${1:-}" in
   --mensagem) [ -r "${2:-}" ] || falhar "uso: sh scripts/kit/verificar-generico.sh --mensagem ARQUIVO"; modo=mensagem ;;
-  --commits) [ -n "${2:-}" ] || falhar "uso: sh scripts/kit/verificar-generico.sh --commits FAIXA"; modo=commits ;;
+  --commits) [ -n "${2:-}" ] || falhar "uso: sh scripts/kit/verificar-generico.sh --commits FAIXA..."; modo=commits ;;
+  --commit)
+    [ -n "${2:-}" ] || falhar "uso: sh scripts/kit/verificar-generico.sh --commit REV"
+    rev=$(git rev-parse -q --verify "$2^{commit}") || falhar "o commit não se lê: $2"
+    modo=commit ;;
   --historico)
     modo=historico
     pasta=${2:-$raiz/historico}
     case $pasta in /*) ;; *) pasta=$chamada/$pasta ;; esac
     [ -f "$pasta/pecas.json" ] || falhar "sem $pasta/pecas.json: rode python3 gerar-historico.py antes" ;;
   '') ;;
-  *) falhar "uso: sh scripts/kit/verificar-generico.sh [--mensagem ARQUIVO | --commits FAIXA | --historico [PASTA]]" ;;
+  *) falhar "uso: sh scripts/kit/verificar-generico.sh [--mensagem ARQUIVO | --commits FAIXA... | --commit REV | --historico [PASTA]]" ;;
 esac
 
+tmp=$(mktemp -d) || falhar "sem pasta temporária"
+trap 'rm -rf "$tmp"' EXIT
+: > "$tmp/achados"
+
+# As exceções que valem: as da árvore; no commit, as que ele mesmo trazia. Um commit de antes de uma
+# renomeação traz a exceção no caminho antigo, e a de hoje não o cobriria.
+REGRAS=$PERMITIDOS
+if [ "$modo" = commit ]; then
+  REGRAS=$tmp/permitidos
+  git show "$rev:$PERMITIDOS" > "$REGRAS" 2> /dev/null || : > "$REGRAS"
+fi
+
 # Exceção que isenta a linha inteira devolveria o furo que a regra do trecho fecha: barra antes de buscar.
-if [ -f "$PERMITIDOS" ]; then
+if [ -f "$REGRAS" ]; then
   while IFS= read -r p; do
     case $p in '' | '#'*) continue ;; *:*) ;; *) falhar "exceção sem ':' em $PERMITIDOS: $p" ;; esac
     ere=${p#*:}
@@ -64,23 +84,25 @@ if [ -f "$PERMITIDOS" ]; then
     case $ere in
       '.*'* | '^.*'* | *'.*' | *'.*$') falhar "exceção com .* na ponta leva a linha inteira, em $PERMITIDOS: $p" ;;
     esac
-  done < "$PERMITIDOS"
+  done < "$REGRAS"
 fi
 
-tmp=$(mktemp -d) || falhar "sem pasta temporária"
-trap 'rm -rf "$tmp"' EXIT
-: > "$tmp/achados"
-
-# Cada mensagem da faixa passa pelo modo --mensagem; o achado sai com o commit no lugar do arquivo.
+# Cada commit da faixa passa pelo modo --mensagem e pelo --commit; o achado sai com o commit na frente.
 if [ "$modo" = commits ]; then
-  shas=$(git rev-list --no-merges "$2" 2>&1) || falhar "a faixa de commits não se lê: $shas"
+  shift
+  shas=$(git rev-list --no-merges "$@" 2>&1) || falhar "a faixa de commits não se lê: $shas"
   pior=0
   : > "$tmp/err"
   for c in $shas; do
+    curto=$(git rev-parse --short "$c")
     git log -1 --format=%B "$c" > "$tmp/msg" || falhar "a mensagem de $c não se lê"
     sh "$eu" --mensagem "$tmp/msg" > "$tmp/out" 2>> "$tmp/err"
     st=$?
-    sed "s/^(mensagem)/$(git rev-parse --short "$c")/" "$tmp/out"
+    sed "s/^(mensagem)/$curto/" "$tmp/out"
+    [ $st -gt $pior ] && pior=$st
+    sh "$eu" --commit "$c" > "$tmp/out" 2>> "$tmp/err"
+    st=$?
+    sed "s/^/$curto:/" "$tmp/out"
     [ $st -gt $pior ] && pior=$st
   done
   sort -u "$tmp/err" >&2
@@ -124,6 +146,11 @@ fi
 buscar() {
   case $modo in
     arvore) git grep --cached -I -n -E "$@" -- . ":(exclude)$PERMITIDOS" ;;
+    commit)
+      git grep -I -n -E "$@" "$rev" -- . ":(exclude)$PERMITIDOS" > "$tmp/linhas"
+      st=$?
+      cut -c$((${#rev} + 2))- "$tmp/linhas"  # o git grep de um commit põe "rev:" na frente do arquivo
+      return $st ;;
     historico)
       st=1
       while IFS='	' read -r origem h; do
@@ -167,7 +194,7 @@ email_real() {
 # o que estava dos dois lados.
 sem_permitidos() {
   linha=$2
-  if [ -f "$PERMITIDOS" ]; then
+  if [ -f "$REGRAS" ]; then
     while IFS= read -r p; do
       case $p in '' | '#'*) continue ;; esac
       glob=${p%%:*}
@@ -176,7 +203,7 @@ sem_permitidos() {
       case $1 in
         $glob) linha=$(printf '%s\n' "$linha" | sed -E "s${SEP}${ere}${SEP} ${SEP}g") || return 2 ;;
       esac
-    done < "$PERMITIDOS"
+    done < "$REGRAS"
   fi
   printf '%s\n' "$linha"
 }
@@ -209,6 +236,8 @@ done < "$tmp/achados"
 if [ "$total" -gt 0 ]; then
   if [ "$modo" = historico ]; then
     printf 'verificar-generico: %s achado(s) no histórico. O hash da versão vai a scripts/kit/historico-retido, e o pacote deixa de levar o conteúdo dela.\n' "$total" >&2
+  elif [ "$modo" = commit ]; then
+    printf 'verificar-generico: achado(s) num commit. Ele publica o trecho mesmo que um commit seguinte o tire: refaça esse commit antes do push.\n' >&2
   else
     printf 'verificar-generico: %s achado(s). Troque o nome por descrição genérica; exceção legítima vai em %s.\n' "$total" "$PERMITIDOS" >&2
   fi
