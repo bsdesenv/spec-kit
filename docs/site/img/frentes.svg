@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 890 352" width="890" height="352" role="img" aria-labelledby="t d">
+<title id="t">Times em paralelo: cada dev na sua frente</title><desc id="d">A fundação vem primeiro, com contratos e arquivos centrais. Depois, cada dev tem uma frente com arquivos que só ela escreve. O estado de cada tarefa, pendente, em andamento ou concluída, fica na spec da feature.</desc>
+<style>
+text{font-family:-apple-system,BlinkMacSystemFont,&quot;Segoe UI&quot;,&quot;Noto Sans&quot;,Helvetica,Arial,sans-serif;fill:#1f2328}
+.mono{font-family:ui-monospace,SFMono-Regular,&quot;SF Mono&quot;,Menlo,Consolas,&quot;Liberation Mono&quot;,monospace}
+.mute{fill:#59636e}
+.ln{stroke:#1f2328;fill:none}
+.cx{fill:#f6f8fa;stroke:#1f2328}
+.cheio{fill:#1f2328}
+.vazio{fill:#ffffff;stroke:#1f2328}
+.inv{fill:#ffffff}
+.am{fill:#ffe600}
+.preto{fill:#111110}
+@media (prefers-color-scheme: dark){
+text{fill:#f0f6fc}.mute{fill:#9198a1}.ln{stroke:#f0f6fc}.cx{fill:#161b22;stroke:#f0f6fc}
+.cheio{fill:#f0f6fc}.vazio{fill:#0d1117;stroke:#f0f6fc}.inv{fill:#0d1117}
+}
+text.preto,.preto text{fill:#111110}
+</style>
+<rect x="24" y="16" width="842" height="88" rx="10" class="cx" stroke-width="2"/>
+<text x="44" y="46" font-size="17" font-weight="700" text-anchor="start">Frente 0 · fundação</text>
+<text x="44" y="68" font-size="13" font-weight="400" text-anchor="start" class="mute">contratos e arquivos centrais, antes de todos</text>
+<text x="470" y="46" font-size="14" font-weight="400" text-anchor="start">contrato do pedido</text>
+<rect x="670" y="32" width="79" height="20" rx="4" class="cheio"/><text x="709.7" y="46" font-size="12" font-weight="600" text-anchor="middle" class="mono inv">concluída</text>
+<text x="470" y="82" font-size="14" font-weight="400" text-anchor="start">rotas e menu</text>
+<rect x="670" y="68" width="79" height="20" rx="4" class="cheio"/><text x="709.7" y="82" font-size="12" font-weight="600" text-anchor="middle" class="mono inv">concluída</text>
+<path d="M230 104 L230 128" class="ln" stroke-width="2"/>
+<rect x="24" y="128" width="412" height="132" rx="10" class="cx" stroke-width="2"/>
+<text x="44" y="158" font-size="17" font-weight="700" text-anchor="start">Frente 1 · dev_1: Ana</text>
+<text x="44" y="180" font-size="13" font-weight="400" text-anchor="start" class="mute">só ela escreve estes arquivos</text>
+<text x="44" y="214" font-size="14" font-weight="400" text-anchor="start">a consulta</text>
+<rect x="244" y="200" width="79" height="20" rx="4" class="cheio"/><text x="283.7" y="214" font-size="12" font-weight="600" text-anchor="middle" class="mono inv">concluída</text>
+<text x="44" y="244" font-size="14" font-weight="400" text-anchor="start">o filtro</text>
+<rect x="244" y="230" width="102" height="20" rx="4" class="am"/><text x="295.1" y="244" font-size="12" font-weight="600" text-anchor="middle" class="mono preto">em andamento</text>
+<path d="M660 104 L660 128" class="ln" stroke-width="2"/>
+<rect x="454" y="128" width="412" height="132" rx="10" class="cx" stroke-width="2"/>
+<text x="474" y="158" font-size="17" font-weight="700" text-anchor="start">Frente 2 · dev_2: Rui</text>
+<text x="474" y="180" font-size="13" font-weight="400" text-anchor="start" class="mute">só ela escreve estes arquivos</text>
+<text x="474" y="214" font-size="14" font-weight="400" text-anchor="start">a tela</text>
+<rect x="674" y="200" width="102" height="20" rx="4" class="am"/><text x="725.1" y="214" font-size="12" font-weight="600" text-anchor="middle" class="mono preto">em andamento</text>
+<text x="474" y="244" font-size="14" font-weight="400" text-anchor="start">a exportação</text>
+<rect x="674.75" y="230.75" width="70" height="18.5" rx="4" class="vazio" stroke-width="1.5"/><text x="709.9" y="244" font-size="12" font-weight="600" text-anchor="middle" class="mono">pendente</text>
+<text x="24" y="296" font-size="15" font-weight="600" text-anchor="start">O estado mora na spec: spec/features/relatorio.md</text>
+<text x="24" y="320" font-size="14" font-weight="400" text-anchor="start" class="mute">Cada dev vê pelo git pull onde cada um está, e a sessão seguinte retoma da onda certa.</text>
+</svg>

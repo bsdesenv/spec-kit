@@ -3,32 +3,70 @@ Agente lendo este README a pedido do usuário: comece por skills/ambiente-ia/SKI
 confere o projeto e escolhe o roteiro, para instalar ou para atualizar.
 -->
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/site/img/banner-escuro.png">
-  <img src="docs/site/img/banner-claro.png" alt="spec-kit: a IA trabalhando no seu projeto como alguém da casa. Instala com npx @bsdesenv/spec-kit@1.6.0 instalar" width="100%">
-</picture>
+<div align="center">
 
-**[Site](https://spec-kit.bsdesenv.com.br)** · **[Documentação](docs/DOCUMENTACAO.md)** ·
-**[Novidades](CHANGELOG.md)** · **[Problemas comuns](PROBLEMAS.md)**
+<img src="docs/site/img/logo.svg" alt="" width="64">
+
+# spec-kit
+
+**A IA trabalhando no seu projeto como alguém da casa.**
+
+Regras do projeto, o contexto certo, um processo do tamanho de cada tarefa e travas que barram<br>
+o erro antes de ele custar. Para Claude Code e OpenCode.
+
+[Site](https://spec-kit.bsdesenv.com.br) · [Documentação](docs/DOCUMENTACAO.md) · [Novidades](CHANGELOG.md) · [Problemas comuns](PROBLEMAS.md)
 
 [![testar](https://github.com/bsdesenv/spec-kit/actions/workflows/testar.yml/badge.svg)](https://github.com/bsdesenv/spec-kit/actions/workflows/testar.yml)
 [![licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)](LICENSE)
 
-## O que ele faz
+</div>
 
-- **Ensina as regras da casa.** Uma pasta `spec/` diz ao agente o que é o sistema, o que nunca pode
-  ser feito e como se escreve código ali.
-- **Dá a cada tarefa o processo que ela merece.** A correção de três linhas passa direto; a feature
-  ganha plano, partes e testes.
-- **Gasta menos.** Cada parte vai ao subagente mais barato que a resolve, e o custo aparece na tela
-  a cada turno.
-- **Barra o erro antes de ele custar.** Comando destrutivo não roda, e o commit é barrado quando a
-  documentação ficou para trás.
+```bash
+npx @bsdesenv/spec-kit@1.6.0 instalar
+```
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/site/img/caminho-escuro.png">
-  <img src="docs/site/img/caminho-claro.png" alt="O caminho de cada tarefa: pedido, regras da casa, plano, execução, entrega e commit, com a trava de comando destrutivo em todo o caminho" width="100%">
-</picture>
+---
+
+## Por que o spec-kit
+
+### Regras da casa, não improviso
+
+Uma pasta `spec/` diz ao agente o que é o sistema, o que nunca pode ser feito e como se escreve
+código ali. Cada pedido segue o mesmo caminho, e o agente lê só a regra que a tarefa toca.
+
+<img src="docs/site/img/caminho.svg" alt="O caminho de cada tarefa: pedido, regras da casa, plano, execução, entrega e commit, com a trava de comando destrutivo em todo o caminho" width="100%">
+
+### A tarefa grande vira um grafo
+
+O pedido é quebrado em tarefas pequenas. Cada uma declara os arquivos que só ela escreve, de qual
+depende e o comando que prova que ficou pronta. As que não dependem de outra rodam juntas, cada uma
+num subagente do tamanho dela: o leve no que já está desenhado, o médio só onde há decisão. A sessão
+principal planeja, integra e confere. Na avaliação do kit, o leve acertou o mesmo que o médio nas
+tarefas já desenhadas, a **1/15 do custo**.
+
+<img src="docs/site/img/grafo.svg" alt="Cinco tarefas em três ondas: o contrato primeiro, depois consulta, tela e exportação em paralelo, por fim o teste, cada uma com o seu subagente" width="100%">
+
+### Times em paralelo, sem pisar no pé
+
+Com mais de um dev, o plano se divide em frentes. A fundação vem primeiro, com os contratos e os
+arquivos centrais; depois, cada dev pega uma frente com arquivos que só ela escreve, e o validador
+barra o arquivo em duas frentes. O estado de cada tarefa fica na spec da feature: com a `spec/` no
+git, todos sabem pelo `git pull` onde cada um está, e qualquer sessão retoma da onda certa.
+
+<img src="docs/site/img/frentes.svg" alt="A fundação vem primeiro; depois a frente de cada dev, com o estado de cada tarefa, pendente, em andamento ou concluída, guardado na spec" width="100%">
+
+### Travas que barram, não avisos
+
+Um `rm -rf`, um `DROP` ou um `push --force` pedido pela IA é barrado antes de rodar. E o commit é
+barrado quando o código mudou e a documentação ficou para trás, para a IA nunca acreditar numa spec
+que mente.
+
+### O custo à vista
+
+O rodapé mostra o contexto e o custo da sessão a cada turno, e os medidores dizem onde foi o
+dinheiro: releitura, gravação e saída.
+
+---
 
 ## Requisitos
 
@@ -126,7 +164,7 @@ O agente acha o kit na pasta de cima. Clonou em outro lugar? Diga onde no pedido
 | Comando | Para |
 |---|---|
 | `sh spec/_fontes/verificar-entrega.sh` | O portão do fim da tarefa |
-| `sh spec/_fontes/verificar-plano.sh` | Conferir o plano de uma feature: ciclo, arquivo com dois donos, tarefa sem prova |
+| `sh spec/_fontes/verificar-plano.sh` | Conferir o plano de uma feature: ciclo, arquivo com dois donos ou em duas frentes, tarefa sem prova |
 | `sh spec/_fontes/verificar-inventario.sh` | Achar o que a `spec/` cita e não existe mais |
 | `./spec/_fontes/backup.sh` | Guardar em `~/backups-ia/` o que o git não guarda |
 | `python3 .claude/medir-consumo.py --dias 14` | Ver quanto foi gasto, e onde |
@@ -147,8 +185,19 @@ você pede.
 <details>
 <summary>Meu projeto não é Laravel + Quasar. Serve?</summary>
 <br>
-Serve. O kit nasceu e foi provado em Laravel + Quasar, mas não depende deles. Na instalação, o agente lê o seu projeto, seja Node, TypeScript ou outro stack, confere com você o que achou e ajusta o kit a ele: os caminhos, os comandos de teste e de lint, e as convenções da casa. O detalhe de cada stack está na
-<a href="docs/DOCUMENTACAO.md#1-o-que-é-o-spec-kit">documentação técnica</a>.
+Serve. O kit nasceu e foi provado em Laravel + Quasar, mas não depende deles. Na instalação, o agente
+lê o seu projeto, seja Node, TypeScript ou outro stack, confere com você o que achou e ajusta o kit a
+ele: os caminhos, os comandos de teste e de lint, e as convenções da casa. O detalhe de cada stack está
+na <a href="docs/DOCUMENTACAO.md#1-o-que-é-o-spec-kit">documentação técnica</a>.
+</details>
+
+<details>
+<summary>Como o time divide uma feature?</summary>
+<br>
+Na hora do plano, a skill pergunta quantos devs vão trabalhar nela. Com dois ou mais, cada tarefa
+ganha uma frente: a 0 é a fundação, e cada dev fica com a sua. Quem assume uma frente diz o nome uma
+vez, a spec grava, e as próximas sessões já sabem quem está em qual. O detalhe está na
+<a href="docs/DOCUMENTACAO.md#frentes-uma-feature-um-ou-mais-devs">documentação técnica</a>.
 </details>
 
 <details>
@@ -170,14 +219,6 @@ rede é conferir, uma vez por dia, se há versão nova.
 <br>
 Sim, pelo OpenCode 1.x: a spec, o processo, os subagentes e as travas. Os avisos, o rodapé de custo e
 os medidores são do Claude Code. Na 2.x do OpenCode, a trava de comando destrutivo deixa de carregar.
-</details>
-
-<details>
-<summary>Serve para um time?</summary>
-<br>
-Sim. Versionando a <code>spec/</code>, cada dev recebe as mesmas regras pelo <code>git pull</code>.
-Quem chega a um projeto que já usa o kit e não recebeu a <code>spec/</code> no clone pede ao colega o
-pacote do <code>backup.sh</code> antes de instalar, para não criar uma segunda spec.
 </details>
 
 <details>
