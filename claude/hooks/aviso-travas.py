@@ -51,7 +51,7 @@ def trava_de_commit(proj):
 def opencode_2(proj):
     """A versao do CLI do opencode quando o projeto usa o opencode e o CLI esta na 2.x ou mais nova."""
     try:
-        with open(os.path.join(proj, "spec", "_fontes", "kit.json")) as f:
+        with open(os.path.join(proj, "spec", "_fontes", "kit.json"), encoding="utf-8") as f:
             runtimes = json.load(f).get("runtimes")
     except (OSError, ValueError, AttributeError):
         runtimes = None

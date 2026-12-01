@@ -118,9 +118,9 @@ def pacote():
 
 def _ler_pacote():
     try:
-        with open(os.path.join(KIT, "historico", "pecas.json")) as f:
+        with open(os.path.join(KIT, "historico", "pecas.json"), encoding="utf-8") as f:
             hist = json.load(f)["pecas"]
-        with open(os.path.join(KIT, "package.json")) as f:
+        with open(os.path.join(KIT, "package.json"), encoding="utf-8") as f:
             versao = "v" + json.load(f)["version"]
     except (OSError, ValueError, KeyError, TypeError):
         return None
@@ -172,7 +172,7 @@ def atribuicao(proj, aplicar):
     if not os.path.exists(caminho):
         return None
     try:
-        with open(caminho) as f:
+        with open(caminho, encoding="utf-8") as f:
             texto = f.read()
         cfg = json.loads(texto)
     except (OSError, ValueError):
@@ -186,7 +186,7 @@ def atribuicao(proj, aplicar):
     if not aplicar:
         return "pendente"
     cfg["attribution"] = dict(OCULTA)
-    with open(caminho, "w") as f:
+    with open(caminho, "w", encoding="utf-8") as f:
         f.write(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n")
     return "aplicada"
 
@@ -206,7 +206,7 @@ def opencode_2(tem):
 def pecas(proj):
     """As pecas do manifesto, com pasta aberta em arquivos e o $MEM resolvido."""
     mem = os.path.expanduser("~/.claude/projects/" + re.sub(r"[^A-Za-z0-9]", "-", proj) + "/memory")
-    with open(os.path.join(KIT, "maquina.json")) as f:
+    with open(os.path.join(KIT, "maquina.json"), encoding="utf-8") as f:
         manifesto = json.load(f)["pecas"]
     for p in manifesto:
         destino = os.path.join(proj, p["destino"]) if not p["destino"].startswith("$MEM/") \
@@ -226,7 +226,7 @@ def alteradas():
     """O sujas() do pacote: arquivo do manifesto que nao bate com o atual registrado no historico.
     Sem git nao ha status; o blob registrado no prepack e o que o pacote tinha ao sair."""
     hist = pacote()[0]
-    with open(os.path.join(KIT, "maquina.json")) as f:
+    with open(os.path.join(KIT, "maquina.json"), encoding="utf-8") as f:
         origens = [p["origem"] for p in json.load(f)["pecas"]]
     achadas = set()
     for o in origens:
@@ -248,7 +248,7 @@ def sujas():
     um projeto nao casava com blob nenhum do historico, porque veio de um kit sujo."""
     r = subprocess.run(["git", "-C", KIT, "status", "--porcelain", "-uall", "--no-renames"],
                        capture_output=True, text=True)
-    with open(os.path.join(KIT, "maquina.json")) as f:
+    with open(os.path.join(KIT, "maquina.json"), encoding="utf-8") as f:
         origens = [p["origem"] for p in json.load(f)["pecas"]]
     return sorted({c for c in (linha[3:] for linha in r.stdout.splitlines())
                    if any(c == o or c.startswith(o + "/") for o in origens)})
@@ -257,7 +257,7 @@ def sujas():
 def ler_settings(caminho):
     """O settings.json como dict, ou None se falta, nao e JSON ou nao e objeto."""
     try:
-        with open(caminho) as f:
+        with open(caminho, encoding="utf-8") as f:
             cfg = json.load(f)
     except (OSError, ValueError):
         return None
@@ -321,7 +321,7 @@ def ligar_hooks(proj, devidos, aplicar):
     byte a byte, a regra do attribution; senao, cada falta sai com o trecho exato a colar. A fiacao
     entra na regra de mesmo matcher, ou numa regra nova igual a do kit. Devolve (linhas, pendentes)."""
     caminho = os.path.join(proj, ".claude", "settings.json")
-    with open(caminho) as f:
+    with open(caminho, encoding="utf-8") as f:
         texto = f.read()
     cfg = json.loads(texto)
     canonico = json.dumps(cfg, indent=2, ensure_ascii=False) + "\n" == texto
@@ -356,7 +356,7 @@ def ligar_hooks(proj, devidos, aplicar):
                     alvo["hooks"].append(dict(hook))
             linhas.append(feito)
     if aplicar and len(pendentes) < len(devidos):
-        with open(caminho, "w") as f:
+        with open(caminho, "w", encoding="utf-8") as f:
             f.write(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n")
     return linhas, pendentes
 
@@ -904,7 +904,7 @@ def main(argv=None, resultado=None):
 
     def carregar():
         try:
-            with open(arq_versao) as f:
+            with open(arq_versao, encoding="utf-8") as f:
                 dados = json.load(f)
         except (OSError, ValueError):
             dados = {}
@@ -1060,7 +1060,7 @@ def main(argv=None, resultado=None):
             gravado.pop("kit", None)  # o caminho e de cada maquina, e o kit.json pode ir ao git
             imprimir_detalhe("  ", f"versao gravada: {versao}", ui_mod)
     if json.dumps(gravado, sort_keys=True) != antes and os.path.isdir(os.path.dirname(arq_versao)):
-        with open(arq_versao, "w") as f:  # so quando algo mudou: listas, versao ou porta
+        with open(arq_versao, "w", encoding="utf-8") as f:  # so quando algo mudou: listas, versao ou porta
             json.dump(gravado, f, indent=1, ensure_ascii=False)
             f.write("\n")
     if enfeita and ui_mod is not None:

@@ -89,7 +89,7 @@ def main():
     custo_ok = True  # falso quando alguma chamada e de modelo fora da tabela
 
     if tp and os.path.exists(tp):
-        for line in open(tp, errors="replace"):
+        for line in open(tp, errors="replace", encoding="utf-8"):
             if '"usage"' not in line:
                 continue
             try:

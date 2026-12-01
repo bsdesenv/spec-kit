@@ -62,7 +62,7 @@ def buscar_tags(kit):
     m = marca(kit)
     if not m or recente(m):
         return
-    with open(m, "w"):
+    with open(m, "w", encoding="utf-8"):
         pass
     env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_SSH_COMMAND="ssh -o BatchMode=yes -o ConnectTimeout=3")
     try:
@@ -77,13 +77,13 @@ def aviso_npm(proj, gravado):
     if not m:
         return
     if recente(m):
-        with open(m) as f:
+        with open(m, encoding="utf-8") as f:
             versao = f.read().strip()
     else:
         # Sem npm nao ha busca, e o dia nao deve ficar gasto por isso.
         if not shutil.which("npm"):
             return
-        with open(m, "a"):
+        with open(m, "a", encoding="utf-8"):
             pass
         os.utime(m)
         try:
@@ -95,7 +95,7 @@ def aviso_npm(proj, gravado):
         versao = r.stdout.strip()
         if r.returncode or numero("v" + versao) is None:
             return
-        with open(m, "w") as f:
+        with open(m, "w", encoding="utf-8") as f:
             f.write(versao)
     avisar(gravado, "v" + versao, npm=True)
 
@@ -118,7 +118,7 @@ def avisar(gravado, ultima, npm=False):
 
 def main():
     proj = os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()
-    with open(os.path.join(proj, "spec", "_fontes", "kit.json")) as f:
+    with open(os.path.join(proj, "spec", "_fontes", "kit.json"), encoding="utf-8") as f:
         gravado = json.load(f)
     kit = achar_kit(proj, gravado)
     if not kit or not os.path.isdir(kit):

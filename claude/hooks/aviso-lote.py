@@ -34,12 +34,12 @@ def main():
     chave = re.sub(r"[^\w-]", "_", f"{e.get('session_id', '')}-{e.get('agent_id') or 'principal'}")
     arquivo = os.path.join(ESTADO, chave)
     try:
-        seguidas = int(open(arquivo).read())
+        seguidas = int(open(arquivo, encoding="utf-8").read())
     except (OSError, ValueError):
         seguidas = 0
     seguidas = seguidas + 1 if len(chamadas) == 1 else 0
     os.makedirs(ESTADO, exist_ok=True)
-    with open(arquivo, "w") as f:
+    with open(arquivo, "w", encoding="utf-8") as f:
         f.write(str(seguidas))
     if seguidas and seguidas % SEQUENCIA == 0:
         aviso = (f"Lote: {seguidas} respostas seguidas com uma so ferramenta. Chamadas que nao"

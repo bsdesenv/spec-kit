@@ -279,7 +279,7 @@ def ler(fp, desde):
     """Linhas do transcript dentro da janela e se a 1a chamada paga dele tambem caiu dentro dela: so
     a 1a chamada de um transcript e preambulo, e a de uma sessao aberta antes da janela nao e."""
     linhas, abre_dentro, vista = [], False, False
-    with open(fp, errors="replace") as f:
+    with open(fp, errors="replace", encoding="utf-8") as f:
         for line in f:
             if not line.startswith("{"):
                 continue
@@ -305,7 +305,7 @@ def tipo_subagente(fp):
     """Tipo do subagente (mecanico, pleno, navegador...): o campo agentType do agent-<id>.meta.json
     que o Claude Code grava ao lado do transcript. Sem o arquivo, o rotulo generico."""
     try:
-        with open(fp[: -len(".jsonl")] + ".meta.json") as f:
+        with open(fp[: -len(".jsonl")] + ".meta.json", encoding="utf-8") as f:
             return json.load(f).get("agentType") or "subagente"
     except (OSError, ValueError, AttributeError):
         return "subagente"
@@ -710,7 +710,7 @@ def kit_de_referencia(argv):
         i = argv.index("--kit") + 1
         return argv[i] if i < len(argv) else None
     try:
-        with open(KIT_ARQ) as f:
+        with open(KIT_ARQ, encoding="utf-8") as f:
             return f.readline().strip() or None
     except OSError:
         return None
@@ -991,7 +991,7 @@ def main():
     base = {}
     if os.path.exists(BASELINE):
         try:
-            with open(BASELINE) as f:
+            with open(BASELINE, encoding="utf-8") as f:
                 base = json.load(f)
         except ValueError:
             print(f"linha de base ilegivel, ignorada: {BASELINE}")
@@ -1043,7 +1043,7 @@ def main():
         print()
     if "--gravar-baseline" in sys.argv and resumo:
         os.makedirs(os.path.dirname(BASELINE), exist_ok=True)
-        with open(BASELINE, "w") as f:
+        with open(BASELINE, "w", encoding="utf-8") as f:
             json.dump({"data": dt.date.today().isoformat(), "periodo_dias": dias, "runtimes": resumo,
                        **({"git": git} if git else {})}, f, indent=2)
             f.write("\n")

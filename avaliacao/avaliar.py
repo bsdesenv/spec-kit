@@ -81,8 +81,8 @@ def carregar_casos(suite, filtro):
         if falta:
             sys.exit(f"{i}: falta {', '.join(falta)}")
         cfg_f = os.path.join(d, "caso.json")
-        cfg = json.load(open(cfg_f)) if os.path.isfile(cfg_f) else {}
-        with open(os.path.join(d, "tarefa.md")) as f:
+        cfg = json.load(open(cfg_f, encoding="utf-8")) if os.path.isfile(cfg_f) else {}
+        with open(os.path.join(d, "tarefa.md"), encoding="utf-8") as f:
             tarefa = f.read().strip()
         casos.append({"id": i, "dir": d, "tarefa": tarefa,
                       "orcamento": float(cfg.get("orcamento_usd", ORCAMENTO)), "tempo": int(cfg.get("tempo_s", TEMPO))})
@@ -199,7 +199,7 @@ def medir(dest, runtime):
     """As métricas do medidor do kit para a pasta da execução: chamadas, delegação, lote e custo."""
     r = subprocess.run([sys.executable, MEDIDOR, "--gravar-baseline"], cwd=dest, capture_output=True, text=True)
     try:
-        with open(os.path.join(dest, ".claude", "consumo-baseline.json")) as f:
+        with open(os.path.join(dest, ".claude", "consumo-baseline.json"), encoding="utf-8") as f:
             m = json.load(f)["runtimes"].get(runtime) or {}
     except (OSError, ValueError, KeyError):
         return {}
@@ -265,7 +265,7 @@ def versao(binario):
 
 def padrao_do_usuario(chave):
     try:
-        with open(os.path.expanduser("~/.claude/settings.json")) as f:
+        with open(os.path.expanduser("~/.claude/settings.json"), encoding="utf-8") as f:
             return json.load(f).get(chave)
     except (OSError, ValueError):
         return None
@@ -276,7 +276,7 @@ def cmd_rodar(a):
     casos = carregar_casos(suite, a.casos)
     runtimes = a.runtime.split(",")
     cfg_f = os.path.join(suite, "suite.json")
-    cfg = json.load(open(cfg_f)) if os.path.isfile(cfg_f) else {}
+    cfg = json.load(open(cfg_f, encoding="utf-8")) if os.path.isfile(cfg_f) else {}
     if a.agente:  # o frontmatter do agente decide modelo e esforco; so as flags forcam
         sessao = {"agente": a.agente, "modelo": a.modelo, "esforco": a.esforco}
         cfg["opencode_args"] = ["--agent", a.agente, *cfg.get("opencode_args", [])]
@@ -312,7 +312,7 @@ def cmd_rodar(a):
                  "veredito": veredito(execucoes), "execucoes": execucoes}
     saida = a.saida or os.path.join(suite, "resultados", f"{dt.datetime.now():%Y-%m-%d-%H%M%S}-{a.rotulo}.json")
     os.makedirs(os.path.dirname(os.path.abspath(saida)), exist_ok=True)
-    with open(saida, "w") as f:
+    with open(saida, "w", encoding="utf-8") as f:
         json.dump(resultado, f, indent=1, ensure_ascii=False)
     resumo(resultado)
     print(f"resultado: {saida}")
@@ -343,7 +343,7 @@ def cmd_estimar(a):
     print(f"estimar: {n} execucoes ({len(casos)} casos x {len(runtimes)} runtime(s) x {a.repeticoes} repeticoes)")
     print(f"  teto pelo orcamento dos casos: US$ {teto:.2f} (no opencode o orcamento e estimativa, sem corte)")
     if a.anterior:
-        with open(a.anterior) as f:
+        with open(a.anterior, encoding="utf-8") as f:
             medio = custos(json.load(f)["execucoes"])
         conhecidos = [medio[f"{c['id']}|{rt}"] for c in casos for rt in runtimes if f"{c['id']}|{rt}" in medio]
         faltam = len(casos) * len(runtimes) - len(conhecidos)
@@ -353,9 +353,9 @@ def cmd_estimar(a):
 
 
 def cmd_comparar(a):
-    with open(a.a) as f:
+    with open(a.a, encoding="utf-8") as f:
         ra = json.load(f)
-    with open(a.b) as f:
+    with open(a.b, encoding="utf-8") as f:
         rb = json.load(f)
     va, vb = ra["veredito"], rb["veredito"]
     ca, cb = custos(ra["execucoes"]), custos(rb["execucoes"])

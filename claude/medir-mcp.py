@@ -61,7 +61,7 @@ def main():
     if not os.path.exists(arq):
         print(f"{arq} nao existe: nenhum MCP declarado neste projeto")
         return
-    servers = (json.load(open(arq)).get("mcpServers") or {})
+    servers = (json.load(open(arq, encoding="utf-8")).get("mcpServers") or {})
     if not servers:
         print("nenhum server em mcpServers")
         return

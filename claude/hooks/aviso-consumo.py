@@ -61,7 +61,7 @@ def medidor():
 
 def ler_json(caminho):
     try:
-        with open(caminho) as f:
+        with open(caminho, encoding="utf-8") as f:
             dado = json.load(f)
     except (OSError, ValueError):
         return {}
@@ -208,7 +208,7 @@ def sinal_de_consumo():
     novo = {"dia": hoje.isoformat(), "analise": analise.isoformat() if analise else None}
     if motivo:
         novo["analise"] = hoje.isoformat()
-    with open(cache, "w") as f:
+    with open(cache, "w", encoding="utf-8") as f:
         json.dump(novo, f)
     if not motivo:
         return None

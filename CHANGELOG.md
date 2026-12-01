@@ -194,6 +194,10 @@ Quem atualiza regrava a linha de base do consumo depois (`python3 .claude/medir-
 - **O repositório do kit ficou organizado por função.** Os destinos no projeto não mudam e a árvore instalada é a mesma de antes, comparada byte a byte na instalação limpa e na atualização a partir da versão anterior. Quem mantém o kit encontra os verificadores entregues em `scripts/projeto/`, as ferramentas só do kit em `scripts/kit/`, os testes em `tests/` e a referência técnica em `docs/DOCUMENTACAO.md`. A raiz tem uma trava (`tests/raiz.test.py`). Único texto entregue que muda: a instrução da skill `spec-analyze` sobre copiar os verificadores passa a apontar `scripts/projeto/`. Quem já instalou mantém o texto antigo, porque essa skill é copiada uma vez e não se atualiza.
 
 - **Agentes têm uma fonte só, e as regras de segurança valem nos dois runtimes.** Antes, os agentes do Claude Code e do OpenCode eram escritos à mão, duas vezes, e divergiam. O navegador do OpenCode clicava em Entrar com a senha salva; agora nenhum runtime tenta logar, e os dois devolvem `PASS`, `FAIL` ou `BLOCKED`. **Limite:** os agentes são instâncias, copiadas uma vez na instalação e nunca atualizadas. Instalações novas recebem a versão nova. Projetos que já têm os agentes continuam com a versão antiga até reinstalar ou ajustar à mão, e quem usa o `navegador` do OpenCode deve ajustar.
+- **Todo arquivo de texto do kit é lido e gravado em UTF-8.** Antes, 43 `open()` usavam o encoding
+  do locale. Num locale latin-1, o `kit.json` gravado pelo `atualizar` com acento ficava ilegível
+  para o `instalar`, e o mesmo valia para os hooks e o medidor. O `tests/codificacao.test.py` lê o
+  código e barra o `open()` de texto sem `encoding`.
 
 ## v1.5.1 (20/11/2026)
 

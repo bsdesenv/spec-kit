@@ -59,7 +59,7 @@ def ler(caminho):
     """(contexto, modelo, TTL) da ultima chamada principal com usage. O TTL vem da ultima chamada
     principal que gravou cache: leitura pura nao diz nada sobre ele. Sem gravacao, 5m."""
     ctx, modelo, ttl = 0, None, "5m"
-    for linha in open(caminho, errors="replace"):
+    for linha in open(caminho, errors="replace", encoding="utf-8"):
         if '"usage"' not in linha:
             continue
         try:

@@ -30,11 +30,11 @@ def main():
         return
     arquivo = os.path.join(ESTADO, re.sub(r"[^\w-]", "_", str(e.get("session_id", ""))))
     try:
-        n = int(open(arquivo).read())
+        n = int(open(arquivo, encoding="utf-8").read())
     except (OSError, ValueError):
         n = 0
     os.makedirs(ESTADO, exist_ok=True)
-    with open(arquivo, "w") as f:
+    with open(arquivo, "w", encoding="utf-8") as f:
         f.write(str(n + 1))
     if n % CADENCIA == 0:
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": (
