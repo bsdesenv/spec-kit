@@ -4,8 +4,13 @@ name: testar
 on:
   push:
   pull_request:
+# Sem permissão no topo: o job pede só o que usa. As actions vão fixadas pelo commit, como no
+# publicar.yml: a tag pode ser movida, o commit não.
+permissions: {}
 jobs:
   harnesses:
+    permissions:
+      contents: read
     # Duas rodadas: o Python de hoje e o 3.8, a versão mínima que o conferir-maquina.sh cobra. O 3.8
     # roda no ubuntu-22.04, que ainda o tem no setup-python.
     strategy:
@@ -19,13 +24,14 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0  # o atualizar.py reconhece a copia intacta pelo historico, e o experimento parte da tag anterior
-      - uses: actions/setup-python@v7
+          fetch-depth: 0  # o atualizar.py reconhece a cópia intacta pelo histórico, e o experimento parte da tag anterior
+          persist-credentials: false  # o token do checkout não fica no git local
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22"
       - run: sh testar.sh

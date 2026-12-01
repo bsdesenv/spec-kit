@@ -93,5 +93,17 @@ conferir "checkout, conferência da main e testar.sh nessa ordem" sim "$(em_orde
 ultimo=$(grep '^      - ' "$P" | tail -n 1)
 conferir "último passo é npm stage publish" "      - run: npm stage publish" "$ultimo"
 
+# O testar.yml segue as mesmas regras de cadeia: action fixada pelo commit, nenhuma permissão no topo,
+# só leitura no job e o token do checkout fora do git local.
+W="$KIT/.github/workflows/testar.yml"
+usos_t=$(grep -c 'uses:' "$W")
+conferir "testar.yml: todo uses: tem SHA de 40 caracteres" "$usos_t" \
+  "$(grep -cE 'uses: actions/[a-z-]+@[0-9a-f]{40} # v7\.[0-9]+\.[0-9]+$' "$W")"
+conferir "testar.yml: permissions do topo é {}" 1 "$(sed -n '1,/^jobs:/p' "$W" | grep -c '^permissions: {}$')"
+conferir "testar.yml: o job só lê o conteúdo" 1 "$(sed -n '/^jobs:/,$p' "$W" | grep -c '^      contents: read$')"
+conferir "testar.yml: o checkout não guarda o token" 1 "$(grep -c 'persist-credentials: false' "$W")"
+conferir "testar.yml: as actions são as mesmas, no mesmo commit, do publicar.yml" \
+  "$(grep -oE 'actions/[a-z-]+@[0-9a-f]{40}' "$P" | sort -u)" "$(grep -oE 'actions/[a-z-]+@[0-9a-f]{40}' "$W" | sort -u)"
+
 printf 'publicacao: %s ok, %s falha(s)\n' "$ok" "$falhas"
 [ "$falhas" -eq 0 ]
