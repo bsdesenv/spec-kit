@@ -44,6 +44,7 @@
     "docs/DOCUMENTACAO.md",
     "CHANGELOG.md",
     "backup.sh",
-    "!**/__pycache__/"
+    "!**/__pycache__/",
+    "!**/*.log"
   ]
 }

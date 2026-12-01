@@ -74,6 +74,8 @@ printf '%s  # %s (prova do empacotamento)\n' "$plantado" "$peca" >> "$T/kit/scri
 mkdir -p "$T/kit/instalador/__pycache__" "$T/kit/claude/hooks/__pycache__"
 printf 'bytecode plantado\n' > "$T/kit/instalador/__pycache__/x.cpython-312.pyc"
 printf 'bytecode plantado\n' > "$T/kit/claude/hooks/__pycache__/y.pyc"
+# O log do safety-net nasce na pasta do hook quando a trava roda no próprio kit, fora do git.
+printf 'log plantado\n' > "$T/kit/claude/hooks/safety-net.log"
 
 (
   cd "$T/kit" &&
@@ -124,7 +126,7 @@ def andar(rel):
     for raiz, dirs, arqs in os.walk(base):
         dirs[:] = sorted(d for d in dirs if d != "__pycache__")
         for a in sorted(arqs):
-            if a.endswith(".pyc"):
+            if a.endswith((".pyc", ".log")):
                 continue
             esperado.add(os.path.relpath(os.path.join(raiz, a), kit))
 
@@ -235,6 +237,7 @@ done
 
 conferir "sem __pycache__ nem .pyc" 0 \
   "$(grep -cE '(^|/)__pycache__(/|$)|\.pyc$' "$T/lista.txt")"
+conferir "sem log local (*.log)" 0 "$(grep -c '\.log$' "$T/lista.txt")"
 conferir "sem docs/plans/ nem docs/estudos/" 0 "$(grep -cE '^docs/(plans|estudos)/' "$T/lista.txt")"
 conferir "docs/DOCUMENTACAO.md vai no tarball" 1 "$(grep -cxF 'docs/DOCUMENTACAO.md' "$T/lista.txt")"
 conferir "sem avaliacao/" 0 "$(grep -c '^avaliacao/' "$T/lista.txt")"
