@@ -1355,7 +1355,8 @@ e o autor (lido do `LICENSE`). O `remover` usa a mesma caixa com "remoção". As
 menus: `↑/↓` move, espaço marca (`runtimes` e módulos), Enter confirma, `←` ou Backspace volta à
 pergunta anterior (com a resposta dada como padrão; no modo linha, `<`), Esc/Ctrl-C cancela. Na
 escolha múltipla, o marcado aparece como `[✓]`, em verde, e o desmarcado como `[ ]`, esmaecido fora
-do cursor; o rodapé conta os marcados, e as dicas começam na mesma coluna. Os
+do cursor; o rodapé conta os marcados, e as dicas começam na mesma coluna. Na escolha única não
+há bolinha nem caixa: só o `❯` e a opção do cursor em destaque. Os
 modelos também são menu, com os aliases do Claude ou a lista de `opencode models` da máquina, e
 nunca digitação. Sem TTY vale o modo linha. No fim, a pergunta vira uma linha `◆ Título  resposta`.
 

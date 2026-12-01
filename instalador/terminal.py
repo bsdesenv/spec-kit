@@ -1,9 +1,9 @@
 """Seletores de terminal: seta move, espaço marca, Enter confirma, Esc/Ctrl-C cancela.
 
 Existe porque instalador de produto não pede para digitar `claude,opencode`; ele mostra a lista e
-deixa escolher. O desenho é o do clack: título com `◇`, trilho `│`, ponteiro `❯`, caixa `[✓]`/`[ ]`
-na escolha múltipla (o marcado em verde, o desmarcado esmaecido), dica por opção e um rodapé que
-conta os marcados e mostra as teclas. No fim a pergunta vira `◆ Título  resposta`, que fica no
+deixa escolher. O desenho é o do clack: título com `◇`, trilho `│` e ponteiro `❯`. A escolha
+múltipla tem a caixa `[✓]`/`[ ]` (o marcado em verde, o desmarcado esmaecido); a única, só o `❯` e
+a opção em destaque. Cada opção traz a sua dica, e um rodapé conta os marcados e mostra as teclas. No fim a pergunta vira `◆ Título  resposta`, que fica no
 histórico do terminal.
 
 - disponivel(entrada, saida): há termios e as duas streams são TTY (e TERM não é dumb)?
@@ -140,22 +140,23 @@ def _linhas(titulo, opcoes, cursor, marcados, multipla, aviso, largura, saida, a
         op = opcoes[i]
         ponteiro = "❯" if i == cursor else " "
         marcado = multipla and op["valor"] in marcados
-        if multipla:  # caixa com o check: o vazio [ ] mostra o desmarcado de relance, mesmo sem cor
-            marca = "[✓]" if marcado else "[ ]"
-        else:
-            marca = "●" if i == cursor else "○"
-        prefixo = "│  %s %s " % (ponteiro, marca)
+        # Na múltipla, caixa com o check: o vazio [ ] mostra o desmarcado de relance, mesmo sem cor.
+        # Na única não há marca: bolinha parece caixa de marcar; o ❯ e o destaque bastam.
+        marca = ("[✓] " if marcado else "[ ] ") if multipla else ""
+        prefixo = "│  %s %s" % (ponteiro, marca)
         rotulo = _cortar(op["rotulo"], max(1, largura - len(prefixo)))
         recheio = " " * max(0, coluna - len(rotulo))
         sobra = largura - len(prefixo) - len(rotulo) - len(recheio) - 2  # dois espaços antes da dica
         if marcado:  # o marcado em verde; o desmarcado esmaecido, menos o que está sob o cursor
-            marca, rotulo = ui.ok(marca, saida, saida), rotulo
+            marca = ui.ok(marca[:-1], saida, saida) + " "
         elif multipla and i != cursor:
             rotulo = ui.fraco(rotulo, saida, saida)
+        elif not multipla and i == cursor:  # na única, a opção sob o cursor em destaque
+            rotulo = ui.destaque(rotulo, saida, saida)
         dica = ""
         if op.get("dica") and sobra >= 2:
             dica = recheio + "  " + ui.fraco(_cortar(op["dica"], sobra), saida, saida)
-        linhas.append("│  %s %s %s%s" % (ponteiro, marca, rotulo, dica))
+        linhas.append("│  %s %s%s%s" % (ponteiro, marca, rotulo, dica))
     if fim < total:
         linhas.append(ui.fraco("│  ↓ %d abaixo" % (total - fim), saida, saida))
     if aviso:

@@ -246,6 +246,12 @@ def main():
     conferir("desenho: o marcado sai com [✓], e o desmarcado com [ ]",
              "[✓] Claude Code" in das_opcoes[0] and "[ ] OpenCode" in das_opcoes[1])
 
+    unica = terminal._linhas("Modelo", opcoes[:2], 1, set(), False, "", 60, Sem())
+    das_unicas = [l for l in unica if l.startswith("│  ") and l[3] in "❯ "][:2]
+    conferir("desenho: a escolha única não tem bolinha nem caixa, só o ❯ na opção do cursor",
+             das_unicas == ["│    Claude Code  custo medidor e rodapé", "│  ❯ OpenCode"]
+             and not any(c in "".join(unica) for c in "●○◉["))
+
     # com cor: o [✓] em verde; o desmarcado esmaecido, menos o que está sob o cursor
     from instalador import ui as _ui
     os.environ.pop("NO_COLOR", None)
@@ -264,6 +270,12 @@ def main():
     conferir("desenho com cor: o desmarcado sob o cursor não esmaece; o de fora do cursor, sim",
              _ui.fraco("OpenCode", tty, tty) not in das_opcoes_cor[1]
              and _ui.fraco("Codex", tty, tty) in das_opcoes_cor[2])
+
+    unica_cor = [l for l in terminal._linhas("Modelo", opcoes[:2], 1, set(), False, "", 80, tty)
+                 if _ui.sem_ansi(l)[3:4] in ("❯", " ") and "Code" in _ui.sem_ansi(l) or "OpenCode" in l]
+    conferir("desenho com cor: na única, a opção do cursor sai em destaque, e as outras não",
+             _ui.destaque("OpenCode", tty, tty) in unica_cor[-1]
+             and _ui.destaque("Claude Code", tty, tty) not in unica_cor[0])
 
     print("terminal: %d falha(s)   (%d ok)" % (len(FALHAS), len(RESULTADOS) - len(FALHAS)))
     return 1 if FALHAS else 0

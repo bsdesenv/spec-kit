@@ -51,6 +51,8 @@ Quem atualiza regrava a linha de base do consumo depois (`python3 .claude/medir-
 - **A escolha múltipla do instalador marca com `[✓]` e `[ ]`.** O par `◉`/`○` só diferia pelo ponto
   de dentro, e com tudo marcado por padrão não se via o que estava marcado. Agora o marcado sai em
   verde, o desmarcado esmaecido, o rodapé conta os marcados, e as dicas das opções se alinham.
+  Na escolha única (modelo, versionar), a bolinha `●`/`○` saiu, porque parecia caixa de marcar:
+  fica só o `❯`, com a opção do cursor em destaque.
 - **O aviso de versão nova, no projeto instalado pelo npx, dá o comando do npx.** Antes, ele
   mandava ler o `ATUALIZAR.md` e o `CHANGELOG.md` do kit, que quem usa o npx não tem. Agora diz
   `npx @bsdesenv/spec-kit@<versão> atualizar` e `--aplicar`, e onde está o `CHANGELOG.md` do pacote.
