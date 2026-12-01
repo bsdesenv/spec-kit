@@ -297,7 +297,7 @@ def etapas(itens, saida=None, erro=None):
     return linhas
 
 
-# A página pública do kit. O repositório é privado: o painel e os resumos não apontam para ele.
+# A página do kit no npm: é a versão que se instala, e o painel e os resumos apontam para ela.
 PAGINA = "npmjs.com/package/@bsdesenv/spec-kit"
 
 

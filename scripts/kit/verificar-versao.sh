@@ -27,8 +27,8 @@ else
     echo "package.json:$L: version $VERSAO, mas a tag é $TAG (esperado v$VERSAO)"
     falhas=$((falhas + 1))
   fi
-  # As docs que o usuário copia: uma versão velha ali instala o pacote errado.
-  for f in README.md COMO-REPLICAR.md ATUALIZAR.md docs/DOCUMENTACAO.md skills/ambiente-ia/SKILL.md bin/spec-kit.mjs; do
+  # As docs que o usuário copia, e o site: uma versão velha ali instala o pacote errado.
+  for f in README.md COMO-REPLICAR.md ATUALIZAR.md docs/DOCUMENTACAO.md skills/ambiente-ia/SKILL.md bin/spec-kit.mjs docs/site/index.html; do
     [ -f "$RAIZ/$f" ] || continue
     for achado in $(grep -nEo '@bsdesenv/spec-kit@[0-9]+\.[0-9]+\.[0-9]+' "$RAIZ/$f"); do
       v=${achado##*@}

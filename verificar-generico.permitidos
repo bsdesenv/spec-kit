@@ -16,6 +16,9 @@ claude/medir-consumo.test.py:/home/x/
 *:bsdesenv/spec-kit
 README.md:`docker-dev`
 
+# O domínio do site do kit, publicado pelo GitHub Pages: é o endereço público dele, como o do pacote.
+*:spec-kit\.bsdesenv\.com\.br
+
 # O titular do copyright do LICENSE, exigido pela licença MIT, não é nome de projeto.
 LICENSE:^Copyright \(c\) 2026 Bruno Santos$
 

@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>spec-kit · a IA trabalhando no seu projeto como alguém da casa</title>
+<meta name="description" content="Regras do projeto, o contexto certo, um processo do tamanho da tarefa e travas que barram o erro antes de ele custar. Para Laravel + Quasar, com Claude Code ou OpenCode.">
+<meta property="og:title" content="spec-kit">
+<meta property="og:description" content="A IA trabalhando no seu projeto como alguém da casa: regras, contexto, processo e travas.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://spec-kit.bsdesenv.com.br/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Cpath d='M9 11l5 5-5 5M16 22h7' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --fundo: #fbfbf9; --painel: #ffffff; --texto: #1c1f1e; --suave: #5a625f; --linha: #e3e6e3;
+    --marca: #0f766e; --marca-forte: #0b5c56; --marca-fundo: #e6f3f1; --codigo: #0f1514; --codigo-texto: #e8efec;
+    --ruim: #9f3a2c; --bom: #0f766e;
+    --mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fundo: #101413; --painel: #161b1a; --texto: #e6ebe9; --suave: #9aa5a1; --linha: #26302d;
+      --marca: #3cc4b4; --marca-forte: #6fd9cc; --marca-fundo: #13302c; --codigo: #0a0d0c; --codigo-texto: #dfe8e5;
+      --ruim: #f09a8a; --bom: #6fd9cc;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--fundo); color: var(--texto); font: 17px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+  a { color: var(--marca); text-underline-offset: 3px; }
+  a:hover { color: var(--marca-forte); }
+  code, pre { font-family: var(--mono); }
+  code { font-size: .88em; background: var(--marca-fundo); padding: .1em .35em; border-radius: 5px; }
+  .faixa { max-width: 1060px; margin: 0 auto; padding: 0 24px; }
+
+  header { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--fundo) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--linha); }
+  header .faixa { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+  .logo { font: 700 18px var(--mono); color: var(--texto); text-decoration: none; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+  .logo span { color: var(--marca); }
+  nav { display: flex; gap: 22px; font-size: 15px; }
+  nav a { color: var(--suave); text-decoration: none; }
+  nav a:hover { color: var(--texto); }
+
+  .abertura { padding-top: 88px; padding-bottom: 72px; }
+  .selo { display: inline-block; font: 600 13px var(--mono); color: var(--marca); background: var(--marca-fundo); padding: 5px 12px; border-radius: 99px; margin-bottom: 22px; }
+  h1 { font-size: clamp(36px, 6vw, 60px); line-height: 1.06; letter-spacing: -.025em; margin: 0 0 22px; max-width: 15ch; }
+  h1 em { font-style: normal; color: var(--marca); }
+  .lead { font-size: clamp(18px, 2.2vw, 21px); color: var(--suave); max-width: 60ch; margin: 0 0 34px; }
+  .comando { display: flex; align-items: center; gap: 12px; background: var(--codigo); color: var(--codigo-texto); border-radius: 12px; padding: 14px 14px 14px 20px; max-width: 560px; font: 16px var(--mono); }
+  .comando .prompt { color: #6fd9cc; user-select: none; }
+  .comando code { background: none; padding: 0; font-size: 1em; flex: 1; overflow-x: auto; white-space: nowrap; color: inherit; }
+  .copiar { font: 600 13px var(--sans); background: #26302d; color: #e6ebe9; border: 0; border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+  .copiar:hover { background: #33403c; }
+  .acoes { display: flex; gap: 14px; margin-top: 26px; flex-wrap: wrap; }
+  .botao { display: inline-block; padding: 11px 20px; border-radius: 10px; font-weight: 600; text-decoration: none; border: 1px solid var(--linha); color: var(--texto); background: var(--painel); }
+  .botao.cheio { background: var(--marca); border-color: var(--marca); color: #fff; }
+  .botao.cheio:hover { background: var(--marca-forte); color: #fff; }
+  @media (prefers-color-scheme: dark) { .botao.cheio, .botao.cheio:hover { color: #08201d; } }
+  .pe-abertura { margin-top: 20px; font-size: 14px; color: var(--suave); }
+
+  section { padding: 76px 0; border-top: 1px solid var(--linha); }
+  h2 { font-size: clamp(28px, 3.6vw, 38px); letter-spacing: -.02em; line-height: 1.15; margin: 0 0 14px; }
+  .intro { color: var(--suave); max-width: 62ch; margin: 0 0 40px; font-size: 18px; }
+  h3 { font-size: 19px; margin: 0 0 8px; }
+
+  .tres { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+  .cartao { background: var(--painel); border: 1px solid var(--linha); border-radius: 14px; padding: 24px; }
+  .cartao .num { font: 700 14px var(--mono); color: var(--marca); display: block; margin-bottom: 10px; }
+  .cartao p { margin: 0; color: var(--suave); }
+
+  .lado { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--linha); border-radius: 14px; overflow: hidden; background: var(--painel); }
+  .lado > div { padding: 16px 22px; border-top: 1px solid var(--linha); }
+  .lado > div:nth-child(-n+2) { border-top: 0; }
+  .lado > div:nth-child(odd) { border-right: 1px solid var(--linha); color: var(--suave); }
+  .lado .cab { font: 700 13px var(--mono); text-transform: uppercase; letter-spacing: .06em; padding-top: 18px; padding-bottom: 14px; }
+  .lado .cab.sem { color: var(--ruim); }
+  .lado .cab.com { color: var(--bom); }
+  @media (max-width: 720px) {
+    .lado { grid-template-columns: 1fr; }
+    .lado > div:nth-child(odd) { border-right: 0; }
+    .lado > div:nth-child(2) { border-top: 1px solid var(--linha); }
+    .lado .cab.com { display: none; }
+    .lado > div:nth-child(even):not(.cab) { border-top: 0; padding-top: 0; }
+    .lado > div:nth-child(even):not(.cab)::before { content: "→ "; color: var(--bom); font-weight: 700; }
+  }
+
+  .duas { display: grid; grid-template-columns: 1.15fr 1fr; gap: 36px; align-items: start; }
+  @media (max-width: 860px) { .duas { grid-template-columns: 1fr; } }
+  pre.grafo { background: var(--codigo); color: var(--codigo-texto); border-radius: 14px; padding: 22px; font-size: 14px; line-height: 1.75; overflow-x: auto; margin: 0 0 16px; }
+  pre.grafo b { color: #6fd9cc; font-weight: 600; }
+  pre.grafo i { color: #8fa39d; font-style: normal; }
+  .escada { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+  .escada li { display: grid; grid-template-columns: 108px 1fr; gap: 14px; align-items: baseline; background: var(--painel); border: 1px solid var(--linha); border-radius: 12px; padding: 14px 18px; }
+  .escada strong { font: 600 14px var(--mono); color: var(--marca); }
+  .escada span { color: var(--suave); font-size: 15.5px; }
+  .nota { font-size: 15px; color: var(--suave); margin-top: 14px; }
+
+  ol.passos { list-style: none; counter-reset: p; padding: 0; margin: 0; display: grid; gap: 18px; }
+  ol.passos li { counter-increment: p; position: relative; padding: 22px 24px 22px 76px; background: var(--painel); border: 1px solid var(--linha); border-radius: 14px; }
+  ol.passos li::before { content: counter(p); position: absolute; left: 22px; top: 20px; width: 36px; height: 36px; border-radius: 50%; background: var(--marca-fundo); color: var(--marca); font: 700 17px var(--mono); display: grid; place-items: center; }
+  ol.passos p { margin: 6px 0 0; color: var(--suave); }
+  .frase { display: block; margin-top: 10px; padding: 12px 16px; border-left: 3px solid var(--marca); background: var(--marca-fundo); border-radius: 0 8px 8px 0; color: var(--texto); font-style: italic; }
+
+  .abas { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+  .abas button { font: 600 15px var(--sans); padding: 9px 16px; border-radius: 99px; border: 1px solid var(--linha); background: var(--painel); color: var(--suave); cursor: pointer; }
+  .abas button[aria-selected="true"] { background: var(--marca); border-color: var(--marca); color: #fff; }
+  @media (prefers-color-scheme: dark) { .abas button[aria-selected="true"] { color: #08201d; } }
+  .tabela { width: 100%; border-collapse: collapse; background: var(--painel); border: 1px solid var(--linha); border-radius: 14px; overflow: hidden; font-size: 15.5px; }
+  .tabela th, .tabela td { text-align: left; padding: 13px 18px; border-top: 1px solid var(--linha); vertical-align: top; }
+  .tabela tr:first-child th { border-top: 0; }
+  .tabela th { font: 700 12.5px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--suave); background: color-mix(in srgb, var(--painel) 70%, var(--fundo)); }
+  .tabela td:first-child { width: 44%; }
+  .tabela td code { white-space: nowrap; }
+  @media (max-width: 720px) { .tabela td:first-child { width: auto; } .tabela td code { white-space: normal; word-break: break-word; } }
+  [role="tabpanel"][hidden] { display: none; }
+
+  .reqs { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 28px; }
+  .reqs div { border: 1px dashed var(--linha); border-radius: 12px; padding: 14px 16px; font-size: 15px; color: var(--suave); }
+  .reqs strong { display: block; color: var(--texto); font-size: 15.5px; }
+
+  footer { border-top: 1px solid var(--linha); padding: 40px 0 56px; color: var(--suave); font-size: 15px; }
+  footer .faixa { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+  footer nav { flex-wrap: wrap; }
+
+  @media (max-width: 720px) { nav { gap: 16px; } nav .some { display: none; } .abertura { padding-top: 56px; padding-bottom: 48px; } section { padding: 56px 0; } }
+  @media (max-width: 440px) { nav .estreito { display: none; } .selo { font-size: 12px; } }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="faixa">
+    <a class="logo" href="#"><span>&gt;_</span> spec-kit</a>
+    <nav aria-label="Seções">
+      <a class="some" href="#por-que">Por que</a>
+      <a class="some" href="#como">Como funciona</a>
+      <a class="estreito" href="#comecar">Começar</a>
+      <a href="#comandos">Comandos</a>
+      <a href="https://github.com/bsdesenv/spec-kit">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="faixa abertura">
+    <span class="selo">Claude Code · OpenCode · Laravel + Quasar</span>
+    <h1>A IA trabalhando no seu projeto <em>como alguém da casa.</em></h1>
+    <p class="lead">Regras do projeto, o contexto certo, um processo do tamanho da tarefa e travas que barram o erro antes de ele custar. Instala em um comando, e se acomoda ao projeto, nunca o contrário.</p>
+    <div class="comando">
+      <span class="prompt">$</span>
+      <code id="cmd">npx @bsdesenv/spec-kit@1.6.0 instalar</code>
+      <button class="copiar" type="button" data-copiar="cmd">Copiar</button>
+    </div>
+    <div class="acoes">
+      <a class="botao cheio" href="#comecar">Começar em 3 passos</a>
+      <a class="botao" href="https://github.com/bsdesenv/spec-kit">Ver no GitHub</a>
+    </div>
+    <p class="pe-abertura">Código aberto, licença MIT. Tudo em português, porque é lido por quem trabalha no projeto.</p>
+  </div>
+
+  <section id="por-que">
+    <div class="faixa">
+      <h2>Três coisas dão errado, e nenhuma aparece como erro</h2>
+      <p class="intro">Pedir código a uma IA dentro de um projeto grande funciona até o dia em que não funciona. O problema não é o modelo: é o que ele não sabe sobre o seu projeto.</p>
+      <div class="tres">
+        <div class="cartao"><span class="num">01</span><h3>Ela não sabe as regras da casa</h3><p>Não sabe qual tabela não se mexe nem como se cria um endpoint aqui. Inventa um caminho razoável, e razoável não é certo.</p></div>
+        <div class="cartao"><span class="num">02</span><h3>A documentação envelhece calada</h3><p>Depois de alguns meses ela atrapalha, porque a IA acredita nela e ninguém percebe que ela mente.</p></div>
+        <div class="cartao"><span class="num">03</span><h3>A conta cresce sem sintoma</h3><p>Cada mensagem relê a conversa inteira. Não aparece em erro nenhum: aparece na fatura.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="diferenca">
+    <div class="faixa">
+      <h2>O que muda com o kit</h2>
+      <p class="intro">Arquivos que o próprio agente lê, e scripts que o git e o agente rodam nos momentos certos. Nenhum serviço novo, nenhuma conta nova.</p>
+      <div class="lado">
+        <div class="cab sem">Sem o kit</div><div class="cab com">Com o kit</div>
+        <div>A IA improvisa a arquitetura a cada conversa</div><div>Uma pasta <code>spec/</code> diz o que é o sistema, o que nunca pode ser feito e como se escreve código ali</div>
+        <div>Toda tarefa ganha o mesmo processo, longo ou curto demais</div><div>A tarefa é classificada e recebe só o processo que merece: da correção de três linhas à feature com plano e testes</div>
+        <div>Tudo roda no modelo mais caro</div><div>Cada tarefa desce ao subagente mais barato que a resolve: em tarefas já desenhadas, o degrau leve acertou o mesmo que o médio, a 1/15 do custo</div>
+        <div>Um <code>rm -rf</code> ou um <code>DROP</code> passam se a IA pedir</div><div>Uma trava barra o comando destrutivo antes de ele rodar</div>
+        <div>O código muda e a documentação fica para trás</div><div>O commit é barrado quando a documentação deixou de dizer a verdade</div>
+        <div>O custo só aparece no fim do mês</div><div>O rodapé mostra contexto e custo a cada turno, e os medidores dizem onde foi o dinheiro</div>
+        <div>Atualizar a ferramenta apaga o que você ajustou</div><div>A atualização traz só o que mudou e nunca troca, sem perguntar, o que foi ajustado para o projeto</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="como">
+    <div class="faixa">
+      <h2>Como ele economiza sem perder qualidade</h2>
+      <p class="intro">O caro é a sessão principal, com o modelo forte e o maior contexto, fazer ela mesma as muitas chamadas pequenas de uma tarefa. O kit tira esse trabalho dela de dois jeitos.</p>
+      <div class="duas">
+        <div>
+          <h3>A tarefa grande vira um grafo</h3>
+          <p class="nota" style="margin:0 0 14px">Cada tarefa declara os arquivos que só ela escreve, de qual outra depende e o comando que prova que ficou pronta. As independentes rodam juntas.</p>
+<pre class="grafo"><i>pedido: "relatório novo, com filtro e exportação"</i>
+
+<b>onda 1</b>  T1  o contrato dos campos
+<b>onda 2</b>  T2  a consulta · T3  a tela · T4  a exportação
+        <i>(em paralelo, um subagente cada)</i>
+<b>onda 3</b>  T5  o teste de ponta a ponta</pre>
+          <p class="nota">Um script confere o grafo antes de gastar token: ciclo, arquivo com dois donos, tarefa sem prova.</p>
+        </div>
+        <div>
+          <h3>Cada tarefa desce ao degrau mais barato</h3>
+          <ul class="escada">
+            <li><strong>sessão</strong><span>Decide, planeja e confere</span></li>
+            <li><strong>pleno</strong><span>O que ainda pede uma decisão local, em poucos arquivos</span></li>
+            <li><strong>mecanico</strong><span>O que já está desenhado: renomear, corrigir lint, repetir um modelo</span></li>
+            <li><strong>levantamento</strong><span>Só leitura: onde se usa X, listar, contar</span></li>
+            <li><strong>navegador</strong><span>Roteiro de tela: navegar, preencher, conferir</span></li>
+          </ul>
+          <p class="nota">O degrau que precisa de mais de uma correção sai, e a tarefa sobe um degrau.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="comecar">
+    <div class="faixa">
+      <h2>Começar em 3 passos</h2>
+      <p class="intro">O instalador pergunta, mostra o resumo e só escreve depois de você confirmar. O agente faz o resto com você.</p>
+      <ol class="passos">
+        <li><h3>Instale na raiz do projeto</h3><p>Escolha os agentes, os módulos (custo, rodapé e release), o modelo de cada papel e o que vai ao git: <code>npx @bsdesenv/spec-kit@1.6.0 instalar</code></p></li>
+        <li><h3>Peça ao agente</h3><p>Ele lê o código, confere com você o stack e os comandos, e faz uma entrevista curta sobre o que o código não diz: para quem é o sistema e o que nunca pode ser feito.<span class="frase">Instale o ambiente de IA a partir do projeto spec-kit.</span></p></li>
+        <li><h3>Trabalhe normalmente</h3><p>Peça a tarefa como pediria a alguém do time. O processo entra sozinho, e no fim um comando confere a entrega.</p></li>
+      </ol>
+      <div class="reqs">
+        <div><strong>Linux ou WSL2</strong>onde o kit é provado</div>
+        <div><strong>git, bash e python3 3.8+</strong>as travas e os scripts rodam neles</div>
+        <div><strong>Claude Code ou OpenCode 1.x</strong>um, o outro ou os dois</div>
+        <div><strong>Node 22+</strong>para o npx</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="comandos">
+    <div class="faixa">
+      <h2>Guia de comandos</h2>
+      <p class="intro">Três lugares: o terminal instala e atualiza, o agente trabalha, e o projeto confere e mede. O detalhe de cada um está no <a href="https://github.com/bsdesenv/spec-kit#guia-de-comandos">README</a>.</p>
+      <div class="abas" role="tablist" aria-label="Onde o comando roda">
+        <button type="button" role="tab" id="aba-terminal" aria-controls="painel-terminal" aria-selected="true">No terminal</button>
+        <button type="button" role="tab" id="aba-agente" aria-controls="painel-agente" aria-selected="false" tabindex="-1">No agente</button>
+        <button type="button" role="tab" id="aba-projeto" aria-controls="painel-projeto" aria-selected="false" tabindex="-1">No projeto</button>
+      </div>
+
+      <div role="tabpanel" id="painel-terminal" aria-labelledby="aba-terminal">
+        <table class="tabela">
+          <tr><th>Comando</th><th>O que faz</th></tr>
+          <tr><td><code>npx @bsdesenv/spec-kit@1.6.0 instalar</code></td><td>Instala no projeto da pasta atual, com perguntas. <code>--simular</code> mostra o plano sem escrever</td></tr>
+          <tr><td><code>npx @bsdesenv/spec-kit@1.6.0 atualizar</code></td><td>Só diagnostica: o que está em dia, o que é de versão antiga e o que você editou</td></tr>
+          <tr><td><code>npx @bsdesenv/spec-kit@1.6.0 atualizar --aplicar</code></td><td>Traz o que é novo. Peça que você editou só é trocada se você aceitar</td></tr>
+          <tr><td><code>npx @bsdesenv/spec-kit@1.6.0 remover</code></td><td>Remove o que é do kit, com backup antes. Enter na confirmação vale não</td></tr>
+          <tr><td><code>npx @bsdesenv/spec-kit@1.6.0 problemas</code></td><td>Os problemas conhecidos, com a causa e o comando de saída de cada um</td></tr>
+        </table>
+      </div>
+      <div role="tabpanel" id="painel-agente" aria-labelledby="aba-agente" hidden>
+        <table class="tabela">
+          <tr><th>Peça</th><th>O que acontece</th></tr>
+          <tr><td>A tarefa, em linguagem natural</td><td>A skill <code>spec</code> classifica e conduz: lê só a parte da spec que a tarefa toca e, se a tarefa merece, passa por SPECIFY, PLAN, TASKS e IMPLEMENT</td></tr>
+          <tr><td>“Instale o ambiente de IA a partir do projeto spec-kit.”</td><td>Instala; se o ambiente já existe, atualiza, com backup antes e sem sobrescrever o que foi ajustado</td></tr>
+          <tr><td><code>/spec-analyze</code></td><td>Audita se a spec ainda é verdade contra o código e contra ela mesma. Só reporta</td></tr>
+          <tr><td><code>/consumo</code></td><td>Mede o gasto real e propõe até cinco correções, para você aprovar</td></tr>
+          <tr><td><code>/&lt;nome-do-projeto&gt;</code></td><td>O inventário: onde fica cada coisa e o padrão de cada camada</td></tr>
+        </table>
+      </div>
+      <div role="tabpanel" id="painel-projeto" aria-labelledby="aba-projeto" hidden>
+        <table class="tabela">
+          <tr><th>Comando</th><th>Quando</th></tr>
+          <tr><td><code>sh spec/_fontes/verificar-entrega.sh</code></td><td>No fim de cada tarefa: lint, formatador, inventário e documentação num comando só, mostrando só o que falhou</td></tr>
+          <tr><td><code>sh spec/_fontes/verificar-plano.sh</code></td><td>Depois de escrever o plano de uma feature: ciclo, arquivo com dois donos, tarefa sem prova</td></tr>
+          <tr><td><code>./spec/_fontes/backup.sh</code></td><td>Antes de mexer na camada de IA: empacota o que o git não guarda</td></tr>
+          <tr><td><code>python3 .claude/medir-consumo.py --dias 14</code></td><td>Quanto foi gasto de verdade, e onde: releitura, gravação e saída</td></tr>
+          <tr><td><code>python3 .claude/medir-mcp.py</code></td><td>Quanto cada servidor MCP cobra em toda chamada</td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="faixa">
+    <span>spec-kit · licença <a href="https://github.com/bsdesenv/spec-kit/blob/main/LICENSE">MIT</a></span>
+    <nav aria-label="Documentação">
+      <a href="https://github.com/bsdesenv/spec-kit#readme">README</a>
+      <a href="https://github.com/bsdesenv/spec-kit/blob/main/docs/DOCUMENTACAO.md">Documentação técnica</a>
+      <a href="https://github.com/bsdesenv/spec-kit/blob/main/CHANGELOG.md">Novidades</a>
+      <a href="https://www.npmjs.com/package/@bsdesenv/spec-kit">npm</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+  document.querySelectorAll("[data-copiar]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var texto = document.getElementById(b.dataset.copiar).textContent;
+      var pronto = function () { b.textContent = "Copiado"; setTimeout(function () { b.textContent = "Copiar"; }, 1600); };
+      if (navigator.clipboard) { navigator.clipboard.writeText(texto).then(pronto, function () {}); }
+    });
+  });
+  var abas = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
+  function escolher(aba) {
+    abas.forEach(function (a) {
+      var sim = a === aba;
+      a.setAttribute("aria-selected", sim ? "true" : "false");
+      a.tabIndex = sim ? 0 : -1;
+      document.getElementById(a.getAttribute("aria-controls")).hidden = !sim;
+    });
+  }
+  abas.forEach(function (a, i) {
+    a.addEventListener("click", function () { escolher(a); });
+    a.addEventListener("keydown", function (e) {
+      var d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (d) { var prox = abas[(i + d + abas.length) % abas.length]; escolher(prox); prox.focus(); }
+    });
+  });
+</script>
+</body>
+</html>

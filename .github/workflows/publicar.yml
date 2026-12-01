@@ -9,8 +9,8 @@ on:
 permissions: {}
 jobs:
   publicar:
-    # id-token: write é a publicação confiável do npm, sem token guardado. Com o repositório privado
-    # não há proveniência, e o repository.url do package.json tem de bater com o repositório.
+    # id-token: write é a publicação confiável do npm, sem token guardado. O repository.url do
+    # package.json tem de bater com o repositório.
     permissions:
       contents: read
       id-token: write

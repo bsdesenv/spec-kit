@@ -19,7 +19,7 @@ if [ -z "$K" ] && command -v npx >/dev/null 2>&1; then K=$(npx --yes @bsdesenv/s
 
 Ela vale o `SPEC_KIT`, se houver, e senão sobe a partir do projeto até a pasta que tem `spec-kit/` (ou `.spec-kit/`) dentro: o kit clonado na raiz da pasta dos projetos. Clonado em outro lugar, o kit vale com `SPEC_KIT=<caminho do kit>` na frente de cada bloco. Sem `SPEC_KIT` e sem clone, o último recurso é o pacote publicado: o bloco roda `npx --yes @bsdesenv/spec-kit@1.6.0 caminho` e usa a saída, se não vazia, como `K`. A versão é fixa, nunca `@latest`.
 
-Se não achar nem pelo `npx`, **pare e avise**: o usuário clona o kit na raiz da pasta dos projetos, ou instala o Node para usar o npx. Sem acesso ao repositório privado, quem resolve é o usuário, com a conta dele.
+Se não achar nem pelo `npx`, **pare e avise**: o usuário clona o kit na raiz da pasta dos projetos (`git clone https://github.com/bsdesenv/spec-kit.git`), ou instala o Node para usar o npx.
 
 **Não improvise a estrutura de memória.** Um ambiente montado de cabeça fica parecido com o dos outros projetos e diferente no detalhe, que é o pior resultado possível, porque ninguém percebe até doer.
 

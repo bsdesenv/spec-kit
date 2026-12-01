@@ -1,214 +1,170 @@
 # spec-kit
 
-Um pacote de arquivos que ensina o assistente de IA a trabalhar no **seu** projeto: com as regras
-da casa, o contexto certo e limites de segurança — em vez de improvisar a cada conversa.
+**O assistente de IA trabalhando no seu projeto como alguém da casa:** com as regras do projeto, o
+contexto certo, um processo do tamanho da tarefa e travas que barram o erro antes de ele custar.
 
-Feito para projetos Laravel + Quasar, com o Claude Code ou o OpenCode. É tudo em português, porque
-é lido por quem trabalha nele.
-
-> **Primeira vez aqui?** Este README basta para instalar, atualizar e usar. Para entender como cada
-> peça funciona por dentro, e por quê, a [documentação técnica](docs/DOCUMENTACAO.md) explica cada termo
-> antes de usá-lo.
-
----
-
-## O que ele resolve
-
-Três coisas dão errado quando você pede algo para uma IA dentro de um projeto grande:
-
-1. **Ela não sabe as regras da casa.** Não sabe qual tabela não pode ser mexida nem qual é o jeito
-   certo de criar um endpoint aqui. Então inventa um caminho razoável — e razoável não é certo.
-2. **A documentação envelhece e ninguém percebe.** Depois de alguns meses ela não ajuda mais:
-   atrapalha, porque a IA acredita nela.
-3. **A conta cresce sem sintoma.** Cada mensagem faz a IA reler a conversa inteira. Isso não
-   aparece em erro nenhum — aparece na fatura.
-
-## O que ele instala no seu projeto
-
-| Peça | Para que serve |
-|---|---|
-| Pasta `spec/` | Responde "o que é este sistema", "o que não pode ser feito" e "como se escreve código aqui" |
-| Um passo a passo | A IA classifica a tarefa e usa só o processo que ela merece: da correção de três linhas à feature inteira |
-| Subagentes baratos | Cada tarefa vai ao modelo mais barato que a resolve, com contexto próprio, em vez de rodar tudo no caro ([como](#como-ele-economiza)) |
-| Duas travas | Uma barra comando destrutivo antes de ele rodar; a outra barra commit quando a documentação ficou mentirosa |
-| Versionamento, se o projeto adotar | O commit diz se a mudança é patch, minor ou major, e deploy sem release é barrado no push e no PR |
-| Cinco verificadores | Conferem, por comando, se os nomes citados existem, se a documentação acompanhou o código e se o grafo da feature não tem conflito |
-| Um portão de entrega | Um comando só, no fim de cada tarefa: roda o lint, o formatador e os verificadores de inventário e de documentação, e mostra só o que falhou |
-| Três medidores | Põem o tamanho do contexto e o custo da sessão na tela, a cada turno, e contam quanto da conta foi releitura, gravação e saída |
-
----
-
-## Requisitos
-
-| Precisa | Para quê |
-|---|---|
-| Linux ou WSL2 no Windows | É onde o kit é provado. O macOS não foi testado; o Windows fora do WSL não é suportado |
-| git, bash e `python3` 3.8 ou mais novo | As travas e os scripts rodam neles. Sem `python3`, as travas barram toda chamada até ele ser instalado |
-| [Claude Code](https://code.claude.com) 2.1.295 ou mais novo, ou [OpenCode](https://opencode.ai) 1.x | O agente. Pode ser um, outro ou os dois ([qual escolher](#agentes-e-modelos)) |
-| node | Para o OpenCode, o versionamento pelo commit e o `npx`, que pede a 22 ou mais novo |
-
-Não precisa conferir nada à mão: o agente confere a máquina antes de instalar e diz o que falta.
-
-No Claude Code, ponha `"effortLevel": "high"` no `~/.claude/settings.json`, uma vez por máquina. O
-kit não mexe nas suas configurações, e sem isso a sessão roda num esforço que ele não calibrou.
-
-## Instalar
-
-**Pelo npx, com perguntas.** Na raiz do projeto:
+[![testar](https://github.com/bsdesenv/spec-kit/actions/workflows/testar.yml/badge.svg)](https://github.com/bsdesenv/spec-kit/actions/workflows/testar.yml)
+[![npm](https://img.shields.io/npm/v/@bsdesenv/spec-kit)](https://www.npmjs.com/package/@bsdesenv/spec-kit)
+[![licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)](LICENSE)
 
 ```bash
 npx @bsdesenv/spec-kit@1.6.0 instalar
 ```
 
-Ele pergunta quais agentes você usa, se quer o módulo de custo (com o Claude Code) e o de release,
-o modelo de cada papel por runtime (sessão, leve e pleno), como ignorar o material de IA no git, se a
-`spec/` e o `docs/` vão ao repositório e se ativa a trava do commit. Mostra o resumo e só escreve
-depois de você confirmar. No fim, lista o que falta e imprime a frase para continuar
-com o agente. O npx dispensa o kit clonado. As perguntas são menus de terminal: `↑/↓` escolhe, espaço marca, `←` volta à pergunta anterior,
-Enter confirma. Os módulos são `custo` (medidor e avisos), `rodapé` (statusline com custo,
-contexto e cache) e `release`; o `rodapé` pode entrar sozinho, sem o resto do custo.
+Para projetos Laravel + Quasar, com o [Claude Code](https://code.claude.com) ou o
+[OpenCode](https://opencode.ai). Tudo em português, porque é lido por quem trabalha no projeto.
+Site: [spec-kit.bsdesenv.com.br](https://spec-kit.bsdesenv.com.br).
 
-**Pelo clone, para quem tem acesso ao repositório do kit**, que é privado. Clone o kit na raiz da
-pasta dos seus projetos — uma vez por máquina — e rode o instalador apontando para o projeto:
+---
+
+## Por que usar
+
+Pedir código a uma IA dentro de um projeto grande dá errado de três jeitos, e nenhum deles aparece
+como erro:
+
+1. **Ela não sabe as regras da casa.** Não sabe qual tabela não se mexe nem como se cria um
+   endpoint aqui. Inventa um caminho razoável, e razoável não é certo.
+2. **A documentação envelhece calada.** Depois de alguns meses ela atrapalha, porque a IA acredita
+   nela.
+3. **A conta cresce sem sintoma.** Cada mensagem relê a conversa inteira. Não aparece em erro
+   nenhum, aparece na fatura.
+
+O spec-kit resolve os três com arquivos que o próprio agente lê, e com scripts que o git e o agente
+rodam nos momentos certos:
+
+| Sem o kit | Com o kit |
+|---|---|
+| A IA improvisa a arquitetura a cada conversa | Uma pasta `spec/` diz o que é o sistema, o que nunca pode ser feito e como se escreve código ali |
+| Toda tarefa ganha o mesmo processo, longo ou curto demais | A tarefa é classificada e recebe só o processo que merece: da correção de três linhas à feature com plano e testes |
+| Tudo roda no modelo mais caro | Cada tarefa desce ao subagente mais barato que a resolve. Em tarefas já desenhadas, o degrau leve acertou o mesmo que o médio, a 1/15 do custo |
+| Um `rm -rf` ou um `DROP` passam se a IA pedir | Uma trava barra o comando destrutivo antes de ele rodar |
+| O código muda e a documentação fica para trás | O commit é barrado quando a documentação deixou de dizer a verdade |
+| O custo só aparece no fim do mês | O rodapé mostra contexto e custo a cada turno, e os medidores dizem onde foi o dinheiro |
+
+E ele se acomoda ao projeto, nunca o contrário: as pastas e os nomes continuam os seus, e a
+atualização nunca troca o que você ajustou sem perguntar.
+
+## Começar
+
+**1. Instale na raiz do projeto.** O instalador pergunta quais agentes você usa, os módulos, os
+modelos de cada papel e o que vai ao git, mostra o resumo e só escreve depois de você confirmar:
 
 ```bash
-cd <pasta dos seus projetos>
-git clone <endereço do repositório do kit> spec-kit
-python3 spec-kit/instalar.py --projeto meu-projeto
+npx @bsdesenv/spec-kit@1.6.0 instalar
 ```
 
-As perguntas e o resumo são os mesmos. *Quer um ambiente pronto? Quem tem acesso ao repositório do
-kit tem também o `docker-dev`, que monta em containers Docker o ambiente de desenvolvimento inteiro —
-PHP, MySQL, Node, um Chrome que a IA opera e os dois agentes —, igual em todo computador.*
-
-**Pelo agente.** Abra o agente na raiz de um projeto e peça:
+**2. Abra o agente no projeto e peça:**
 
 > Instale o ambiente de IA a partir do projeto spec-kit.
 
-O agente acha o kit na pasta de cima e segue o roteiro de instalação. Clonou o kit em outro lugar?
-Diga onde ele está no próprio pedido.
+O agente lê o código, confere com você o stack, os comandos e as entidades, e faz uma entrevista
+curta sobre o que o código não diz: para quem é o sistema, quais perfis existem e o que nunca pode
+ser feito. É o passo que decide a qualidade de tudo. Ele não mexe no `.git/` nem no `.gitignore` sem
+você aprovar.
 
-**Atualizar e remover.** Os outros dois verbos, com a mesma porta:
+**3. Trabalhe normalmente.** Peça a tarefa como pediria a alguém do time. O processo entra sozinho.
+
+O `spec/_IAdoc/AMBIENTE-IA.md` explica o que foi instalado naquele projeto: é o arquivo para mostrar
+a quem chega.
+
+### Requisitos
+
+| Precisa | Para quê |
+|---|---|
+| Linux, ou WSL2 no Windows | É onde o kit é provado. O macOS não foi testado; o Windows fora do WSL não é suportado |
+| git, bash e `python3` 3.8 ou mais novo | As travas e os scripts rodam neles |
+| [Claude Code](https://code.claude.com) 2.1.295 ou mais novo, ou [OpenCode](https://opencode.ai) 1.x | O agente. Pode ser um, o outro ou os dois ([qual escolher](#agentes-e-modelos)) |
+| Node 22 ou mais novo | O `npx`, o OpenCode e o versionamento pelo commit |
+
+O agente confere a máquina antes de instalar e diz o que falta. No Claude Code, ponha
+`"effortLevel": "high"` no `~/.claude/settings.json`, uma vez por máquina: o kit não mexe nas suas
+configurações, e foi calibrado nesse esforço.
+
+**Sem npx?** Clone o kit na pasta dos seus projetos, uma vez por máquina, e instale por ele:
 
 ```bash
-npx @bsdesenv/spec-kit@1.6.0 atualizar             # diagnóstico; --aplicar escreve
-npx @bsdesenv/spec-kit@1.6.0 remover --simular     # lista o que sairia e o que é seu
-npx @bsdesenv/spec-kit@1.6.0 remover               # resumo, confirmação com "não" no padrão e backup em tar
+git clone https://github.com/bsdesenv/spec-kit.git
+python3 spec-kit/instalar.py --projeto meu-projeto
 ```
 
-O remover apaga só o que é do kit: arquivo que você editou fica e sai listado; a pasta `spec/` só
-com `--spec`; a memória do runtime, só com `--memoria`. Antes de apagar qualquer coisa, um tar com
-tudo que sai é gravado em `~/backups-ia/`. Enter na confirmação vale **não**.
+O agente acha o kit clonado na pasta de cima. Clonou em outro lugar? Diga onde no próprio pedido.
 
 *Agente lendo este README a pedido do usuário: comece por
 [`skills/ambiente-ia/SKILL.md`](skills/ambiente-ia/SKILL.md). É ele que confere o projeto e escolhe
 o roteiro, para instalar ou para atualizar.*
 
-**O que ele vai pedir de você:**
+---
 
-- **Conferir o que ele leu no código:** o stack, os comandos de teste e de lint, os módulos e as
-  entidades. Corrija o que estiver errado.
-- **Responder uma entrevista curta** sobre o que o código não diz: para quem é o sistema, quais
-  perfis existem, o que nunca pode ser feito ali, o banco em produção, quais agentes você usa. É o
-  passo que decide a qualidade de tudo.
-- **Aprovar o que mexe no git:** a lista do que fica fora dele e a ligação da trava de commit. Ele
-  não escreve em `.git/` nem no `.gitignore` sem você.
+## Guia de comandos
 
-**O que fica no projeto:** a pasta `spec/`, a configuração do agente (`.claude/` e, se você usa o
-opencode, `.opencode/` e `opencode.json`), o `CLAUDE.md` e o `AGENTS.md`, o `.mcp.json` e a pasta
-`docs/plans/`. O
-kit em si nunca é copiado para dentro do projeto, e as pastas e os nomes do projeto continuam os
-dele: quem se acomoda é o kit.
+### No terminal: instalar, atualizar e remover
 
-**Como saber que deu certo:** o agente fecha a instalação rodando as conferências do roteiro e
-mostra o resultado. Depois, `git status` não pode listar nenhum desses arquivos, e o
-`spec/_IAdoc/AMBIENTE-IA.md` explica o que foi instalado naquele projeto — é o arquivo para mostrar
-a quem chega.
+| Comando | O que faz |
+|---|---|
+| `npx @bsdesenv/spec-kit@1.6.0 instalar` | Instala no projeto da pasta atual, com perguntas. As escolhas ficam no `spec/_fontes/kit.json` |
+| `npx @bsdesenv/spec-kit@1.6.0 atualizar` | Só diagnostica: o que está em dia, o que veio de versão antiga e o que você editou. Não escreve nada |
+| `npx @bsdesenv/spec-kit@1.6.0 atualizar --aplicar` | Traz o que é novo. Peça que você editou só é trocada se você aceitar, peça por peça |
+| `npx @bsdesenv/spec-kit@1.6.0 remover --simular` | Lista o que sairia e o que é seu |
+| `npx @bsdesenv/spec-kit@1.6.0 remover` | Remove o que é do kit, com backup em tar em `~/backups-ia/` antes. Enter na confirmação vale **não** |
+| `npx @bsdesenv/spec-kit@1.6.0 problemas` | Lista os problemas conhecidos, com a causa e o comando de saída de cada um |
+| `npx @bsdesenv/spec-kit@1.6.0 caminho` | Mostra a pasta do kit que o npx baixou |
 
-## Atualizar
+As opções que mais se usam:
 
-O kit muda, e o projeto não acompanha sozinho. No Claude Code, quando sai versão nova, uma linha
-avisa na abertura da sessão. Para atualizar, a mesma frase:
-
-> Instale o ambiente de IA a partir do projeto spec-kit.
-
-O agente traz o kit em dia, vê que o projeto já tem o ambiente e **atualiza em vez de instalar**:
-faz um backup antes, traz só as peças novas e nunca sobrescreve o que foi ajustado para aquele
-projeto. Instalar por cima apagaria essa calibração, e por isso a frase nunca faz isso.
-
-Pelo terminal, `npx @bsdesenv/spec-kit@1.6.0 atualizar` mostra o estado do projeto, um resumo por
-categoria e os detalhes por arquivo. `--aplicar` traz as mudanças seguras; arquivos editados ficam
-intactos e vêm acompanhados da instrução para revisão. Em pipe e CI, a saída continua simples e sem
-animação.
-
-## Deu errado?
-
-O diagnóstico dos três comandos já aponta o caminho de saída, e a lista completa — instalação,
-atualização e remoção, com a causa e o comando de cada caso — está em
-[PROBLEMAS.md](PROBLEMAS.md). O mesmo conteúdo sai no terminal:
-
-```bash
-npx @bsdesenv/spec-kit@1.6.0 problemas
-npx @bsdesenv/spec-kit@1.6.0 problemas editada
-```
-
-## Entrar num projeto que já usa o kit
-
-Primeiro, veja se a pasta `spec/` veio no clone do projeto.
-
-- **Veio** (o time versiona a spec): instale o kit na sua máquina, como em [Instalar](#instalar), e
-  peça a frase. O agente vê o ambiente e só o põe em dia na sua máquina.
-- **Não veio** (o padrão do kit): **não peça a frase ainda.** Instalar do zero criaria uma segunda
-  spec, diferente da do seu colega. Peça a ele o pacote da camada de IA do projeto, que o
-  `spec/_fontes/backup.sh` dele gera em `~/backups-ia/`, e extraia na raiz do projeto. Aí, sim, a
-  frase.
-
-Se a trava de commit ficar desligada na sua máquina, o Claude Code avisa na abertura da sessão, com
-o comando para ligar.
-
-## A spec no git
-
-Por padrão, a instalação deixa a `spec/` e a configuração do agente fora do git. Versionar é
-opcional, e você escolhe dizendo ao agente durante a instalação.
-
-- **Com mais de um dev no projeto, versionar é altamente recomendado:** cada um recebe a mesma
-  spec pelo `git pull`, em vez de cópias que divergem. O grafo da feature pode guardar o mapa
-  `dev_<n>: <nome>`; o agente grava quando você assume a frente e não repete a pergunta nas
-  próximas sessões.
-- **Sozinho, é recomendado se você trabalha com branches:** fora do git, a spec é uma cópia só,
-  que não muda quando você troca de branch.
-
-O que é da sua máquina (caminhos, chaves, preferências) nunca vai ao git. O porquê, com exemplos,
-está na [documentação técnica](docs/DOCUMENTACAO.md#172-a-spec-e-as-branches).
-
-## Agentes e modelos
-
-| Agente | Modelos | Como fica |
+| Opção | Comando | Para |
 |---|---|---|
-| **Claude Code** | Claude | Completo: travas, avisos, rodapé de custo e medidores |
-| **OpenCode** 1.x | GPT, Gemini, Claude e outros, pelo provedor que você configurar | A spec, o processo, os subagentes e as travas. Sem os avisos, o rodapé e os medidores |
-| Gemini CLI, Codex | — | Não suportados. Só a spec e as travas de commit valem lá ([o que funciona](docs/DOCUMENTACAO.md#171-outros-agentes-gpt-gemini-e-codex)) |
+| `--projeto DIR` | os três | Rodar de fora do projeto |
+| `--simular` | `instalar`, `remover` | Ver o plano sem escrever nada |
+| `--runtimes claude,opencode` | `instalar` | Escolher os agentes sem a pergunta |
+| `--opcional custo=sim` | `instalar` | Ligar ou desligar um módulo: `custo` (medidor e avisos), `rodapé` (contexto e custo na tela) e `release` |
+| `--reconfigurar` | `instalar` | Reabrir as escolhas gravadas; com `--etapa modelos`, só os modelos |
+| `--sem-perguntas` | `instalar`, `remover` | Rodar em script e CI, sem terminal |
+| `--trocar CAMINHO` | `atualizar` | Trocar uma peça editada pela do kit, sem perguntar |
+| `--aceitar` | `atualizar` | Trocar todas as peças editadas pela do kit |
+| `--spec` e `--memoria` | `remover` | Levar junto a pasta `spec/` e a memória do agente, que por padrão ficam |
 
-Quer usar GPT ou Gemini? Use pelo OpenCode. E fique na linha 1.x dele: na 2.x, a trava de comando
-destrutivo deixa de carregar sem dar erro.
+`--help` em cada comando mostra todas. Nas perguntas, `↑/↓` escolhe, espaço marca, `←` volta e Enter
+confirma.
 
-## Stack
+### No agente: o dia a dia
 
-O kit é feito para Laravel + Quasar, e é neles que cada peça foi provada. Em outro stack, a
-instalação pode até funcionar, mas por sua conta: o kit não promete.
+| Peça | O que acontece |
+|---|---|
+| A tarefa, em linguagem natural | A skill `spec` classifica e conduz: lê só a parte da `spec/` que a tarefa toca e, se a tarefa merece, passa por SPECIFY, PLAN, TASKS e IMPLEMENT |
+| "Instale o ambiente de IA a partir do projeto spec-kit." | Instala, ou, se o ambiente já existe, **atualiza**: backup antes, só peças novas, nada do que foi ajustado é sobrescrito |
+| `/spec-analyze` | Audita se a `spec/` ainda é verdade contra o código e contra ela mesma. Só reporta, nunca corrige |
+| `/consumo` | Mede o gasto real e propõe até cinco correções, para você aprovar |
+| `/<nome-do-projeto>` | O inventário do projeto: onde fica cada coisa e qual o padrão de cada camada |
+| `/<nome-do-projeto>-qa` | Roteiro de teste na tela, se houver MCP de navegador |
+
+Os subagentes `mecanico`, `levantamento`, `navegador` e `pleno` não se chamam à mão: o agente
+principal delega a eles, do mais barato para cima.
+
+### No projeto: verificar e medir
+
+| Comando | Quando |
+|---|---|
+| `sh spec/_fontes/verificar-entrega.sh` | No fim de cada tarefa: lint, formatador, inventário, documentação e preâmbulo num comando só, mostrando só o que falhou |
+| `sh spec/_fontes/verificar-plano.sh` | Depois de escrever o plano de uma feature: confere ciclo, arquivo com dois donos e tarefa sem prova |
+| `sh spec/_fontes/verificar-inventario.sh` | Quando desconfiar que a `spec/` cita algo que não existe mais |
+| `./spec/_fontes/backup.sh` | Antes de mexer na camada de IA: empacota em `~/backups-ia/` o que o git não guarda |
+| `python3 .claude/medir-consumo.py --dias 14` | Para ver quanto foi gasto de verdade, e onde: releitura, gravação e saída |
+| `python3 .claude/medir-mcp.py` | Antes de ligar um servidor MCP: quanto ele cobra em toda chamada |
+
+Os outros verificadores e o que cada um pergunta estão na
+[documentação técnica](docs/DOCUMENTACAO.md#11-os-verificadores-estáticos).
 
 ---
 
 ## Como ele economiza
 
-Cada ida da IA ao servidor relê o contexto inteiro, e o contexto só cresce durante a sessão. O caro,
-então, é a sessão principal — a do modelo forte, com o maior contexto — fazer ela mesma as muitas
-chamadas pequenas de uma tarefa. O kit tira esse trabalho dela de dois jeitos.
+Cada ida da IA ao servidor relê o contexto inteiro, e o contexto só cresce durante a sessão. O caro
+é a sessão principal fazer ela mesma as muitas chamadas pequenas de uma tarefa. O kit tira esse
+trabalho dela de dois jeitos.
 
-**A tarefa grande vira um grafo.** Antes do código, o pedido é quebrado em tarefas pequenas, e cada
-uma declara os arquivos que só ela escreve, de qual outra depende e o comando que prova que ficou
-pronta. Do grafo saem as ondas: as tarefas que não esperam nenhuma outra rodam juntas, cada uma num
-subagente, e a onda seguinte só começa depois de a anterior ser integrada e verificada.
+**A tarefa grande vira um grafo.** Antes do código, o pedido é quebrado em tarefas pequenas. Cada uma
+declara os arquivos que só ela escreve, de qual outra depende e o comando que prova que ficou pronta.
+As que não esperam nenhuma outra rodam juntas, cada uma num subagente:
 
 ```
 pedido: "relatório novo, com filtro por período e exportação"
@@ -218,34 +174,79 @@ onda 2   T2  a consulta com o filtro  ·  T3  a tela  ·  T4  a exportação    
 onda 3   T5  o teste de ponta a ponta
 ```
 
-Um script confere o grafo antes de gastar token com a execução: ciclo, arquivo com dois donos,
-tarefa sem prova.
+Um script confere o grafo antes de gastar token: ciclo, arquivo com dois donos, tarefa sem prova.
 
 **Cada tarefa desce ao degrau mais barato que a resolve.** A sessão principal decide e confere;
-quem executa são subagentes, cada um num contexto próprio, que começa vazio e devolve só o
-resultado:
+quem executa são subagentes, cada um com contexto próprio, que começa vazio e devolve só o resultado:
 
 | Degrau | Quem | Faz |
 |---|---|---|
-| Forte | a sessão principal | Decide, planeja e confere. Executa só o que nenhum degrau abaixo resolve |
+| Forte | a sessão principal | Decide, planeja e confere |
 | Médio | `pleno` | O que ainda pede uma decisão local, em poucos arquivos |
 | Leve | `mecanico` | O que já está desenhado: renomear, corrigir lint, repetir um modelo |
 | Leve | `levantamento` | Só leitura: onde se usa X, listar, contar |
 | Leve | `navegador` | Roteiro de tela: navegar, preencher, conferir |
 
-A escada tem trava. O `pleno` só entra quando o pedido nomeia a decisão que fica com ele; sem isso,
-a tarefa é desviada para o `mecanico`. De dentro de um subagente só se desce. E para subir vale a
-regra de 1 strike: o degrau que precisou de mais de uma correção sai, e a tarefa sobe um degrau. Na
-avaliação do kit, em seis tarefas já desenhadas, o `mecanico` acertou tudo o que o `pleno` acertou,
-a 1/15 do custo.
-
-Assim no Claude Code; no OpenCode a sessão é a que você escolheu no passo de modelos, e o `pleno`
-sobe para o forte. O kit recomenda o degrau forte para a sessão, mas quem decide é você.
-
-Por dentro — o formato do grafo e das ondas, quem chama quem e as medições de custo — nas seções
-[8](docs/DOCUMENTACAO.md#8-o-fluxo-de-trabalho-specify-plan-tasks-implement),
+O degrau que precisa de mais de uma correção sai, e a tarefa sobe um degrau. O detalhe está nas
+seções [8](docs/DOCUMENTACAO.md#8-o-fluxo-de-trabalho-specify-plan-tasks-implement),
 [9](docs/DOCUMENTACAO.md#9-quem-executa-cada-tarefa-e-por-que-isso-é-dinheiro) e
 [13](docs/DOCUMENTACAO.md#13-custo-por-que-cada-conversa-custa-dinheiro) da documentação técnica.
+
+---
+
+## Atualizar
+
+No Claude Code, quando sai versão nova, uma linha avisa na abertura da sessão. Para atualizar, a
+mesma frase da instalação, ou pelo terminal:
+
+```bash
+npx @bsdesenv/spec-kit@1.6.0 atualizar             # o diagnóstico
+npx @bsdesenv/spec-kit@1.6.0 atualizar --aplicar   # traz o que é novo
+```
+
+A atualização faz backup antes, traz só o que mudou e nunca sobrescreve em silêncio o que foi
+ajustado para aquele projeto. Instalar por cima apagaria essa calibração, e por isso a frase nunca faz
+isso.
+
+## Entrar num projeto que já usa o kit
+
+Primeiro, veja se a pasta `spec/` veio no clone do projeto.
+
+- **Veio** (o time versiona a spec): instale o kit na sua máquina e peça a frase. O agente vê o
+  ambiente e só o põe em dia.
+- **Não veio** (o padrão do kit): **não peça a frase ainda.** Instalar do zero criaria uma segunda
+  spec, diferente da do seu colega. Peça a ele o pacote que o `spec/_fontes/backup.sh` dele gera em
+  `~/backups-ia/`, extraia na raiz do projeto e aí, sim, peça a frase.
+
+## A spec no git
+
+Por padrão, a `spec/` e a configuração do agente ficam fora do git, e você escolhe na instalação.
+**Com mais de um dev no projeto, versionar é altamente recomendado:** cada um recebe a mesma spec
+pelo `git pull`. Sozinho, é recomendado se você trabalha com branches. O que é da sua máquina
+(caminhos, chaves e preferências) nunca vai ao git ([o porquê](docs/DOCUMENTACAO.md#172-a-spec-e-as-branches)).
+
+## Agentes e modelos
+
+| Agente | Modelos | Como fica |
+|---|---|---|
+| **Claude Code** | Claude | Completo: travas, avisos, rodapé de custo e medidores |
+| **OpenCode** 1.x | GPT, Gemini, Claude e outros, pelo provedor que você configurar | A spec, o processo, os subagentes e as travas. Sem os avisos, o rodapé e os medidores |
+| Gemini CLI, Codex | — | Não suportados. Só a spec e as travas de commit valem lá ([o que funciona](docs/DOCUMENTACAO.md#171-outros-agentes-gpt-gemini-e-codex)) |
+
+Quer usar GPT ou Gemini? Use pelo OpenCode, na linha 1.x: na 2.x, a trava de comando destrutivo
+deixa de carregar sem dar erro.
+
+O kit é feito para Laravel + Quasar, e é neles que cada peça foi provada. Em outro stack, a
+instalação pode até funcionar, mas por sua conta.
+
+## Deu errado?
+
+O diagnóstico de cada comando já aponta a saída. A lista completa, com a causa e o comando de cada
+caso, está em [PROBLEMAS.md](PROBLEMAS.md), e sai também no terminal:
+
+```bash
+npx @bsdesenv/spec-kit@1.6.0 problemas editada
+```
 
 ## Por onde ler
 
@@ -256,7 +257,11 @@ Por dentro — o formato do grafo e das ondas, quem chama quem e as medições d
 | Usar com GPT ou Gemini, com branches ou com o time | [`DOCUMENTACAO.md`, seção 17](docs/DOCUMENTACAO.md#17-outros-agentes-branches-e-time) |
 | Ver o roteiro que o agente segue para instalar | [`COMO-REPLICAR.md`](COMO-REPLICAR.md) |
 | Ver o roteiro que o agente segue para atualizar | [`ATUALIZAR.md`](ATUALIZAR.md) |
+| O que mudou em cada versão | [`CHANGELOG.md`](CHANGELOG.md) |
 | Mudar o próprio kit: decisões, testes e o que mexer com cuidado | [`LEIA-ME.md`](docs/LEIA-ME.md) |
 
-*Os links desta página abrem no repositório do kit, que é privado. Sem acesso a ele, os mesmos
-documentos vêm no pacote, menos o `LEIA-ME.md`: `npx @bsdesenv/spec-kit@1.6.0 caminho` mostra a pasta.*
+*Ambiente pronto, para quem tem acesso: o `docker-dev` monta em containers o ambiente de
+desenvolvimento inteiro (PHP, MySQL, Node, um Chrome que a IA opera e os dois agentes), igual em todo
+computador.*
+
+Licença [MIT](LICENSE).

@@ -194,7 +194,7 @@ Tarefa pequena pula as fases do meio: a profundidade é escolhida, não fixa (se
 | Requisito | Como conferir | Se faltar |
 |---|---|---|
 | Linux ou WSL2 | — | É onde o kit é provado. O macOS não foi testado, e o Windows fora do WSL não é suportado: os hooks e os scripts são de shell |
-| O kit na raiz da pasta dos projetos, ou o `npx` | `ls ../spec-kit/COMO-REPLICAR.md`, da raiz do projeto | `git clone <endereço do repositório do kit> spec-kit` na pasta dos projetos, para quem tem acesso ao repositório, que é privado. Clonado em outro lugar, `export SPEC_KIT=<caminho>` no perfil do shell, ou o caminho dito no pedido. O `npx @bsdesenv/spec-kit@1.6.0 instalar` dispensa o clone (seção 16B.1) |
+| O kit na raiz da pasta dos projetos, ou o `npx` | `ls ../spec-kit/COMO-REPLICAR.md`, da raiz do projeto | `git clone https://github.com/bsdesenv/spec-kit.git` na pasta dos projetos. Clonado em outro lugar, `export SPEC_KIT=<caminho>` no perfil do shell, ou o caminho dito no pedido. O `npx @bsdesenv/spec-kit@1.6.0 instalar` dispensa o clone (seção 16B.1) |
 | git e bash | `git --version`, `bash --version` | O roteiro para: os hooks de commit e os verificadores rodam neles |
 | `python3` 3.8 ou mais novo | `python3 -V` | O roteiro para. Num projeto já instalado, as travas barram, com o motivo, toda chamada que conferem (o Bash, as ferramentas de arquivo do OpenCode e o `Agent`) até ele ser instalado; o rodapé de custo e os medidores somem calados |
 | Claude Code 2.1.295 ou mais novo | `claude --version` | Trava que falha sem decidir (script que não roda, tempo estourado) deixa a chamada passar, em vez de barrar |
@@ -1511,7 +1511,11 @@ cópia reconhecida como `defasada`. Antes de gravar, passa cada versão pela tra
 caminho de origem: o pacote é público, e a história guarda o que a árvore de hoje já não tem. Versão
 atual com achado para o prepack; versão antiga com achado também para, até o hash dela entrar em
 `scripts/kit/historico-retido`. O hash retido fica no `pecas.json`, e a cópia igual a ele continua
-`defasada`; só o conteúdo daquela versão fica fora. Falha em clone raso,
+`defasada`; só o conteúdo daquela versão fica fora. O histórico público do kit começa na v1.5.1, e as
+versões de antes moram em `scripts/kit/historico-legado/`: os hashes de cada origem e, em `objetos/`,
+o conteúdo das que a atualização lê (as do `pre-commit`, base da migração das listas). O gerador junta
+os hashes legados aos do git, e o `atualizar.py` faz o mesmo quando roda de um clone. Assim a cópia
+instalada por uma versão de antes do histórico público ainda se reconhece como `defasada`. Falha em clone raso,
 e a pasta fica fora do git; ela entra no pacote porque o `files` do `package.json` vence o
 `.gitignore` da raiz. O pacote fica perto de 1,4 MB, abaixo do orçamento de 2 MB.
 
@@ -1554,11 +1558,10 @@ pelo GitHub.
   `package.json`, o título do CHANGELOG, uma referência `@bsdesenv/spec-kit@1.6.0` nas docs ou os
   exemplos do `bin/spec-kit.mjs` não disserem a mesma coisa.
 
-A publicação usa OIDC (`id-token: write`), sem token guardado; o `NPM_TOKEN` não existe. O
-repositório é privado. Por isso o npm não gera proveniência, que só sai de repositório público, mas a
-publicação confiável vale. Ela exige que o `repository.url` do `package.json` bata exatamente com o
-repositório, e por isso o campo fica, mesmo dando 404 a quem não tem acesso. O painel, os resumos e o
-README apontam para a página do pacote. Publicar da máquina do mantenedor ou direto por OIDC sem o
+A publicação usa OIDC (`id-token: write`), sem token guardado; o `NPM_TOKEN` não existe. Ela exige
+que o `repository.url` do `package.json` bata exatamente com o repositório, que é público. Se a
+versão aprovada pelo stage leva o atestado de proveniência, confere-se na primeira publicação, com
+`npm audit signatures` num projeto de teste. O painel e os resumos apontam para a página do pacote. Publicar da máquina do mantenedor ou direto por OIDC sem o
 stage foram descartados: o primeiro sai de uma árvore local, sem o `testar.sh` e o portão de versão
 do CI, e o segundo não tem portão humano.
 
@@ -1693,7 +1696,7 @@ projeto vira lacuna a preencher na instalação. Laravel e Quasar aparecem porqu
 para eles.
 
 Quem segura a regra é a trava de genérico, o `verificar-generico.sh`, que só existe no kit: roda no
-commit, pelos hooks de `.githooks/`, e no CI, a cada push. Ela acusa e-mail e pasta pessoal sem
+commit e no push, pelos hooks de `.githooks/`, e no CI, a cada push, sobre a árvore de cada commit novo. Ela acusa e-mail e pasta pessoal sem
 precisar de lista, e os nomes de uma lista local, que fica fora do repositório. Como ligar os hooks e
 preencher a lista está no [`LEIA-ME.md`](LEIA-ME.md#a-trava-de-genérico).
 
@@ -1772,7 +1775,8 @@ scripts/
 ├── projeto/                # o que vai ao projeto (spec/_fontes/): verificadores, instalar-review, fixtures e harnesses deles
 │   └── fixtures/           # as fixtures do harness, uma pasta por verificador
 └── kit/                    # ferramentas só do kit: trava de genérico, versão, links da doc, o gerador dos agentes
-                            # e o historico-retido (versões antigas que o pacote leva sem conteúdo)
+                            # o historico-retido (versões antigas que o pacote leva sem conteúdo) e o
+                            # historico-legado (as versões de antes do histórico público, que começa na v1.5.1)
 
 spec/                       # o pipeline e as skills de spec, mais os templates (vai ao projeto)
 agentes/                    # fonte única dos agentes: corpo e cabeçalho por runtime (só do kit)

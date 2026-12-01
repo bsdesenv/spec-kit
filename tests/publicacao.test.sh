@@ -27,10 +27,10 @@ contem() {
 
 # Raiz falsa na versão 1.2.3: o package.json tem o version na linha 3, e todas as docs citam 1.2.3.
 montar() {
-  mkdir -p "$T/$1/skills/ambiente-ia" "$T/$1/bin" "$T/$1/docs"
+  mkdir -p "$T/$1/skills/ambiente-ia" "$T/$1/bin" "$T/$1/docs/site"
   printf '{\n  "name": "@bsdesenv/spec-kit",\n  "version": "1.2.3"\n}\n' > "$T/$1/package.json"
   printf '# Changelog\n\n## v1.2.3 (27/11/2026)\n\n- nada\n' > "$T/$1/CHANGELOG.md"
-  for d in README.md COMO-REPLICAR.md ATUALIZAR.md docs/DOCUMENTACAO.md skills/ambiente-ia/SKILL.md bin/spec-kit.mjs; do
+  for d in README.md COMO-REPLICAR.md ATUALIZAR.md docs/DOCUMENTACAO.md skills/ambiente-ia/SKILL.md bin/spec-kit.mjs docs/site/index.html; do
     printf '# doc\n\nnpx @bsdesenv/spec-kit@1.2.3\n' > "$T/$1/$d"
   done
 }
@@ -66,6 +66,13 @@ printf '# doc\n\nnpx @bsdesenv/spec-kit@1.2.2\n' > "$T/velha-bin/bin/spec-kit.mj
 saida=$(sh "$KIT/scripts/kit/verificar-versao.sh" v1.2.3 "$T/velha-bin" 2>&1); r=$?
 conferir "versão velha no bin/spec-kit.mjs sai 1" 1 "$r"
 conferir "versão velha nomeia bin/spec-kit.mjs:3" 1 "$(contem "$saida" 'bin/spec-kit.mjs:3:')"
+
+# Versão velha no site: o comando que a página de entrada manda copiar também passa pelo portão.
+montar velha-site
+printf '<code>npx @bsdesenv/spec-kit@1.2.2 instalar</code>\n' > "$T/velha-site/docs/site/index.html"
+saida=$(sh "$KIT/scripts/kit/verificar-versao.sh" v1.2.3 "$T/velha-site" 2>&1); r=$?
+conferir "versão velha no site sai 1" 1 "$r"
+conferir "versão velha nomeia docs/site/index.html:1" 1 "$(contem "$saida" 'docs/site/index.html:1:')"
 
 # Sem TAG: saída 2.
 sh "$KIT/scripts/kit/verificar-versao.sh" >/dev/null 2>&1; r=$?
@@ -104,6 +111,23 @@ conferir "testar.yml: o job só lê o conteúdo" 1 "$(sed -n '/^jobs:/,$p' "$W" 
 conferir "testar.yml: o checkout não guarda o token" 1 "$(grep -c 'persist-credentials: false' "$W")"
 conferir "testar.yml: as actions são as mesmas, no mesmo commit, do publicar.yml" \
   "$(grep -oE 'actions/[a-z-]+@[0-9a-f]{40}' "$P" | sort -u)" "$(grep -oE 'actions/[a-z-]+@[0-9a-f]{40}' "$W" | sort -u)"
+
+# O site.yml, que publica o docs/site/ no Pages: as mesmas regras de cadeia, só na main, e o deploy
+# pede só o que o Pages exige.
+W="$KIT/.github/workflows/site.yml"
+usos_s=$(grep -c 'uses:' "$W")
+conferir "site.yml: todo uses: tem SHA de 40 caracteres" "$usos_s" \
+  "$(grep -cE 'uses: actions/[a-z-]+@[0-9a-f]{40} # v[0-9]+\.[0-9]+\.[0-9]+$' "$W")"
+conferir "site.yml: permissions do topo é {}" 1 "$(sed -n '1,/^jobs:/p' "$W" | grep -c '^permissions: {}$')"
+conferir "site.yml: o job pede contents read, pages e id-token, e nada mais" \
+  "contents: read|id-token: write|pages: write" \
+  "$(sed -n '/^    permissions:$/,/^    [a-z]/p' "$W" | grep -E '^      [a-z-]+: ' | sed 's/^ *//' | sort | paste -sd'|' -)"
+conferir "site.yml: o checkout não guarda o token" 1 "$(grep -c 'persist-credentials: false' "$W")"
+conferir "site.yml: publica só da main" 1 "$(sed -n '/^on:/,/^permissions/p' "$W" | grep -c '^      - main$')"
+conferir "site.yml: o checkout é o mesmo commit do publicar.yml" \
+  "$(grep -oE 'actions/checkout@[0-9a-f]{40}' "$P")" "$(grep -oE 'actions/checkout@[0-9a-f]{40}' "$W")"
+conferir "site.yml: publica a pasta docs/site, que existe" 1 \
+  "$(grep -c '^          path: docs/site$' "$W")$( [ -f "$KIT/docs/site/index.html" ] || echo ' sem index')"
 
 printf 'publicacao: %s ok, %s falha(s)\n' "$ok" "$falhas"
 [ "$falhas" -eq 0 ]

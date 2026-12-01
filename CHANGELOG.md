@@ -9,6 +9,15 @@ usuário, na abertura da sessão, quando sai tag mais nova.
 Quem atualiza regrava a linha de base do consumo depois (`python3 .claude/medir-consumo.py --dias <n>
 --gravar-baseline`): a base antiga não tem a taxa de acerto do cache.
 
+- **O kit é público.** O repositório abre em `github.com/bsdesenv/spec-kit`, com o histórico a
+  partir da v1.5.1, e o clone deixa de pedir acesso. O README passa a ser a porta de entrada: por
+  que usar, o começo em três passos e o guia de comandos do terminal, do agente e do projeto. O site
+  em `spec-kit.bsdesenv.com.br` sai do `docs/site/`, pelo GitHub Pages, e o portão de versão confere
+  o comando que ele manda copiar.
+- **A cópia de uma versão antiga continua reconhecida.** As versões de antes do histórico público
+  ficam em `scripts/kit/historico-legado/`, só com o hash, e com o conteúdo nas do `pre-commit`, que
+  a migração das listas lê. O `gerar-historico.py` as põe no pacote, e o `atualizar.py` as lê de um
+  clone: o projeto instalado por qualquer versão anterior atualiza como antes.
 - **O instalar e o remover param na ação que falha, e dizem o que ficou.** Permissão negada,
   disco cheio ou o git do projeto que recusa saem com `✗` e o motivo, numa caixa que conta o que já
   foi aplicado, com o roteiro `acao-falhou`, e a saída é 1. Rodar de novo refaz só o que falta. O
