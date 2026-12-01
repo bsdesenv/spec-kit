@@ -1,0 +1,149 @@
+#!/usr/bin/env bash
+# pre-commit: mantem a spec/ verdadeira e o material de IA e de trabalho fora do versionamento.
+#
+# Ativar (uma vez, da raiz do projeto):
+#   git config core.hooksPath spec/_fontes/hooks
+# Desativar:
+#   git config --unset core.hooksPath
+# Escapar num commit especifico:
+#   SPEC_OK=1 git commit -m "..."
+#
+# A spec/ fica fora do git por design, entao nao da pra checar se ela foi "staged".
+# A deteccao e por mtime: se o commit toca codigo que a spec descreve e nenhum .md
+# da spec/ mudou desde o ultimo commit, a spec provavelmente ficou para tras.
+
+set -u
+
+# ============================================
+# CONFIGURACAO (ajustar por projeto)
+# ============================================
+
+# Caminhos que, ao mudarem, provavelmente tornam a spec falsa.
+# Formato: "prefixo-ou-arquivo|arquivo da spec a conferir|o que conferir"
+GATILHOS=(
+  # Preenchido pelo COMO-REPLICAR, passo 1, com os caminhos reais deste projeto.
+  # Exemplos de forma (apagar e substituir):
+  #   "app/Models/|spec/produto.md|entidades e prefixos de coluna"
+  #   "app/Http/Controllers/|spec/produto.md|mapa de modulos"
+  #   "app/Http/Middleware/|spec/regras.md|camadas de autorizacao"
+  #   "routes/|spec/produto.md|mapa de modulos e rotas"
+  #   "resources/js/router.js|spec/produto.md|mapa de modulos e telas"
+)
+
+# Nunca podem ser versionados. Material de IA e local.
+NAO_VERSIONAR=(
+  "spec/"
+  ".claude/"
+  ".opencode/"
+  "CLAUDE.md"
+  "AGENTS.md"
+  ".mcp.json"
+  "opencode.json"
+  "docs/"
+)
+
+# Onde vive a spec deste projeto.
+DIR_SPEC="spec"
+
+# ============================================
+
+RAIZ="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
+cd "$RAIZ" || exit 0
+
+STAGED="$(git diff --cached --name-only --diff-filter=ACMR 2>/dev/null)"
+[ -n "$STAGED" ] || exit 0
+
+vermelho() { printf '\033[31m%s\033[0m\n' "$1" >&2; }
+aviso()    { printf '%s\n' "$1" >&2; }
+
+# --------------------------------------------
+# REGRA 1 — material de IA e de trabalho nunca entra em commit
+# --------------------------------------------
+INTRUSOS=""
+while IFS= read -r arquivo; do
+  for proibido in "${NAO_VERSIONAR[@]}"; do
+    case "$arquivo" in
+      "$proibido"*) INTRUSOS="$INTRUSOS  $arquivo"$'\n' ;;
+    esac
+  done
+done <<< "$STAGED"
+
+if [ -n "$INTRUSOS" ]; then
+  vermelho "pre-commit: este material nao e versionado neste projeto."
+  aviso ""
+  aviso "Staged indevidamente:"
+  printf '%s' "$INTRUSOS" >&2
+  aviso "Tirar do commit:"
+  aviso "  git restore --staged <arquivo>"
+  aviso ""
+  aviso "E cobrir de vez, se ainda nao estiver (arquivo local, nunca commitado):"
+  for proibido in "${NAO_VERSIONAR[@]}"; do
+    git check-ignore -q "$proibido" 2>/dev/null || aviso "  echo '$proibido' >> .git/info/exclude"
+  done
+  exit 1
+fi
+
+# Escape so vale para a regra 2. A regra 1 nao tem escape: e politica, nao heuristica.
+[ "${SPEC_OK:-}" = "1" ] && exit 0
+
+# --------------------------------------------
+# REGRA 2 — codigo que a spec descreve mudou, a spec nao
+# --------------------------------------------
+[ -d "$DIR_SPEC" ] || exit 0
+
+DISPAROU=""
+while IFS= read -r arquivo; do
+  for regra in "${GATILHOS[@]}"; do
+    alvo="${regra%%|*}"
+    resto="${regra#*|}"
+    doc="${resto%%|*}"
+    oque="${resto#*|}"
+    case "$arquivo" in
+      "$alvo"*) DISPAROU="$DISPAROU  $arquivo"$'\n'"    -> $doc  ($oque)"$'\n' ;;
+    esac
+  done
+done <<< "$STAGED"
+
+[ -n "$DISPAROU" ] || exit 0
+
+# mtime do .md de CONTEXTO mais recente. stat -c em vez de find -printf, porque nem
+# todo ambiente tem GNU find (aqui, por exemplo, find e o bfs).
+#
+# So conta o que o agente le como CONTEXTO: produto, regras, convencoes, roteamento,
+# glossario, estado, README e features/.
+#
+# Toda pasta com prefixo _ fica de fora, e o prefixo e a regra, nao a lista:
+#   _backup*/ material antigo, congelado
+#   _fontes/  fontes de artefato que vive fora da spec (corpo do review, template de
+#             feature). Editar o revisor nao torna a spec verdadeira sobre o codigo.
+#   _IAdoc/   doc do proprio ambiente, nao descreve o produto
+# features/ nao leva _ justamente porque E contexto. Pasta nova sem _ passa a contar
+# automaticamente; com _, passa a ser ignorada. Nao ha lista para manter aqui.
+#
+# Sem esta exclusao a regra 2 e satisfeita por um toque em qualquer desses arquivos,
+# o que afrouxa a heuristica em silencio: passa a barrar menos do que promete.
+SPEC_MTIME=0
+while IFS= read -r f; do
+  m="$(stat -c %Y "$f" 2>/dev/null || echo 0)"
+  [ "$m" -gt "$SPEC_MTIME" ] && SPEC_MTIME="$m"
+done < <(find "$DIR_SPEC" -type f -name '*.md' -not -path "*/_*/*" 2>/dev/null)
+
+ULTIMO_COMMIT="$(git log -1 --format=%ct 2>/dev/null || echo 0)"
+
+# Spec mexida no mesmo segundo do ultimo commit ou depois: assume que foi atualizada junto.
+# -ge e nao -gt de proposito: mtime e commit tem granularidade de segundo, e um fluxo
+# automatizado que atualiza a spec e commita em seguida cai no mesmo segundo.
+[ "$SPEC_MTIME" -ge "$ULTIMO_COMMIT" ] && exit 0
+
+vermelho "pre-commit: este commit toca codigo que a spec/ descreve, e a spec/ nao mudou desde o ultimo commit."
+aviso ""
+aviso "Gatilhos:"
+printf '%s' "$DISPAROU" >&2
+aviso "Pergunta que resolve:"
+aviso "  o que existe no sistema depois deste commit que nao existia antes,"
+aviso "  e a spec/ nao menciona? (entidade, tabela, coluna, rota, endpoint,"
+aviso "  perfil, permissao, termo de dominio, dependencia)"
+aviso ""
+aviso "Se a spec ja esta correta, ou se este e um commit de continuacao:"
+aviso "  SPEC_OK=1 git commit ..."
+exit 1

@@ -1,0 +1,78 @@
+#!/usr/bin/env sh
+# Comeca em sh e reentra em bash com um locale que existe. Editor que roda o git com um LC_ALL
+# ausente do container (o VS Code manda en_US.UTF-8) faz o bash avisar no stderr ao iniciar, e o
+# aviso vira a caixa de erro do commit — escondendo o motivo real da recusa. O corpo continua em
+# bash, que e o que os arrays e o `<<<` daqui exigem.
+# `sh -n` reprova este arquivo, e nao e defeito: o dash nao analisa a linha do primeiro array.
+# Na execucao o `exec` troca o processo antes dela, e o corpo e lido por bash.
+if [ -z "${HOOK_REENTRADO:-}" ]; then
+  HOOK_REENTRADO=1 exec env LC_ALL=C.UTF-8 LANG=C.UTF-8 bash "$0" "$@"
+fi
+# pre-commit: mantem o material de IA e de trabalho fora do versionamento.
+#
+# Ativar (uma vez, da raiz do projeto):
+#   git config core.hooksPath spec/_fontes/hooks
+# Desativar:
+#   git config --unset core.hooksPath
+#
+# A regra "codigo que a spec descreve mudou, a spec nao" NAO mora aqui: esta no spec-acompanha,
+# chamado pelo commit-msg, porque o escape dela e um trailer na mensagem e o pre-commit roda antes
+# de a mensagem existir. Esta regra nao tem escape: e politica.
+
+set -u
+
+# ============================================
+# CONFIGURACAO (ajustar por projeto)
+# ============================================
+
+# Nunca podem ser versionados. Material de IA e local.
+NAO_VERSIONAR=(
+  "spec/"
+  ".claude/"
+  ".opencode/"
+  "CLAUDE.md"
+  "AGENTS.md"
+  ".mcp.json"
+  "opencode.json"
+  "docs/"
+)
+
+# ============================================
+
+RAIZ="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
+cd "$RAIZ" || exit 0
+
+STAGED="$(git diff --cached --name-only --diff-filter=ACMR 2>/dev/null)"
+[ -n "$STAGED" ] || exit 0
+
+vermelho() { printf '\033[31m%s\033[0m\n' "$1" >&2; }
+aviso()    { printf '%s\n' "$1" >&2; }
+
+# --------------------------------------------
+# Material de IA e de trabalho nunca entra em commit
+# --------------------------------------------
+INTRUSOS=""
+while IFS= read -r arquivo; do
+  for proibido in "${NAO_VERSIONAR[@]}"; do
+    case "$arquivo" in
+      "$proibido"*) INTRUSOS="$INTRUSOS  $arquivo"$'\n' ;;
+    esac
+  done
+done <<< "$STAGED"
+
+if [ -n "$INTRUSOS" ]; then
+  vermelho "pre-commit: este material nao e versionado neste projeto."
+  aviso ""
+  aviso "Staged indevidamente:"
+  printf '%s' "$INTRUSOS" >&2
+  aviso "Tirar do commit:"
+  aviso "  git restore --staged <arquivo>"
+  aviso ""
+  aviso "E cobrir de vez, se ainda nao estiver (arquivo local, nunca commitado):"
+  for proibido in "${NAO_VERSIONAR[@]}"; do
+    git check-ignore -q "$proibido" 2>/dev/null || aviso "  echo '$proibido' >> .git/info/exclude"
+  done
+  exit 1
+fi
+
+exit 0

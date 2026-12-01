@@ -1,0 +1,260 @@
+{
+ "formato": 1,
+ "pecas": {
+  "claude/hooks/aviso-consumo.py": [
+   "fba1f22caf41685ffe1699cd6a19357ed6e4c50b"
+  ],
+  "claude/hooks/aviso-contexto.py": [
+   "6cdd719b54c2536d1e9ac10e3efe0756350ff2c3",
+   "a463586b7cf1d774d2cdb19a495088170ce1e1cf",
+   "d8d5a8ee0af9cab9754099187fade3cc65b64f1e"
+  ],
+  "claude/hooks/aviso-contexto.test.py": [
+   "04f79df75c3d40e5226c10a5e6f7a86a2cc668ae",
+   "5db900645ff261ebb25fa3f18975166692859d73",
+   "8f4544f94f597fb1943fa14e1bcab0551625c9ea",
+   "97549c03f5f730787830325e4d92efebd6b83998"
+  ],
+  "claude/hooks/aviso-kit.py": [
+   "773b879754acd38625b51540e18e8b0c1770b84e",
+   "83b2b40a92a9f46fe9061c6f59cdb80ee32366ed"
+  ],
+  "claude/hooks/aviso-kit.test.py": [
+   "003e5a7744c303eeabdcc2648105e384685d088e",
+   "1fe787a66f330a307da4a7a83bf18033ebce3c26"
+  ],
+  "claude/hooks/aviso-lote.py": [
+   "739105373b40f506441ecd172fcd2cdfca56f730"
+  ],
+  "claude/hooks/aviso-lote.test.py": [
+   "7de04b5ed208c3519cda19ee10469a755613d94d"
+  ],
+  "claude/hooks/aviso-plano.test.py": [
+   "2fc25a7870e32143967c58f801d4e2a4395f8aff"
+  ],
+  "claude/hooks/safety-net.sh": [
+   "0225510eaffd65c9659fa7a832b1a0dfafc8ce22",
+   "0b4e40188f09265a0af58aed68ce76983effe3fd",
+   "2c57dfb7d093d94a5b547925823e12d3490cfae9",
+   "3830ee3477c025df08bb3b3652d440708d3b6d60",
+   "4da86dfe9c63a514b428d0399f71a1e90f6c1a56",
+   "678c8fef9b36c9b657727943c7ffa38e052bf413",
+   "7b05db4da62e86a990738036a60eb8b423c3a2e3",
+   "9f370b1846a9337c89f2f77e91dad6b47b6db991",
+   "d4fdb2b1354ef50da08cdaf144f2aa554a8c62b9",
+   "e0e717d8f8d382613f4dd8a1f7a1db3d197b4bd1",
+   "fb029dc5c3d5ef952ca49830b90ea74f2b925d06"
+  ],
+  "claude/hooks/safety-net.test.sh": [
+   "0b071103b102f04e3bea2aac0b8ead74eaf86557",
+   "2c3322219d48870f6c42deeca9a922d4d848f8ef",
+   "4b2b9e799558bf385fa4901894e761ef3fdcfc09",
+   "6be13eb2e555bbea15982001f18788d570f29c83",
+   "c1ff84f5b9c237a5d807d3e49a854f2205073da7",
+   "ec7d30a438a1773cdc34930d87bbeb8c6e9e1176"
+  ],
+  "claude/hooks/trava-pleno.py": [
+   "a14eebf66419a0488ca6fe165ab1f81a3d4e48b3",
+   "af11effdc8a279fdc9f2a57ebd9b273a52f6484c"
+  ],
+  "claude/hooks/trava-pleno.test.py": [
+   "2126e2314606b3af520787437b2d7bdd5128b550",
+   "d0a57a06c7df275f77c9d8a7aa45b94ec975f180"
+  ],
+  "claude/medir-consumo.py": [
+   "101dce30ddd261dfcd16600ae2822ccc030c380c",
+   "13b246eddce134c72a6f7aabcbcc77b3df514ab8",
+   "179fc80084dfec5a1c7bce5bad6345d4aebfb427",
+   "2ca41ebe765bf1107dea111e3f50ebef3397bb55",
+   "328fc5ca5d0b6ea437845e261c5b0fc3a1f333ee",
+   "4430a103690998412f780e26408fcd68265b3420",
+   "4469b32f3c2d020e23e5006ec3426808b8962596",
+   "6cbf518af474dfd8b7d1c30cee487b865206feef",
+   "7587cf5ed2200b7e8de450571865ad07c8a9b917",
+   "7bda136a007f5e16cf48c811a515eea264b4f70c",
+   "7be6746469928722a6b138358d332de3989d43c4",
+   "812844ffba293cceabda9c26b20b713c66c55f72",
+   "83b6be056f20fa0fdc7ebbfbf04e8543ea6dd394",
+   "b03c4a977c94d2a784485dca76d4ed2b7f0c23a1",
+   "bfe5bfb9506b20b7e218482b105d659d7280332b",
+   "c608e1bb1f04ba76b9c9b7a433a423a9eecbde59",
+   "da8ba164735d91157988e35e409ec8151a7ed1c6",
+   "e1a829ac321c54807ce45e7b102b0d04b418a9ad",
+   "f5aee0ce605a2ed24409148557f67e07e0eba38c"
+  ],
+  "claude/medir-consumo.test.py": [
+   "030eda6877e0bb83a035c3d6343a6bf883128523",
+   "042893baa9702d85fc094a1fa0c3045b62bf5068",
+   "1066fb15c691f56d23b8e08cd35c117b7b4b30c0",
+   "2a91413acc176b56f0a9fd7a38eacf9967cce85d",
+   "602789f781f6069d39ec4c81099cd58ffd9beec7",
+   "721abb1374ad83fe60a7b1ab50c39792754bf3c3",
+   "87d783c83ac6f6ccd2fd2e8815576fe7081aea8e",
+   "959b1de7ce84ccb318087031451cd2891ccff7fa",
+   "95c0bcf2ca91116c6dd97a79db3d58d060c3a7d9",
+   "97a36592122e763028bb48922b72f5a64c4eceb4",
+   "ae31989a76edcc77d0c520409d73943446623992",
+   "b3f318b11fded0ef386d006659c6cd45c24c5bc8",
+   "b9476f2b01696b288f4ccab098427b89bbf99cf1",
+   "c83adc4fb421998b6612f4be8d667f845c8c5dd5",
+   "ebbe48c51096acbb695ab9ad30a536cd00e22d4a",
+   "eec0878d7567ab806ecb7a259c676d35d9599737",
+   "f2059bd503c05b8c4963960014e306f2bcf36834"
+  ],
+  "claude/statusline.py": [
+   "8c778627220081bf9dd3d220a91faacdc31ece7e",
+   "9370643de8a85e37748f11c4ea3a2f5f53048008",
+   "d14d5e712d22322c878a0c517b040b6ef194b7c8"
+  ],
+  "claude/statusline.test.py": [
+   "28e438557db35967ab6f1e6894e0014017421982",
+   "7be61b3780256acae71082400e0320b5b507a45c"
+  ],
+  "hooks/commit-msg": [
+   "7b31d4a2ac816263f4fa9f0e79508556556090b8",
+   "c1c015d501edfa428e83db7943ffd9ac20b67010"
+  ],
+  "hooks/pre-commit": [
+   "1ed6a1c65528eb8350bdaf1fa22bdb830b2aa37f",
+   "2b04cf1dd0f1979daf6d6cffca8c9f414babe4ef",
+   "2baead795cf4100fc9d2b92b78629f44ccb2d810",
+   "3d7ba1d594c7a7a58209b49f604a80fa751c1bd7",
+   "86c20afd8ae72ef337b12248a625dd0ad16896b5",
+   "a34b993f188de0d0bf0aec44b6fe2c2f4fc2a3a1",
+   "f30cbdb47f0cb09a9c9b4ab84b9f6a950d48a3d2",
+   "fb2d3834c21da780f7819cf104ca06cec5fe6afc"
+  ],
+  "hooks/versionamento.test.sh": [
+   "2724da42f1018837cc53ffaf2829f3e04a091c04",
+   "29bbb530bad057154f052c37269ad45be8747166",
+   "5d9cc51145a32c49d45bdc680ce6dc94b000b5f2",
+   "7aeb61e8202c7371aff7a3f3b8bc350ee8cc881f",
+   "809e139dd620849d8ff95b571f708baa8488b852",
+   "b47343fcd16cebb3e490fe7c8df2cd945739d86b",
+   "c3b384adabc0ef341e36bcfab73c1e4d5322bdb7",
+   "c4ec1a71ad76788798e57d54634a74cf89a0f1ac",
+   "f867ca634e157b246e1a4c77ced5e7b1b74631d1"
+  ],
+  "memory/executor-nome-modelo-runtime.md": [
+   "2ad316036fac4abc6f42575ad74e908d8935c3a8"
+  ],
+  "memory/planos-em-docs-plans.md": [
+   "31db1b6ec3f5b7d79f15ed1012e72aca1d8c0c0b",
+   "38311f0847f6b55551e3733c3ab250933bcb16c2"
+  ],
+  "opencode/package.json": [
+   "5d1fa3a9b4ecfeb6ba0e57a7dd4cc53db90d5330"
+  ],
+  "opencode/plugins/safety-net.js": [
+   "040f63766a2118abe4abfba6d299a3910ad9e8b5",
+   "46e1d027ab30c68beb0329d542776c14bb7e73e8",
+   "54d0e5a424539fafb01d7f137d283d4bc34a5e7c",
+   "8efe6aefeb84c96fca1ece4433096c109931b7da",
+   "d2821c0f8e570b32892961d09691e3a57fd00ccf",
+   "df420dd219e51394d0a406de2cea1e48ffb0ab6a"
+  ],
+  "opencode/plugins/safety-net.test.mjs": [
+   "8cb68cd8bbc07328c8b64d866e965a237ad13480",
+   "9ac96321c1beaf2a02e7c31ab6d78f87e010154a",
+   "a48bf2ed35d77f81d5f4e3ca8d604a881b8d91cb",
+   "b80910c78d30dff1275be388ac6dc0d50f70125d",
+   "c69bd04dba357b2ac08dd9b9b8e3a2d80c4ddd22",
+   "d1b25b732ffdcd193cb38af4a18abd8a03d08230",
+   "fbc119400179a7d549d89c87d2403d71e695d456"
+  ],
+  "scripts/projeto/fixtures/plano/passa-externo-com-motivo.md": [
+   "d2e927cc4ca8c629684d39466117389310208362"
+  ],
+  "scripts/projeto/fixtures/plano/passa-externo.md": [
+   "d6bedddbe85e51b241e080e3ad586531519d32cc"
+  ],
+  "scripts/projeto/fixtures/plano/passa-fila.md": [
+   "174add9d266c3b3fed6b822960eff52c9378fc57"
+  ],
+  "scripts/projeto/fixtures/plano/passa-frentes-com-nomes.md": [
+   "9b0bc19620a25fddffb27cfe5023c001aa0db349"
+  ],
+  "scripts/projeto/fixtures/plano/passa-frentes-dev-na-fundacao.md": [
+   "9b0bc19620a25fddffb27cfe5023c001aa0db349"
+  ],
+  "scripts/projeto/fixtures/plano/passa-frentes-nome-parcial.md": [
+   "9b0bc19620a25fddffb27cfe5023c001aa0db349"
+  ],
+  "scripts/projeto/fixtures/plano/passa-paralelo.md": [
+   "c334b8876edba711f2b4c0657721712e5dc6060e"
+  ],
+  "scripts/projeto/fixtures/plano/passa-retomada.md": [
+   "f08d4a4217a7ebabbba02c6607f6d27ac2f4c97b"
+  ],
+  "scripts/projeto/fixtures/plano/passa-serial.md": [
+   "f2d613376545d8f67bcac10567854baeaec99c13"
+  ],
+  "scripts/projeto/fixtures/plano/reprova-dev-com-devs-1.md": [
+   "39e5f74443f7e428a9f022ce6842559c87fd9ceb",
+   "f2d613376545d8f67bcac10567854baeaec99c13"
+  ],
+  "scripts/projeto/fixtures/plano/reprova-dev-fora-do-intervalo.md": [
+   "07c98eba4d9bbd9caf0e7f69151578696ed0ba6e"
+  ],
+  "scripts/projeto/fixtures/plano/reprova-dev-nome-invalido.md": [
+   "07c98eba4d9bbd9caf0e7f69151578696ed0ba6e"
+  ],
+  "scripts/projeto/fixtures/plano/reprova-dev-nome-repetido.md": [
+   "07c98eba4d9bbd9caf0e7f69151578696ed0ba6e"
+  ],
+  "scripts/projeto/fixtures/plano/reprova-dev-repetido.md": [
+   "07c98eba4d9bbd9caf0e7f69151578696ed0ba6e"
+  ],
+  "scripts/projeto/fixtures/plano/reprova-leitura-concorrente.md": [
+   "ed4b0d2a9332335a4a1d2ef3a935aac6f849a9a1"
+  ],
+  "scripts/projeto/instalar-review.sh": [
+   "3b12b1ff0a3ac91b5e6e9ae53afd64cb56e5ee7a",
+   "8d435e572dd0015ad6bf4bc32bab917ecb429fcb",
+   "e2d2a4f978295aae92d111904a822006472263e3"
+  ],
+  "scripts/projeto/verificar-entrega.test.sh": [
+   "3dc2da4506dde1d3c7f649dc6767a87745b6fcae",
+   "b08ec0668c38dd92e81820d418b4ab5fda797998"
+  ],
+  "scripts/projeto/verificar-plano.sh": [
+   "05e409c462376f7030ec7db92d3dbf7dc11ee055",
+   "2c5a49882786f737c65bad3821fcfda5ce8a70d8",
+   "50648835c37426e396561579d31b02949716c737",
+   "cb07f54dba72a35b4cb96ba17902414fdef85f13"
+  ],
+  "scripts/projeto/verificar.test.sh": [
+   "25c38942e4e4d32600c8be5ff170558c939207e2",
+   "330f385a601e866ebba55b99c5bc1300f08a8c32",
+   "72f8ad75911db2725a0f080685d7790a7facdde5",
+   "bbea8bbf348d0efc8715f874adb228685ce0f230",
+   "d12504acfa69cae29451afcc0a5f2d18a2912b0f",
+   "e406609efe12936b9546fe188313fca2c124b0bf"
+  ],
+  "spec/SKILL.md": [
+   "008dc898ef5e88303abc275f8ed6de7fc16d1c19",
+   "01d3eaae6ca1889c6e05adc9ccf64f412a9861bb",
+   "50c80972a587d5d91238175470263debc5b184c4",
+   "5799d0b363d4850ed460c982202aac50c84c64a3",
+   "79010a54aa8acb01efd1efdf97d12aac58a7c555",
+   "87357b68341da01d9ffeba358508d411ec1efb92",
+   "bb9e603003cd55f89560f4ab7b859cb0f9857880",
+   "d72599e152eb431f5812db8b7c902867d3bdb2a5",
+   "d93ae7c616c988bb355700ef508c5c0fd062bcfc"
+  ],
+  "spec/consumo/SKILL.md": [
+   "2601e54bff34d6f543bcae6244db52c5cb29c5f6",
+   "3b0ce9a57c4bc040cb198ba31c619d7ac2ae0f7c",
+   "537c18d0ef7d9fd4e1f11bcf7e2eeec8f3ff8b96",
+   "571f7ad5822e10ed1bd48220fb1ff94dfe855037",
+   "7cc172097344ec448e8879079b99816a9c9f70d2",
+   "ade7002dffc58861ab38d4704c0f920504d73536",
+   "ba2d018f353d195100958b2ae454486a57dd21be",
+   "e036bedec237db3bb8f075de575938f138defdd2",
+   "e89ed7dd1543714c85d2af74e4d382a238b71669",
+   "eec8f4d9fb1ebd384bd67f986a3b9f97df9ce1c2",
+   "f68598e2051805937b55d58e87499228cf61d3a2",
+   "fbd109f36728f0c7246b97b6850745fa9cfa0d32"
+  ]
+ }
+}
