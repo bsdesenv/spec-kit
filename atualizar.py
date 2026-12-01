@@ -242,16 +242,26 @@ def alteradas():
     return sorted(achadas)
 
 
-def sujas():
+def sujas(com_instancias=False):
     """Origens do manifesto com mudanca nao commitada no kit. Copia suja nao bate com commit
     nenhum: no projeto ela viraria editada inexplicavel. Aconteceu: o safety-net.sh de
-    um projeto nao casava com blob nenhum do historico, porque veio de um kit sujo."""
-    r = subprocess.run(["git", "-C", KIT, "status", "--porcelain", "-uall", "--no-renames"],
-                       capture_output=True, text=True)
+    um projeto nao casava com blob nenhum do historico, porque veio de um kit sujo.
+
+    O status sai com -z: sem ele, o git poe entre aspas e escapa o nome com espaco ou acento, e a
+    peca suja passaria por limpa. O instalar pede tambem os templates das instancias. Falha fechada:
+    se o git nao responde, levanta OSError, e quem chama recusa em vez de seguir com kit sujo."""
+    r = subprocess.run(["git", "-C", KIT, "status", "--porcelain", "-z", "-uall", "--no-renames"],
+                       capture_output=True)
+    if r.returncode != 0:
+        raise OSError("o git status do kit falhou: "
+                      + (r.stderr.decode("utf-8", "replace").strip() or "saida %d" % r.returncode))
     with open(os.path.join(KIT, "maquina.json"), encoding="utf-8") as f:
-        origens = [p["origem"] for p in json.load(f)["pecas"]]
-    return sorted({c for c in (linha[3:] for linha in r.stdout.splitlines())
-                   if any(c == o or c.startswith(o + "/") for o in origens)})
+        manifesto = json.load(f)
+    origens = [p["origem"] for p in manifesto["pecas"]]
+    if com_instancias:
+        origens += [i["origem"] for i in manifesto.get("instancias", [])]
+    caminhos = [os.fsdecode(e[3:]) for e in r.stdout.split(b"\0") if len(e) > 3]
+    return sorted({c for c in caminhos if any(c == o or c.startswith(o + "/") for o in origens)})
 
 
 def ler_settings(caminho):
@@ -931,7 +941,13 @@ def main(argv=None, resultado=None):
         rotulo = "escolhas  "
         texto = linha_escolhas(proj, gravado)
         imprimir_detalhe("  " + rotulo, texto[len(rotulo):], ui_mod)
-    suja = (sujas() if GIT else alteradas()) if a.aplicar else []
+    try:
+        suja = (sujas() if GIT else alteradas()) if a.aplicar else []
+    except (OSError, ValueError, KeyError) as e:  # sem saber se o kit esta limpo, nao aplica
+        imprimir_detalhe("  kit  ", "não deu para conferir se o kit tem mudança não commitada: %s" % e, ui_mod)
+        imprimir_detalhe("  ", "nada foi aplicado; confira o git do kit e rode de novo", ui_mod)
+        resultado["motivo"] = "kit não conferido: %s" % e
+        return 1
     if suja and GIT:
         imprimir_detalhe("  kit sujo  ",
                          "mudanca nao commitada em peca do manifesto: " + ", ".join(suja),

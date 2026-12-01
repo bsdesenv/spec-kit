@@ -198,6 +198,11 @@ Quem atualiza regrava a linha de base do consumo depois (`python3 .claude/medir-
   do locale. Num locale latin-1, o `kit.json` gravado pelo `atualizar` com acento ficava ilegível
   para o `instalar`, e o mesmo valia para os hooks e o medidor. O `tests/codificacao.test.py` lê o
   código e barra o `open()` de texto sem `encoding`.
+- **A conferência do kit sujo não deixa passar nome com espaço ou acento, e falha fechada.** O
+  `instalar` e o `atualizar` liam o `git status` sem `-z`, e o git punha esse nome entre aspas: a
+  peça suja passava por limpa. Agora os dois usam a mesma leitura, com `-z`. Se o git do kit dá erro
+  (índice corrompido, por exemplo), os dois recusam e dizem que não deu para conferir, em vez de
+  seguir como se o kit estivesse limpo.
 
 ## v1.5.1 (20/11/2026)
 

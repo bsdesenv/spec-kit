@@ -141,10 +141,11 @@ CATALOGO = [
     {
         "id": "kit-sujo",
         "etapas": ["instalar", "atualizar"],
-        "sintoma": "O kit tem mudança não commitada em peça do manifesto, ou o arquivo do pacote difere do histórico.",
-        "causa": "Cópia suja não bate com commit nenhum e a peça viraria `editada` inexplicável no projeto.",
+        "sintoma": "O kit tem mudança não commitada em peça do manifesto, o arquivo do pacote difere do histórico, ou não deu para conferir o git do kit.",
+        "causa": "Cópia suja não bate com commit nenhum e a peça viraria `editada` inexplicável no projeto. Sem conseguir conferir, o kit recusa em vez de arriscar.",
         "resolver": [
             "No clone: commite ou descarte a mudança no próprio kit e rode de novo.",
+            "Se o `git status` do kit dá erro, resolva o erro do git primeiro (índice corrompido, `index.lock` esquecido) e rode de novo.",
             "No pacote npm: reinstale a versão fixada, que leva o histórico gerado no prepack.",
             "Não aplique, porte ou troque enquanto o kit estiver sujo.",
         ],

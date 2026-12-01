@@ -107,25 +107,15 @@ def caminho_mem(proj):
 
 
 def kit_modificado():
-    """As peças do manifesto alteradas no kit, como o atualizar.py recusa antes de aplicar. O
-    instalar copia instâncias antes; sem esta checagem, a cópia suja viraria editada no projeto."""
+    """As peças do manifesto e os templates das instâncias alterados no kit, como o atualizar.py
+    recusa antes de aplicar. O instalar copia instâncias antes; sem esta checagem, a cópia suja
+    viraria editada no projeto. Falha fechada: quando não dá para conferir, levanta OSError ou
+    ValueError, e o instalar recusa."""
     spec = importlib.util.spec_from_file_location("atualizar_kit_check",
                                                   os.path.join(KIT, "atualizar.py"))
     modulo = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(modulo)
-    try:
-        if not modulo.GIT:
-            return modulo.alteradas()
-        with open(os.path.join(KIT, "maquina.json"), encoding="utf-8") as f:
-            manifesto = json.load(f)
-        origens = [p["origem"] for p in manifesto.get("pecas", [])] \
-            + [i["origem"] for i in manifesto.get("instancias", [])]
-        r = subprocess.run(["git", "-C", KIT, "status", "--porcelain", "-uall", "--no-renames"],
-                           capture_output=True, text=True)
-        return sorted({c for c in (linha[3:] for linha in r.stdout.splitlines())
-                       if any(c == o or c.startswith(o + "/") for o in origens)})
-    except (OSError, ValueError, TypeError, KeyError, AttributeError):
-        return []
+    return modulo.sujas(com_instancias=True) if modulo.GIT else modulo.alteradas()
 
 
 def kit_json_ilegivel(proj):
@@ -619,7 +609,11 @@ def main(argv=None):
                      "corrija ou apague o arquivo e rode de novo", 1, "kit-json-invalido")
 
     if "maquina" in etapas and not a.simular:
-        sujas = kit_modificado()
+        try:
+            sujas = kit_modificado()
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            return falha("instalar: não deu para conferir se o kit tem mudança não commitada (%s); "
+                         "nada foi escrito: confira o git do kit e rode de novo" % e, 1, "kit-sujo")
         if sujas:
             return falha("instalar: o kit tem mudança não commitada em peça do manifesto: "
                          + ", ".join(sujas) + "; commite ou descarte no kit antes de instalar",

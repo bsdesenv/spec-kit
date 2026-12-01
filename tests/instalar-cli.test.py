@@ -85,9 +85,10 @@ def montar_kit(base):
                     ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copy(os.path.join(ORIGEM, "instalar.py"), kit)
     # O motor de verdade, com um atualizar vazio: o contrato da linha de comando roda inteiro,
-    # sem tocar nas peças do kit real.
+    # sem tocar nas peças do kit real. Ele responde "kit limpo, sem git" à conferência do kit sujo.
     with open(os.path.join(kit, "atualizar.py"), "w", encoding="utf-8") as f:
-        f.write("def main(argv=None, resultado=None):\n    return 0\n")
+        f.write("GIT = False\n\n\ndef alteradas():\n    return []\n\n\n"
+                "def main(argv=None, resultado=None):\n    return 0\n")
     with open(os.path.join(kit, "maquina.json"), "w", encoding="utf-8") as f:
         json.dump({"pecas": [], "instancias": [], "pastas": [],
                    "ignorar": {"time": [], "escolha": []}, "opcionais": CATALOGO},

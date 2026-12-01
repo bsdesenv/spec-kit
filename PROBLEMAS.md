@@ -16,7 +16,7 @@ npx @bsdesenv/spec-kit@1.6.0 problemas editada-core
 | instalar | `uso-invalido` | Uma flag, chave de `--opcional`, modelo ou runtime foi recusado (saída 2). |
 | instalar, remover | `projeto-invalido` | O `--projeto` não existe, ou aponta para o kit ou para uma pasta dentro dele. |
 | instalar, atualizar | `kit-json-invalido` | O `spec/_fontes/kit.json` existe, mas não é um objeto JSON legível. |
-| instalar, atualizar | `kit-sujo` | O kit tem mudança não commitada em peça do manifesto, ou o arquivo do pacote difere do histórico. |
+| instalar, atualizar | `kit-sujo` | O kit tem mudança não commitada em peça do manifesto, o arquivo do pacote difere do histórico, ou não deu para conferir o git do kit. |
 | instalar, atualizar, remover | `kit-incompleto` | Falta o `maquina.json` legível, o motor das etapas ou o histórico do pacote. |
 | instalar | `opencode-modelos` | O `--modelo opencode` foi recusado porque `opencode models` não listou nada. |
 | instalar | `atualizar-falhou` | A instalação parou no motor de atualização, com o motivo ao lado do ✗. |
@@ -575,15 +575,16 @@ npx @bsdesenv/spec-kit@1.6.0 instalar
 
 ### kit-sujo
 
-O kit tem mudança não commitada em peça do manifesto, ou o arquivo do pacote difere do histórico.
+O kit tem mudança não commitada em peça do manifesto, o arquivo do pacote difere do histórico, ou não deu para conferir o git do kit.
 
-**Causa:** Cópia suja não bate com commit nenhum e a peça viraria `editada` inexplicável no projeto.
+**Causa:** Cópia suja não bate com commit nenhum e a peça viraria `editada` inexplicável no projeto. Sem conseguir conferir, o kit recusa em vez de arriscar.
 
 **Como resolver:**
 
 1. No clone: commite ou descarte a mudança no próprio kit e rode de novo.
-2. No pacote npm: reinstale a versão fixada, que leva o histórico gerado no prepack.
-3. Não aplique, porte ou troque enquanto o kit estiver sujo.
+2. Se o `git status` do kit dá erro, resolva o erro do git primeiro (índice corrompido, `index.lock` esquecido) e rode de novo.
+3. No pacote npm: reinstale a versão fixada, que leva o histórico gerado no prepack.
+4. Não aplique, porte ou troque enquanto o kit estiver sujo.
 
 **Comandos:**
 

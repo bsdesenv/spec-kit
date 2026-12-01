@@ -347,6 +347,28 @@ with tempfile.TemporaryDirectory() as tmp:
     conferir("kit sujo: o diagnostico continua rodando", ROTULO not in r.stdout)
     escrever(f"{fonte}/a.sh", "a v3\nmexida sem commit\n")  # no pacote a mexida so existia na copia
     commitar("v7")
+    if not PACOTE:
+        # Nome com espaco e acento numa pasta do manifesto: sem -z, o git poe o nome entre aspas e
+        # escapa o acento, e a peca suja passava por limpa
+        escrever(f"{kit}/fx/anotação do dia.txt", "rascunho\n")
+        r, _ = rodar("--aplicar")
+        conferir("kit sujo: nome com espaco e acento numa pasta do manifesto tambem recusa",
+                 r.returncode == 1 and ROTULO in r.stdout and "anotação do dia.txt" in r.stdout)
+        os.remove(f"{kit}/fx/anotação do dia.txt")
+        # O git do kit que nao responde: sem saber se o kit esta limpo, nao aplica (falha fechada)
+        indice = f"{kit}/.git/index"
+        with open(indice, "rb") as f:
+            guardado = f.read()
+        with open(indice, "wb") as f:
+            f.write(b"isto nao e um indice do git")
+        r, _ = rodar("--aplicar")
+        with open(indice, "wb") as f:
+            f.write(guardado)
+        conferir("git do kit que falha: --aplicar recusa e diz que nao deu para conferir",
+                 r.returncode == 1 and "não deu para conferir" in r.stdout)
+        r, _ = rodar("--aplicar")
+        conferir("com o git de volta, o kit limpo aplica", "não deu para conferir" not in r.stdout
+                 and ROTULO not in r.stdout)
 
     # Respostas do kit.json: runtimes vence a deteccao; atribuicao mexe so no "attribution" do settings
     p2 = os.path.join(tmp, "proj2")

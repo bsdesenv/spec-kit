@@ -44,7 +44,18 @@ for _chave, _valor in OPCIONAIS.items():
     ARGS += ["--opcional", _chave + "=" + ("sim" if _valor else "nao")]
 ARGS += ["--ignorar", "maquina", "--trava", "sim", "--sem-perguntas"]
 
-FAKE_ORDEM = '''import json, os, sys
+# O instalar confere o kit sujo pelo atualizar.py (GIT e alteradas ou sujas) antes de instalar. O
+# falso responde "kit limpo, sem git", que é o contrato; o que faltar quebra o instalar, de propósito.
+LIMPO = '''GIT = False
+
+
+def alteradas():
+    return []
+
+
+'''
+
+FAKE_ORDEM = LIMPO + '''import json, os, sys
 
 
 def main(argv=None, resultado=None):
@@ -60,13 +71,13 @@ def main(argv=None, resultado=None):
     return 0
 '''
 
-FAKE_UM = '''def main(argv=None, resultado=None):
+FAKE_UM = LIMPO + '''def main(argv=None, resultado=None):
     print("atualizar: kit v0, projeto x em v0")  # o cabeçalho que a pendência não pode virar
     resultado.update(pendentes=[{"estado": "editada", "caminho": "spec/_fontes/editada.md"}])
     return 1
 '''
 
-FAKE_ERRO = '''def main(argv=None, resultado=None):
+FAKE_ERRO = LIMPO + '''def main(argv=None, resultado=None):
     raise RuntimeError("falha proposital do atualizar")
 '''
 
@@ -780,6 +791,22 @@ def provas():
     rsim = rodar(psujo, *ARGS, "--simular", kit=kit_sujo)
     conferir("--simular continua livre com o kit sujo",
              rsim.returncode == 0 and "mudança não commitada" not in rsim.stderr)
+    # Nome com espaço e acento numa pasta do manifesto: sem -z, o git escapa o nome e ele passava
+    kit_acento = fake_kit("acento", ler(os.path.join(KIT, "atualizar.py")))
+    escrever(os.path.join(kit_acento, "scripts/projeto/fixtures/anotação do dia.txt"), "rascunho\n")
+    pacento = projeto("kit-acento")
+    racento = rodar(pacento, *ARGS, kit=kit_acento)
+    conferir("kit sujo com nome de espaço e acento numa pasta do manifesto: sai 1 e não copia nada",
+             racento.returncode == 1 and "anotação do dia.txt" in racento.stderr
+             and not os.path.exists(os.path.join(pacento, ".claude")))
+    # O git do kit que não responde: sem saber se o kit está limpo, não instala (falha fechada)
+    kit_quebrado = fake_kit("git-quebrado", ler(os.path.join(KIT, "atualizar.py")))
+    escrever(os.path.join(kit_quebrado, ".git", "index"), "isto não é um índice do git")
+    pquebrado = projeto("kit-git-quebrado")
+    rquebrado = rodar(pquebrado, *ARGS, kit=kit_quebrado)
+    conferir("git do kit que falha: o instalar sai 1, diz que não deu para conferir e não copia nada",
+             rquebrado.returncode == 1 and "não deu para conferir" in rquebrado.stderr
+             and not os.path.exists(os.path.join(pquebrado, ".claude")))
 
     fake = fake_kit("ordem", FAKE_ORDEM)
     po = projeto("ordem")
