@@ -1606,6 +1606,10 @@ tudo junto, e o `verificar-versao.sh` pega o que faltar.
   com a categoria em palavra (`memória`, `editado`, `git`, `spec`; no `instalar`, `agente`,
   `modelo`, `módulo`, `sobra`, `git`, `trava`, `atualização`) e o caminho com `~`; cor só em
   terminal, com `NO_COLOR` e `TERM=dumb` respeitados.
+- As cores são as do site (`instalador/ui.py`): a tinta do próprio terminal, cinza nas bordas e
+  no secundário, a placa amarela `>_` do logo na abertura e o amarelo de segurança `#ffe600` como
+  único acento (o ponteiro dos seletores, a barra e a frase do próximo passo). Verde, âmbar e
+  vermelho ficam para o estado: feito, pendência e falha.
 
 ---
 

@@ -86,6 +86,11 @@ relação com o antigo. Clone de novo.
   concreto e o amarelo de segurança só no comando de instalação.
 - O repositório ficou público, e o Pages ligou com build por workflow, ainda sem o domínio: com o
   domínio ligado antes do DNS, o endereço do `github.io` redirecionaria para um que não responde.
+- O instalador passou a usar a identidade do site, a pedido do dono: a placa `>_` do logo na
+  abertura, a tinta e o cinza quentes, e o amarelo de segurança como único acento, no lugar do azul e
+  do lilás. Decidido como sênior: o destaque é o negrito da tinta do terminal e a marca é tinta
+  sobre amarelo, que se lê em fundo claro e escuro; o aviso vai para o âmbar, para não se confundir
+  com o acento. A saída real do site e a `instalador.png` foram refeitas a partir dele.
 - O DNS não saiu desta máquina: o uso da sessão do navegador no painel do Cloudflare foi barrado
   pelo controle de permissões da sessão.
 

@@ -1,7 +1,8 @@
 """Seletores de terminal: seta move, espaço marca, Enter confirma, Esc/Ctrl-C cancela.
 
 Existe porque instalador de produto não pede para digitar `claude,opencode`; ele mostra a lista e
-deixa escolher. O desenho é o do clack: título com `◇`, trilho `│` e ponteiro `❯`. A escolha
+deixa escolher. O desenho é o do clack: título com `◇`, trilho `│` e ponteiro `❯`, nas cores do site: o
+trilho cinza e o ponteiro no amarelo do kit. A escolha
 múltipla tem a caixa `[✓]`/`[ ]` (o marcado em verde, o desmarcado esmaecido); a única, só o `❯` e
 a opção em destaque. Cada opção traz a sua dica, e um rodapé conta os marcados e mostra as teclas. No fim a pergunta vira `◆ Título  resposta`, que fica no
 histórico do terminal.
@@ -190,7 +191,9 @@ def _linhas(titulo, opcoes, cursor, marcados, multipla, aviso, largura, saida, a
         dica = ""
         if op.get("dica") and sobra >= 2:
             dica = recheio + "  " + ui.fraco(_cortar(op["dica"], sobra), saida, saida)
-        linhas.append("│  %s %s%s%s" % (ponteiro, marca, rotulo, dica))
+        if i == cursor:  # o ponteiro no amarelo do kit, o único acento da paleta
+            ponteiro = ui.acento(ponteiro, saida, saida)
+        linhas.append(ui.fraco("│", saida, saida) + "  %s %s%s%s" % (ponteiro, marca, rotulo, dica))
     if fim < total:
         linhas.append(ui.fraco("│  ↓ %d abaixo" % (total - fim), saida, saida))
     if aviso:

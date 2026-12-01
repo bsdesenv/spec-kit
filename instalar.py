@@ -396,7 +396,7 @@ def _executar_uma(acao, motor, proj, copias, resultado):
 def frase(kit):
     """A passagem para o agente, em destaque."""
     print(ui.destaque("Próximo passo — cole no agente:"))
-    print("  " + ui.ok("Continue a instalação do ambiente de IA. O kit está em " + kit))
+    print("  " + ui.acento("Continue a instalação do ambiente de IA. O kit está em " + kit))
 
 
 def dica_pendencias(pendencias):

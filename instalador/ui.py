@@ -11,14 +11,14 @@ sys.stdout e sys.stderr) para o teste simular TTY com um objeto isatty, sem pty.
 Funções:
 - em_tty(saida, erro)                 há terminal para enfeitar?
 - em_terminal(saida)                  a saída é um terminal, mesmo sem cor?
-- ok/aviso/erro/destaque/acento/fraco(txt)  o texto com a cor que cabe (ou puro, sem TTY)
+- ok/aviso/erro/destaque/acento/fraco/marca(txt)  o texto com a cor que cabe (ou puro, sem TTY)
 - sem_ansi(txt)                       o texto sem as sequências de cor, para medir e comparar
 - perfil(saida, erro)                 truecolor, 256, 16 ou None (sem cor)
-- caixa(titulo, linhas)               caixa arredondada (ASCII sem TTY), conteúdo envolto
+- caixa(titulo, linhas)               caixa arredondada de borda fina (ASCII sem TTY), conteúdo envolto
 - barra(atual, total, largura)        "████░░  14/17" (ASCII sem TTY)
 - autor(kit)                          o titular do LICENSE, ou "spec-kit"
 - abertura(kit, versao, verbo)        o painel de apresentação, só do instalar num terminal
-- linha_de_abertura(versao, operacao) "spec-kit v1.6.0 · remoção": a abertura nos outros casos
+- linha_de_abertura(versao, operacao) ">_ spec-kit v1.6.0 · remoção": a abertura nos outros casos
 - simbolo(tipo)                       "✓" (ok), "!" (aviso), "✗" (erro), "·" (ja), "○" (plano),
                                       "◆" (feito), "◇" (andamento)
 - largura(saida)                      colunas para envolver: piso 60, teto 100; 80 sem TTY
@@ -46,16 +46,18 @@ import textwrap
 FRAMES = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
 _ANSI = re.compile(r"\x1b\[[0-9;]*m")
 _ZERA = "\x1b[0m"
-# A paleta do kit: acento azul, destaque mauve, ok verde, aviso amarelo, erro vermelho e fraco
-# cinza-azulado. Cada cor traz o código SGR de cada perfil; o perfil sem cor não pinta nada.
+# A paleta é a do site (docs/site): tinta e cinza quentes, e o amarelo de segurança #ffe600 como o
+# único acento. A marca é a placa do logo, tinta sobre amarelo, que se lê em fundo claro e escuro;
+# o destaque é o negrito da própria tinta do terminal. Cada cor traz o código SGR de cada perfil; o
+# perfil sem cor não pinta nada.
 _CORES = {
-    "acento": {"truecolor": "38;2;122;162;247", "256": "38;5;111", "16": "36"},
-    "destaque": {"truecolor": "1;38;2;187;154;247", "256": "1;38;5;141", "16": "1;35"},
-    "ok": {"truecolor": "38;2;158;206;106", "256": "38;5;114", "16": "32"},
-    "aviso": {"truecolor": "38;2;224;175;104", "256": "38;5;179", "16": "33"},
-    "erro": {"truecolor": "38;2;247;118;142", "256": "38;5;203", "16": "31"},
-    "fraco": {"truecolor": "38;2;86;95;137", "256": "38;5;60", "16": "2"},
-    "texto": {"truecolor": "38;2;192;202;245", "256": "38;5;189", "16": "0"},
+    "marca": {"truecolor": "1;38;2;17;17;16;48;2;255;230;0", "256": "1;38;5;16;48;5;220", "16": "1;30;43"},
+    "acento": {"truecolor": "38;2;255;230;0", "256": "38;5;220", "16": "33"},
+    "destaque": {"truecolor": "1", "256": "1", "16": "1"},
+    "ok": {"truecolor": "38;2;127;220;149", "256": "38;5;114", "16": "32"},
+    "aviso": {"truecolor": "38;2;255;175;95", "256": "38;5;215", "16": "33"},
+    "erro": {"truecolor": "38;2;255;138;122", "256": "38;5;210", "16": "31"},
+    "fraco": {"truecolor": "38;2;138;138;133", "256": "38;5;245", "16": "2"},
 }
 
 
@@ -127,6 +129,15 @@ def acento(txt, saida=None, erro=None):
 
 def fraco(txt, saida=None, erro=None):
     return _cor(txt, "fraco", saida, erro)
+
+
+def marca(txt, saida=None, erro=None):
+    """A placa do logo: tinta sobre o amarelo."""
+    return _cor(txt, "marca", saida, erro)
+
+
+def _sem_cor(txt, saida=None, erro=None):
+    return txt
 
 
 def simbolo(tipo):
@@ -219,13 +230,14 @@ def passo(n, total):
     return "(%d/%d) " % (n, total) if total else "(%d) " % n
 
 
-def caixa(titulo, linhas, largura_max=None, saida=None, erro=None):
+def caixa(titulo, linhas, largura_max=None, saida=None, erro=None, pintar_titulo=None):
     """Caixa arredondada com o título e o conteúdo envolto; sem TTY, bordas ASCII.
 
     Devolve a lista de linhas (quem chama imprime). O conteúdo é envolvido para caber na largura;
     None insere uma divisória entre seções. A caixa cresce só quando um caminho ou palavra não tem
     separador para quebrar: corte de caminho é perda de informação. A cor ANSI da linha é
-    preservada e não conta na largura.
+    preservada e não conta na largura. Em TTY a borda sai fina (cinza), como os fios do site, e o
+    título em negrito, ou como pintar_titulo(titulo) o devolver.
     """
     colunas = largura_max or largura(saida)
     interior = max(20, colunas - 4)
@@ -243,21 +255,26 @@ def caixa(titulo, linhas, largura_max=None, saida=None, erro=None):
     canto, borda, lateral = ("╭", "─", "│") if tty else ("+", "-", "|")
     canto_fim = "╮" if tty else "+"
     canto_fundo = "╰" if tty else "+"
-    fundo = canto_fundo + borda * (interior + 2) + ("╯" if tty else "+")
+
+    def fio(txt):
+        return fraco(txt, saida, erro) if tty else txt
+
+    fundo = fio(canto_fundo + borda * (interior + 2) + ("╯" if tty else "+"))
     titulo = (titulo or "").strip()[:max(0, interior - 2)]
     if titulo:
-        topo = canto + borda + " " + titulo + " " + borda * (interior - len(titulo) - 1) + canto_fim
+        pintado = (pintar_titulo(titulo) if pintar_titulo else destaque(titulo, saida, erro)) if tty else titulo
+        topo = fio(canto + borda + " ") + pintado + fio(" " + borda * (interior - len(titulo) - 1) + canto_fim)
     else:
-        topo = canto + borda * (interior + 2) + canto_fim
-    separador = ("├" + borda * (interior + 2) + "┤") if tty \
-        else ("+" + borda * (interior + 2) + "+")
+        topo = fio(canto + borda * (interior + 2) + canto_fim)
+    separador = fio(("├" + borda * (interior + 2) + "┤") if tty
+                    else ("+" + borda * (interior + 2) + "+"))
     corpo = []
     for pedaco in pedacos:
         if pedaco is None:
             corpo.append(separador)
             continue
         visivel = len(sem_ansi(pedaco))
-        corpo.append("%s %s %s" % (lateral, pedaco + " " * (interior - visivel), lateral))
+        corpo.append("%s %s %s" % (fio(lateral), pedaco + " " * (interior - visivel), fio(lateral)))
     return [topo] + corpo + [fundo]
 
 
@@ -280,7 +297,7 @@ def etapas(itens, saida=None, erro=None):
         return []
     col = largura(saida)
     pad = max(len(i.get("rotulo", "")) for i in itens)
-    tintas = {"ok": ok, "aviso": aviso, "erro": _pinta_erro, "ja": fraco, "plano": acento}
+    tintas = {"ok": ok, "aviso": aviso, "erro": _pinta_erro, "ja": fraco, "plano": _sem_cor}
     linhas = []
     for item in itens:
         tipo = item.get("tipo", "ok")
@@ -322,9 +339,22 @@ def _colorir_trecho(linha, trecho, pintar, saida=None, erro=None):
     return linha[:inicio] + pintar(trecho, saida, erro) + linha[inicio + len(trecho):]
 
 
+# O logo do site: a placa amarela com o prompt.
+LOGO = ">_"
+
+
+def _placa(saida=None, erro=None):
+    """A placa do logo com folga dos dois lados; sem TTY, o prompt entre colchetes. As duas formas
+    têm a mesma largura: o título da caixa não muda de tamanho com a cor."""
+    return marca(" " + LOGO + " ", saida, erro) if em_tty(saida, erro) else "[" + LOGO + "]"
+
+
 def abertura(kit, versao, verbo="instalação do ambiente de IA", saida=None, erro=None):
-    """Painel de produto compartilhado: identidade, operação, capacidades, agentes e procedência."""
-    titulo = "◆ SPEC-KIT" + ((" · " + versao) if versao else "")
+    """Painel de produto compartilhado: identidade, operação, capacidades, agentes e procedência.
+
+    No TTY, o título é o logo do site (a placa >_ e o nome em negrito), a frase em negrito, os
+    rótulos das seções em cinza e a borda fina."""
+    titulo = "[" + LOGO + "] spec-kit" + ((" · " + versao) if versao else "")
     operacao = (verbo[:1].upper() + verbo[1:]) if verbo else "Ambiente de IA"
     linhas = [
         "AMBIENTE DE IA PARA AGENTES DE CÓDIGO",
@@ -342,24 +372,32 @@ def abertura(kit, versao, verbo="instalação do ambiente de IA", saida=None, er
         "Claude Code + OpenCode · " + PAGINA,
         "MIT · " + autor(kit),
     ]
-    painel = caixa(titulo, linhas, saida=saida, erro=erro)
     if not em_tty(saida, erro):
-        return painel
+        return caixa(titulo, linhas, saida=saida, erro=erro)
 
-    painel[0] = acento(painel[0], saida, erro)
-    painel[-1] = acento(painel[-1], saida, erro)
-    for i, linha in enumerate(painel):
-        for rotulo in ("AMBIENTE DE IA PARA AGENTES DE CÓDIGO",):
-            painel[i] = _colorir_trecho(painel[i], rotulo, destaque, saida, erro)
+    def logo(titulo):
+        # "[>_]" vira a placa " >_ ", da mesma largura: a borda da caixa continua alinhada.
+        nome, _, versao_txt = titulo[len(LOGO) + 3:].partition(" · ")
+        return (_placa(saida, erro) + " " + destaque(nome, saida, erro)
+                + (fraco(" · " + versao_txt, saida, erro) if versao_txt else ""))
+
+    painel = caixa(titulo, linhas, saida=saida, erro=erro, pintar_titulo=logo)
+    for i in range(1, len(painel) - 1):
+        painel[i] = _colorir_trecho(painel[i], "AMBIENTE DE IA PARA AGENTES DE CÓDIGO", destaque, saida, erro)
         for rotulo in ("OPERAÇÃO", "O QUE O KIT ENTREGA", "AGENTES SUPORTADOS"):
-            painel[i] = _colorir_trecho(painel[i], rotulo, acento, saida, erro)
+            painel[i] = _colorir_trecho(painel[i], rotulo, fraco, saida, erro)
     return painel
 
 
 def linha_de_abertura(versao, operacao, saida=None, erro=None):
-    """Uma linha só, "spec-kit v1.6.0 · remoção". O painel inteiro é do instalar num terminal: no
-    pipe, no remover e no atualizar, ele empurrava o que importa para fora da tela."""
-    return acento("spec-kit" + ((" " + versao) if versao else "") + " · " + operacao, saida, erro)
+    """Uma linha só: no TTY, a placa do logo e "spec-kit v1.6.0 · remoção"; sem TTY, só o texto. O
+    painel inteiro é do instalar num terminal: no pipe, no remover e no atualizar, ele empurrava o
+    que importa para fora da tela."""
+    texto = "spec-kit" + ((" " + versao) if versao else "") + " · " + operacao
+    if not em_tty(saida, erro):
+        return texto
+    nome, _, resto = texto.partition(" ")
+    return _placa(saida, erro) + " " + destaque(nome, saida, erro) + " " + resto
 
 
 def pendencias(itens, largura=None):
@@ -428,7 +466,7 @@ class Spinner:
         def girar():
             n = 0
             while not self._parar.is_set():
-                self._erro.write("\r%s %s " % (texto, quadros[n % len(quadros)]))
+                self._erro.write("\r%s %s " % (texto, acento(quadros[n % len(quadros)], self._erro, self._erro)))
                 self._erro.flush()
                 n += 1
                 self._parar.wait(0.1)

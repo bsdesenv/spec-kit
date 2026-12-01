@@ -15,6 +15,9 @@ Quem atualiza regrava a linha de base do consumo depois (`python3 .claude/medir-
   em `spec-kit.bsdesenv.com.br` sai do `docs/site/`, pelo GitHub Pages, e o portão de versão confere
   o comando que ele manda copiar. O kit se apresenta como nascido em Laravel + Quasar e ajustado ao
   stack do projeto na instalação; a documentação técnica diz o que ainda só conhece Laravel.
+- **O instalador tem a cara do site.** O `instalar`, o `atualizar` e o `remover` abrem com a placa
+  `>_` do logo, usam a tinta e o cinza do site e o amarelo de segurança como único acento, no lugar
+  do azul e do lilás. O aviso fica âmbar, e a saída real no site e no README foi refeita.
 - **A cópia de uma versão antiga continua reconhecida.** As versões de antes do histórico público
   ficam em `scripts/kit/historico-legado/`, só com o hash, e com o conteúdo nas do `pre-commit`, que
   a migração das listas lê. O `gerar-historico.py` as põe no pacote, e o `atualizar.py` as lê de um

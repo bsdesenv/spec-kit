@@ -937,7 +937,7 @@ def provas():
              and "instalação cancelada: nada foi escrito" in saida
              and foto(HOME) == antes_home_ctrl)
     conferir("num terminal, o instalar abre com o painel de apresentação",
-             "SPEC-KIT" in saida and "travas de commit · custo e memória" in saida)
+             " >_ " in saida and "AGENTES SUPORTADOS" in saida and "travas de commit · custo e memória" in saida)
 
 
 def main():

@@ -6,6 +6,7 @@ O teste simula TTY com um objeto isatty; o NO_COLOR e o TERM=dumb são conferido
 trocado e restaurado no fim. A mutação (devolver cor fora de TTY) deixa o teste vermelho.
 """
 import os
+import re
 import sys
 import time
 import unittest.mock as mock
@@ -78,7 +79,9 @@ def main():
     conferir("ok: sem TTY sai puro", ui.ok("x", sem, sem) == "x")
     conferir("aviso: com TTY vem amarelo", ui.aviso("y", tty, tty).startswith("\x1b[33m"))
     conferir("erro: com TTY vem vermelho", ui.erro("z", tty, tty).startswith("\x1b[31m"))
-    conferir("destaque: com TTY vem negrito mauve", ui.destaque("d", tty, tty).startswith("\x1b[1;35m"))
+    conferir("destaque: com TTY vem o negrito da tinta, sem matiz", ui.destaque("d", tty, tty) == "\x1b[1md\x1b[0m")
+    conferir("acento: com TTY vem o amarelo do kit", ui.acento("a", tty, tty).startswith("\x1b[33m"))
+    conferir("marca: com TTY vem tinta sobre amarelo, a placa do logo", ui.marca("m", tty, tty).startswith("\x1b[1;30;43m"))
     conferir("fraco: com TTY vem fraco", ui.fraco("f", tty, tty).startswith("\x1b[2m"))
     conferir("as cinco saem puras sem TTY",
              ui.ok("a", sem, sem) == "a" and ui.aviso("b", sem, sem) == "b"
@@ -90,11 +93,14 @@ def main():
     with mock.patch.dict(os.environ, {"COLORTERM": "truecolor"}):
         conferir("perfil: truecolor pinta em 24 bits",
                  ui.perfil(tty, tty) == "truecolor"
-                 and ui.ok("x", tty, tty).startswith("\x1b[38;2;158;206;106m"))
+                 and ui.ok("x", tty, tty).startswith("\x1b[38;2;127;220;149m")
+                 and ui.acento("x", tty, tty).startswith("\x1b[38;2;255;230;0m")
+                 and ui.marca("x", tty, tty).startswith("\x1b[1;38;2;17;17;16;48;2;255;230;0m"))
     with mock.patch.dict(os.environ, {"COLORTERM": "", "TERM": "xterm-256color"}):
         conferir("perfil: 256 cores pinta em 8 bits",
                  ui.perfil(tty, tty) == "256"
-                 and ui.ok("x", tty, tty).startswith("\x1b[38;5;114m"))
+                 and ui.ok("x", tty, tty).startswith("\x1b[38;5;114m")
+                 and ui.acento("x", tty, tty).startswith("\x1b[38;5;220m"))
     with mock.patch.dict(os.environ, {"COLORTERM": ""}):
         conferir("perfil: sem COLORTERM é 16 cores", ui.perfil(tty, tty) == "16")
     sem_cores_extras()
@@ -109,10 +115,13 @@ def main():
     conferir("caixa: o conteúdo está dentro", any("linha curta" in l for l in caixa))
     conferir("caixa: None desenha divisória em ASCII", any(l.startswith("+---") for l in caixa[1:-1]))
     caixa = ui.caixa("Título", ["conteúdo"], largura_max=40, saida=tty, erro=tty)
-    conferir("caixa: arredondada em TTY", caixa[0].startswith("╭") and caixa[-1].startswith("╰")
-             and any(l.startswith("│ ") for l in caixa))
+    conferir("caixa: arredondada em TTY", ui.sem_ansi(caixa[0]).startswith("╭") and ui.sem_ansi(caixa[-1]).startswith("╰")
+             and any(ui.sem_ansi(l).startswith("│ ") for l in caixa))
+    conferir("caixa: a borda sai fina (cinza) e o título em negrito no TTY",
+             caixa[0].startswith(ui.fraco("╭─ ", tty, tty) + ui.destaque("Título", tty, tty))
+             and caixa[1].startswith(ui.fraco("│", tty, tty)))
     caixa = ui.caixa("Título", ["acima", None, "abaixo"], largura_max=40, saida=tty, erro=tty)
-    conferir("caixa: None desenha divisória Unicode", any(l.startswith("├") and l.endswith("┤") for l in caixa))
+    conferir("caixa: None desenha divisória Unicode", any(ui.sem_ansi(l).startswith("├") and ui.sem_ansi(l).endswith("┤") for l in caixa))
     caixa = ui.caixa("", ["sem título"], largura_max=30, saida=sem, erro=sem)
     conferir("caixa: sem título fecha reta", caixa[0] == "+" + "-" * 28 + "+")
 
@@ -132,13 +141,13 @@ def main():
              any(nome in ui.sem_ansi(l) for l in caixa))
     conferir("caixa: as bordas acompanham a linha que cresceu",
              all(len(ui.sem_ansi(l)) == len(ui.sem_ansi(caixa[0])) for l in caixa
-                 if not l.startswith(("╭", "├", "╰"))))
+                 if not ui.sem_ansi(l).startswith(("╭", "├", "╰"))))
 
     # --- abertura do produto ---
     abertura = ui.abertura(AQUI, "v1.6.0", "instalação do ambiente de IA", saida=sem, erro=sem)
     texto_abertura = "\n".join(abertura)
     conferir("abertura: apresenta marca, versão e operação",
-             abertura[0].startswith("+- ◆ SPEC-KIT · v1.6.0")
+             abertura[0].startswith("+- [>_] spec-kit · v1.6.0")
              and "OPERAÇÃO" in texto_abertura and "Instalação do ambiente de IA" in texto_abertura)
     conferir("abertura: explica capacidades, agentes, repositório, licença e mantenedor",
              "spec/ como fonte de verdade · skills e subagentes" in texto_abertura
@@ -152,6 +161,9 @@ def main():
     conferir("linha de abertura: versão e operação numa linha, sem a versão quando falta",
              ui.linha_de_abertura("v1.6.0", "remoção", saida=sem, erro=sem) == "spec-kit v1.6.0 · remoção"
              and ui.linha_de_abertura("", "atualização", saida=sem, erro=sem) == "spec-kit · atualização")
+    conferir("linha de abertura: no TTY, a placa do logo antes do nome",
+             ui.linha_de_abertura("v1.6.0", "remoção", saida=tty, erro=tty)
+             == ui.marca(" >_ ", tty, tty) + " " + ui.destaque("spec-kit", tty, tty) + " v1.6.0 · remoção")
     abertura_remover = ui.abertura(AQUI, "v1.6.0", "remoção do ambiente de IA", saida=sem, erro=sem)
     conferir("abertura: o fluxo de remoção também identifica a operação atual",
              "Remoção do ambiente de IA" in "\n".join(abertura_remover))
@@ -162,6 +174,11 @@ def main():
     conferir("abertura: marca e hierarquia têm cor no TTY",
              "\x1b[" in texto_cor and "Diagnóstico e atualização" in ui.sem_ansi(texto_cor)
              and "AGENTES SUPORTADOS" in ui.sem_ansi(texto_cor))
+    conferir("abertura: o título é o logo do site, a placa >_ e o nome em negrito",
+             "\x1b[1;38;2;17;17;16;48;2;255;230;0m >_ \x1b[0m \x1b[1mspec-kit\x1b[0m" in abertura_cor[0]
+             and ui.sem_ansi(abertura_cor[0]).startswith("╭─  >_  spec-kit · v1.6.0 ─"))
+    conferir("abertura: sem matiz fora da paleta do site (só tinta, cinza e o amarelo da placa)",
+             not re.search(r"\x1b\[[0-9;]*38;2;(122;162;247|187;154;247)", texto_cor))
     conferir("abertura: cor não altera a largura das linhas",
              all(len(ui.sem_ansi(l)) <= 80 for l in abertura_cor))
     with mock.patch.dict(os.environ, {"COLUMNS": "60", "COLORTERM": "", "TERM": "xterm-256color"}):

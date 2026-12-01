@@ -766,7 +766,8 @@ try:
     _, st = os.waitpid(pid, 0)
     saida = pedaco.decode("utf-8", "replace")
     conferir("em pty a linha de abertura e o contexto do projeto aparecem, sem o painel do instalar",
-             "spec-kit " in saida and " · atualização" in saida and "SPEC-KIT" not in saida
+             " >_ " in saida and "spec-kit" in saida and " · atualização" in saida
+             and "AGENTES SUPORTADOS" not in saida
              and "disponível:" in saida and os.WIFEXITED(st))
     conferir("em pty o resumo e o resultado final aparecem",
              "Resumo" in saida and "Revisão necessária" in saida

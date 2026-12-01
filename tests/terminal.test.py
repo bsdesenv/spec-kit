@@ -145,7 +145,7 @@ def main():
     conferir("selecionar: o bloco mostra o trilho, o ponteiro e as opções",
              "│" in saida and "❯" in saida and "claude" in saida and "opencode" in saida)
     conferir("selecionar: linhas em modo raw começam na coluna zero",
-             "\r\n│" in saida)
+             "\r\n│" in re.sub(r"\x1b\[[0-9;]*m", "", saida))
     conferir("selecionar: a pergunta vira linha de histórico",
              "◆ Teste de seleção" in saida and "opencode" in saida.split("◆")[-1])
 
