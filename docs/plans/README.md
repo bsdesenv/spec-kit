@@ -24,8 +24,8 @@
 | 23/11/2026 | [Arquitetura de contexto da equipe: papéis, escolhas e caminho de escala](231126-arquitetura-de-contexto-da-equipe.md) | proposto |
 | 26/11/2026 | [Cache de contexto: o que a instalação do kit organiza, mede e avisa](261126-cache-de-contexto.md) | proposto |
 | 27/11/2026 | [Instalador por linha de comando: npx com a mesma qualidade da instalação por agente](271126-instalador-npx.md) | proposto |
-| 27/11/2026 | [Instalador com cara de produto: apresentação de terminal e remover](271127-instalador-ux-remocao.md) | aprovado |
-| 27/11/2026 | [Instalador com experiência de produto: seletor por seta, cabeçalho e remover moderno](271127-2-instalador-experiencia.md) | aprovado |
+| 27/11/2026 | [Instalador com cara de produto: apresentação de terminal e remover](271126-instalador-ux-remocao.md) | aprovado |
+| 27/11/2026 | [Instalador com experiência de produto: seletor por seta, cabeçalho e remover moderno](271126-2-instalador-experiencia.md) | aprovado |
 | 28/11/2026 | [Uma experiência profissional e coerente para instalar, atualizar e remover](281126-trio-cli-experiencia.md) | concluído |
 | 28/11/2026 | [Cabeçalho de produto para instalar, atualizar e remover](281126-cabecalho-cli.md) | concluído |
 | 28/11/2026 | [Organização do repositório: raiz limpa, o que é do projeto separado do que é do kit](281126-organizacao-do-repositorio.md) | concluído, com desvios |

@@ -13,7 +13,7 @@
 | [`@clack/prompts`](https://bomb.sh/docs/clack/packages/prompts/) e [captura visual de um fluxo Clack](https://cdn.hashnode.com/res/hashnode/image/upload/v1684180223342/6a189abb-802a-478a-852b-c1f6269cab61.png) | Trilho vertical, escolhas com setas, estado concluído resumido, instruções de teclado e mensagens de abertura/fechamento | Manter os seletores, a caixa de abertura e os estados já adotados no instalar/remover |
 | [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app) | Defaults recomendados claros, comando reproduzível por flags e exemplos de uso interativo e não interativo | Deixar explícita a próxima ação do atualizar e preservar as flags como porta de automação |
 | [Command Line Interface Guidelines](https://clig.dev/) | Informação humana concisa, progresso e resultado explícitos, cor semântica, `NO_COLOR`, TTY e confirmação antes de operações destrutivas | Resumo final por estado; cores nunca são o único sinal; nenhuma mudança de arquivo no diagnóstico; confirmação destrutiva continua concentrada no remover |
-| Planos [`271127-instalador-ux-remocao.md`](271127-instalador-ux-remocao.md) e [`271127-2-instalador-experiencia.md`](271127-2-instalador-experiencia.md) | Caixa com a identidade, perguntas por setas, simulação, barra e confirmação de remoção | Reutilizar o que já existe em vez de introduzir outra biblioteca ou duplicar o design |
+| Planos [`271126-instalador-ux-remocao.md`](271126-instalador-ux-remocao.md) e [`271126-2-instalador-experiencia.md`](271126-2-instalador-experiencia.md) | Caixa com a identidade, perguntas por setas, simulação, barra e confirmação de remoção | Reutilizar o que já existe em vez de introduzir outra biblioteca ou duplicar o design |
 
 ### Direção visual proposta
 
@@ -142,4 +142,4 @@ Os nomes e números acima ilustram a hierarquia, não são dados fixos. A versã
 - Captura de exemplo de fluxo Clack (referência visual): https://cdn.hashnode.com/res/hashnode/image/upload/v1684180223342/6a189abb-802a-478a-852b-c1f6269cab61.png
 - `create-next-app`, exemplos e interface interativa: https://nextjs.org/docs/app/api-reference/cli/create-next-app
 - Command Line Interface Guidelines: https://clig.dev/
-- A experiência atual do spec-kit, implementada pelos planos de 27/11/2026: `271127-instalador-ux-remocao.md` e `271127-2-instalador-experiencia.md`.
+- A experiência atual do spec-kit, implementada pelos planos de 27/11/2026: `271126-instalador-ux-remocao.md` e `271126-2-instalador-experiencia.md`.
