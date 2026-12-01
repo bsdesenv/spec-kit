@@ -107,8 +107,9 @@ Regras que o grafo precisa cumprir:
   de `hubs` e as dependências novas. Cada dev de 1 a N recebe histórias inteiras, com arquivos que
   só ele escreve. Uma frente depende só da frente 0 ou de si mesma. Nenhum arquivo está em duas
   frentes, e cada dev tem ao menos uma tarefa. O validador mostra a divisão de cada dev. O mapa
-  `dev_<n>: <nome>` é opcional e se preenche quando o dev assume a frente; sem ele, a skill não
-  executa tarefa de frente: confirma o nome e a frente, grava e segue.
+  `dev_<n>: <nome>` é opcional e se preenche quando o dev diz a frente, com o nome do
+  `git config user.name` dele; sem ele, a skill não executa tarefa de frente: pergunta a frente,
+  grava e segue.
 
 O exemplo abaixo é só formato: o `limite: <n>` e o texto entre `<...>` são de propósito, para o
 validador recusar o bloco copiado sem preencher. Troque o exemplo inteiro pela feature real.
@@ -167,7 +168,7 @@ Campos do cabeçalho:
 |---|---|
 | `limite` | Quantos agentes podem rodar ao mesmo tempo na onda. Não é meta: é o que a revisão absorve. Acima de 8 o validador avisa |
 | `devs` | Quantos devs trabalham nesta frente de trabalho. Obrigatório, e perguntado no TASKS quando a pessoa não disse. `1` quer dizer sem frentes: as tarefas não levam `frente` |
-| `dev_<n>` | Opcional. Nome do dev da frente `n` (`dev_0` é quem faz a fundação). Gravado quando o dev assume a frente e lido nas próximas sessões; o validador confere o índice (0 a `devs`), nome vazio, lacuna, frente repetida e o mesmo nome em duas frentes (a fundação pode repetir) |
+| `dev_<n>` | Opcional. Nome do dev da frente `n` (`dev_0` é quem faz a fundação). Gravado quando o dev diz a frente, com o nome do `git config user.name` dele, e lido nas próximas sessões; o validador confere o índice (0 a `devs`), nome vazio, lacuna, frente repetida e o mesmo nome em duas frentes (a fundação pode repetir) |
 | `hubs` | Opcional. Arquivos centrais (rotas, menu, permissões, dependências) que só a frente 0 edita. Caminho exato ou pasta com `/` no fim, sem glob |
 | `justificativa` | Por que esse limite, e não outro. Uma linha, com o número de tarefas e o gargalo |
 | `parada` | Opcional. Só quando a feature para por algo além da regra geral, que já está na skill `spec` (onda vermelha, segunda falha, contrato alterado) e no teto de turnos do agente |

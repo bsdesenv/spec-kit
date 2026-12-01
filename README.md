@@ -196,8 +196,8 @@ na <a href="docs/DOCUMENTACAO.md#1-o-que-é-o-spec-kit">documentação técnica<
 <summary>Como o time divide uma feature?</summary>
 <br>
 Na hora do plano, a skill pergunta quantos devs vão trabalhar nela. Com dois ou mais, cada tarefa
-ganha uma frente: a 0 é a fundação, e cada dev fica com a sua. Quem assume uma frente diz o nome uma
-vez, a spec grava, e as próximas sessões já sabem quem está em qual. O detalhe está na
+ganha uma frente: a 0 é a fundação, e cada dev fica com a sua. Quem assume uma frente só diz qual é:
+o nome vem do git, a spec grava, e as próximas sessões já sabem quem está em qual. O detalhe está na
 <a href="docs/DOCUMENTACAO.md#frentes-uma-feature-um-ou-mais-devs">documentação técnica</a>.
 </details>
 

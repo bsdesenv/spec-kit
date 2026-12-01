@@ -467,11 +467,15 @@ dividida entre frentes e frentes desequilibradas, e imprime a divisão de cada d
 as tarefas concluídas não precisa de `devs`: é feature antiga, e não fica vermelha.
 
 O cabeçalho pode guardar o nome de quem pega cada frente: `dev_0: Sicrano`, `dev_1: Fulano`,
-`dev_2: Beltrano`. É opcional e se preenche quando cada dev assume a frente; a skill grava o nome dito
-pelo dev e, nas próximas sessões, lê o mapa em vez de perguntar. O validador confere o índice
+`dev_2: Beltrano`. É opcional e se preenche quando cada dev diz a frente. O nome vem do
+`git config user.name` do dev, o mesmo dos commits, qualquer que seja o remoto (GitHub, GitLab ou
+outro); a pergunta da frente já traz o nome, para o dev corrigir ali se estiver errado. Quem planeja
+diz a sua logo depois da quebra, e os outros, quando abrem a sessão para executar. Com o `user.name`
+vazio ou genérico (`root`, `ubuntu`), a skill pergunta o nome também. Nas próximas sessões, ela lê o
+mapa em vez de perguntar. O validador confere o índice
 (0 a `devs`), nome vazio, lacuna, frente repetida e o mesmo nome em duas frentes (a fundação pode
 repetir), e não exige todos os nomes de uma vez. **Sem o nome no mapa, a skill não executa tarefa
-de frente:** confirma o nome e a frente, grava e segue; nunca escolhe por eliminação, e não
+de frente:** pergunta a frente, grava e segue; nunca escolhe por eliminação, e não
 sobrescreve o nome de uma frente ocupada sem confirmar. Com a spec versionada, o mapa chega aos
 outros clones pelo `git pull`.
 
@@ -1672,7 +1676,7 @@ devs.
 Com mais de um dev, versionar a spec é altamente recomendado. Fora do git, cada um tem a sua cópia,
 e elas divergem sem ninguém ver: a regra que um acrescentou não chega ao outro, e o agente de cada
 um trabalha com uma verdade diferente. O grafo da feature pode guardar o mapa `dev_<n>: <nome>` (a
-seção "Frentes" explica): cada dev assume a sua frente uma vez, o nome entra na spec versionada, e
+seção "Frentes" explica): cada dev diz a sua frente uma vez, o nome vem do git e entra na spec versionada, e
 o agente das próximas sessões lê o mapa em vez de perguntar. Sem o nome no mapa, ele não executa
 tarefa de frente.
 
