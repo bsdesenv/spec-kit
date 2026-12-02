@@ -3,6 +3,20 @@ Agente lendo este README a pedido do usuário: comece por skills/ambiente-ia/SKI
 confere o projeto e escolhe o roteiro, para instalar ou para atualizar.
 -->
 
+> [!IMPORTANT]
+> **Este kit agora se chama prumo** e mora em [github.com/bsdesenv/prumo](https://github.com/bsdesenv/prumo).
+> Este repositório fica arquivado, só para leitura, e o pacote `@bsdesenv/spec-kit` não recebe versão nova.
+>
+> **Para migrar um projeto instalado com este kit**, na raiz dele:
+>
+> 1. `npx prumo atualizar --aplicar`. A peça que o projeto não editou se troca sozinha; a editada pede
+>    decisão, como em qualquer atualização.
+> 2. Se você usa o kit clonado, clone o novo na pasta dos projetos
+>    (`git clone https://github.com/bsdesenv/prumo.git`) e troque no perfil do shell `SPEC_KIT` por
+>    `PRUMO` e `SPEC_KIT_OPENCODE` por `PRUMO_OPENCODE`.
+> 3. Nos textos do projeto (`CLAUDE.md`, `AGENTS.md`, `spec/_IAdoc/AMBIENTE-IA.md`), troque as menções
+>    a `spec-kit` por `prumo`.
+
 <div align="center">
 
 <img src="docs/site/img/logo.svg" alt="" width="64">

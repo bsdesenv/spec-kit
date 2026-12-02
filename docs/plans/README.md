@@ -39,4 +39,4 @@
 | 01/12/2026 | [A vitrine mostra o caminho, não a economia, e a tabela dos runtimes diz o que o código faz](011226-3-vitrine-e-tabela-dos-runtimes.md) | proposto |
 | 01/12/2026 | [Medição honesta: sem preço não vira melhora](011226-4-medicao-honesta.md) | proposto |
 | 01/12/2026 | [O escalonamento na prática: por que o médio leva quase todo o trabalho delegado](011226-5-escalonamento-na-pratica.md) | proposto |
-| 01/12/2026 | [O kit passa a se chamar prumo](011226-6-o-kit-passa-a-se-chamar-prumo.md) | proposto |
+| 01/12/2026 | [O kit passa a se chamar prumo](011226-6-o-kit-passa-a-se-chamar-prumo.md) | executado: o prumo nasceu num repositório novo |

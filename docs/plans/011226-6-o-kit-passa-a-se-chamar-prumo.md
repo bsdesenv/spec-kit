@@ -1,8 +1,22 @@
 # O kit passa a se chamar prumo
 
-> 01/12/2026 · kit `spec-kit` · status: proposto; o nome foi decidido pelo dono, e as decisões da seção 2 esperam o OK dele
+> 01/12/2026 · kit `spec-kit` · status: executado de outro jeito (seção 0)
 > Relacionado: [plano 3](011226-3-vitrine-e-tabela-dos-runtimes.md), que reescreve a vitrine, por isso a troca de nome entra depois dele ou junto; a demonstração gravada espera esta troca, porque mostra o comando de instalação.
 > Pronto quando: `npx prumo` instala; um projeto instalado com o `@bsdesenv/spec-kit` 1.x atualiza para o prumo sem perder nada e sem passo à mão; o pacote antigo aponta para o novo; e nenhuma referência ao nome antigo sobra fora das camadas de compatibilidade da seção 3.
+
+## 0. Como terminou
+
+O dono preferiu um corte limpo: em vez de renomear este repositório e manter o nome antigo aceito por
+compatibilidade, o kit nasceu num repositório novo, `bsdesenv/prumo`, com um primeiro commit sem nenhum
+resquício do nome antigo e na versão 1.0.0. A trava de genérico de lá tem "spec-kit" como termo proibido.
+
+- A atualização dos projetos de antes continua sem passo à mão: o histórico congelado do repositório novo
+  traz a impressão digital de cada versão de cada peça deste (118 peças, 343 versões) e o conteúdo do
+  pre-commit. Em três projetos reais, o diagnóstico do prumo reconheceu as mesmas peças que o deste.
+- A versão de aviso (D6) e as camadas de compatibilidade (seção 3) não foram feitas: a migração está no
+  README deste repositório, que fica arquivado, e no `npm deprecate` do pacote.
+- O `migracao.test.sh`, que dependia da tag v1.5.1, ficou aqui; lá, o experimento da tag anterior vale a
+  partir da segunda versão.
 
 ## 1. Disponibilidade, conferida em 01/12/2026
 
@@ -23,7 +37,7 @@
 | D3 | Repositório | Renomear `bsdesenv/spec-kit` para `bsdesenv/prumo`. O GitHub redireciona os links e os clones antigos |
 | D4 | Site | `prumo.bsdesenv.com.br`, com o endereço antigo redirecionando para ele. O DNS é com o dono |
 | D5 | Versão | 2.0.0: o comando muda, então a troca quebra compatibilidade pela régua do semver |
-| D6 | O pacote antigo | Uma última `@bsdesenv/spec-kit` 1.x que só avisa "o kit agora se chama prumo: `npx prumo atualizar`", mais o `npm deprecate` com a mesma frase |
+| D6 | O pacote antigo | Só o `npm deprecate` com a frase "o kit agora se chama prumo: `npx prumo atualizar`", que o `npx` mostra a quem roda o pacote antigo. A ideia de uma última 1.x que só avisasse foi descartada em 01/12: o portão de versão exigiria a documentação e o site citando uma versão que não instala nada, e ela teria de sair antes de o repositório mudar de nome. Com dois usuários conhecidos, o aviso direto a eles vale mais |
 | D7 | Grafia | Resolvida pela marca: PRUMO no logotipo e `prumo` no comando e no pacote. Na prosa, a recomendação é "Prumo" |
 
 ## 2B. A marca (do dono, 01/12/2026)
