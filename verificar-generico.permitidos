@@ -13,9 +13,13 @@ pecas/claude/medir-consumo.test.py:/home/x/
 
 # O endereço e o nome do pacote do próprio kit.
 *:bsdesenv/spec-kit
+# O nome novo do kit (prumo): o repositório e o pacote de escopo, enquanto o antigo ainda aponta para ele.
+*:bsdesenv/prumo
 
 # O domínio do site do kit, publicado pelo GitHub Pages: é o endereço público dele, como o do pacote.
 *:spec-kit\.bsdesenv\.com\.br
+# O domínio do site com o nome novo.
+*:prumo\.bsdesenv\.com\.br
 
 # O titular do copyright do LICENSE, exigido pela licença MIT, não é nome de projeto.
 LICENSE:^Copyright \(c\) 2026 Bruno Santos$
