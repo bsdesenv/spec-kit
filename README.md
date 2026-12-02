@@ -3,11 +3,15 @@ Agente lendo este README a pedido do usuário: comece por skills/ambiente-ia/SKI
 confere o projeto e escolhe o roteiro, para instalar ou para atualizar.
 -->
 
-> [!IMPORTANT]
-> **Este kit agora se chama prumo** e mora em [github.com/bsdesenv/prumo](https://github.com/bsdesenv/prumo).
-> Este repositório fica arquivado, só para leitura, e o pacote `@bsdesenv/spec-kit` não recebe versão nova.
+> [!CAUTION]
+> **Projeto depreciado: o spec-kit agora se chama prumo.** O código novo mora em
+> [github.com/bsdesenv/prumo](https://github.com/bsdesenv/prumo), com site em
+> [prumo.bsdesenv.com.br](https://prumo.bsdesenv.com.br). Este repositório está arquivado, só para leitura,
+> e o pacote `@bsdesenv/spec-kit` não recebe versão nova nem correção.
 >
-> **Num projeto instalado com este kit**, na raiz dele, remova este e instale o prumo:
+> **Chegou agora?** Não instale este kit. Na raiz do seu projeto: `npx @bsdesenv/prumo instalar`.
+>
+> **Já usa o spec-kit num projeto?** Na raiz dele, remova este e instale o prumo:
 >
 > 1. `npx @bsdesenv/spec-kit@1.8.0 remover`: tira o que é do kit, com backup antes em `~/backups-ia/`.
 >    O que o projeto preencheu fica e é listado para você apagar à mão; a pasta `spec/` também fica
@@ -15,6 +19,8 @@ confere o projeto e escolhe o roteiro, para instalar ou para atualizar.
 > 2. `npx @bsdesenv/prumo instalar`.
 >
 > Se você usava o kit clonado, apague a pasta dele e tire `SPEC_KIT` e `SPEC_KIT_OPENCODE` do perfil do shell.
+>
+> O restante deste README descreve o spec-kit como ele ficou na última versão, só como registro.
 
 <div align="center">
 
