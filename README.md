@@ -218,8 +218,9 @@ rede é conferir, uma vez por dia, se há versão nova.
 <details>
 <summary>Funciona com GPT ou Gemini?</summary>
 <br>
-Sim, pelo OpenCode 1.x: a spec, o processo, os subagentes e as travas. Os avisos, o rodapé de custo e
-os medidores são do Claude Code. Na 2.x do OpenCode, a trava de comando destrutivo deixa de carregar.
+Sim, pelo OpenCode 1.x: a spec, o processo, os subagentes, as travas e o medidor de consumo. Os avisos, o
+rodapé e a medição diária são só do Claude Code: a [tabela dos runtimes](docs/DOCUMENTACAO.md#171-outros-agentes-gpt-gemini-e-codex)
+diz o que vale em cada um. Na 2.x do OpenCode, a trava de comando destrutivo deixa de carregar.
 </details>
 
 <details>

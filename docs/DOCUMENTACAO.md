@@ -168,8 +168,8 @@ quanto contexto ela custa:
 | Verificadores | Os `verificar-*.sh` e o portão de entrega | Por comando, na gravação do grafo e no push | Só a saída do que falhou |
 | Medidores | O rodapé, o `medir-consumo.py` e o `medir-mcp.py` | A cada turno, ou por comando | O rodapé fica fora do contexto do modelo |
 
-No OpenCode, um plugin faz o papel das duas travas; os avisos, o rodapé e os medidores são só do
-Claude Code.
+No OpenCode, um plugin faz o papel das duas travas, e o medidor por comando lê as sessões dele
+também; os avisos, o rodapé e a medição diária são só do Claude Code (a tabela da seção 17.1).
 
 ### O caminho de uma tarefa
 
@@ -649,10 +649,11 @@ O aviso ao modelo entra no contexto e orienta a próxima chamada. O aviso ao usu
 tela, e chega quando ele pode agir: na abertura e no fim da resposta, nunca com a tarefa rodando.
 
 No OpenCode, só as travas existem. O plugin faz o papel do `safety-net`, e também nas ferramentas
-de arquivo (`read`, `edit`, `write` e `apply_patch`), e o `permission.task` de cada agente segura a
-escada que a `trava-pleno` segura no Claude Code. Os avisos, o rodapé e os medidores são só do
-Claude Code; o `aviso-lote`, por exemplo, não tem como existir lá, porque o plugin não recebe o id
-da resposta para agrupar as chamadas.
+de arquivo (`read`, `edit`, `write` e `apply_patch`), e chama a mesma `trava-pleno` na chamada de
+subagente; o `permission.task` de cada agente barra, além disso, subir de degrau. Os avisos, o
+rodapé e a medição diária são só do Claude Code (o medidor por comando lê os dois runtimes); o
+`aviso-lote`, por exemplo, não tem como existir lá, porque o plugin não recebe o id da resposta para
+agrupar as chamadas.
 
 ### 10.1. `safety-net`: comando perigoso
 
@@ -1630,10 +1631,18 @@ usa pelo OpenCode, que fala com vários provedores.
 | | Claude Code | OpenCode 1.x | Gemini CLI, Codex |
 |---|---|---|---|
 | A `spec/`, o processo e as skills | Sim | Sim | Só como texto, se o agente ler o arquivo de instrução |
-| Subagentes por degrau | Sim | Sim (`mecanico`, `pleno`, `navegador`) | Não |
-| Trava de comando destrutivo e escada dos subagentes | Pelos hooks | Pelo plugin e pelo `permission.task` | Não |
+| Subagentes por degrau | `mecanico`, `pleno`, `levantamento` e, condicional, `navegador` | `mecanico`, `pleno` e, condicional, `navegador`; a leitura fica com o `explore`, declarado no `opencode.json` | Não |
+| A sessão principal | O degrau forte, que delega a execução | O degrau médio, com o `small_model` no leve e a compactação pelo bloco `compaction` | — |
+| Trava de comando destrutivo | Hook `safety-net` | Plugin, que também barra ler e gravar arquivo intocável (`read`, `edit`, `write`, `apply_patch`) | Não |
+| `pleno` sem decisão desviado ao `mecanico` | Hook `trava-pleno` | O plugin chama a mesma `trava-pleno`, e o `permission.task` barra subir de degrau | Não |
 | Travas de commit e de push | Sim | Sim | Sim: são do git, não do agente |
-| Avisos, rodapé de custo, medidores e memória | Sim | Não | Não |
+| Verificadores e portão de entrega | Por comando, e o do plano também pelo hook `aviso-plano` | Por comando | Por comando |
+| Medidor de consumo, por comando | Sim | Sim: lê as sessões do banco do OpenCode | Não |
+| Medição diária e parecer automático | Sim (`aviso-consumo`) | Não | Não |
+| Avisos ao modelo e ao usuário | Sim | Não: o `aviso-lote`, por exemplo, não tem como existir, porque o plugin não recebe o id da resposta | Não |
+| Rodapé de contexto e custo, memória | Sim | Não | Não |
+| Proteções de cache | Sim | O OpenCode cacheia sozinho, por prefixo; o kit mantém o `AGENTS.md` estável | — |
+| Versão | 2.1.295 ou mais nova, para a trava que falha barrar | Só a 1.x: na 2.x o plugin não carrega, e nada avisa | — |
 
 Por que o OpenCode fica na 1.x: na 2.x, o plugin do `safety-net` não carrega, e nada avisa. O
 `conferir-maquina.sh` e o `aviso-travas` apontam a versão.
