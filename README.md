@@ -41,9 +41,9 @@ código ali. Cada pedido segue o mesmo caminho, e o agente lê só a regra que a
 
 O pedido é quebrado em tarefas pequenas. Cada uma declara os arquivos que só ela escreve, de qual
 depende e o comando que prova que ficou pronta. As que não dependem de outra rodam juntas, cada uma
-num subagente do tamanho dela: o leve no que já está desenhado, o médio só onde há decisão. A sessão
-principal planeja, integra e confere. Na avaliação do kit, o leve acertou o mesmo que o médio nas
-tarefas já desenhadas, a **1/15 do custo**.
+num subagente do tamanho dela: o leve no que já está desenhado, o médio só onde há decisão, e subir
+de degrau exige dizer qual decisão fica com quem executa. A sessão principal planeja, integra e
+confere.
 
 <img src="docs/site/img/grafo.svg" alt="Cinco tarefas em três ondas: o contrato primeiro, depois consulta, tela e exportação em paralelo, por fim o teste, cada uma com o seu subagente" width="100%">
 
@@ -61,11 +61,6 @@ git, todos sabem pelo `git pull` onde cada um está, e qualquer sessão retoma d
 Um `rm -rf`, um `DROP` ou um `push --force` pedido pela IA é barrado antes de rodar. E o commit é
 barrado quando o código mudou e a documentação ficou para trás, para a IA nunca acreditar numa spec
 que mente.
-
-### O custo à vista
-
-O rodapé mostra o contexto e o custo da sessão a cada turno, e os medidores dizem onde foi o
-dinheiro: releitura, gravação e saída.
 
 ---
 
