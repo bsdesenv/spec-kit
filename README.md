@@ -12,7 +12,7 @@ confere o projeto e escolhe o roteiro, para instalar ou para atualizar.
 > 1. `npx @bsdesenv/spec-kit@1.8.0 remover`: tira o que é do kit, com backup antes em `~/backups-ia/`.
 >    O que o projeto preencheu fica e é listado para você apagar à mão; a pasta `spec/` também fica
 >    (`--spec` a leva junto, com backup).
-> 2. `npx prumo instalar`.
+> 2. `npx @bsdesenv/prumo instalar`.
 >
 > Se você usava o kit clonado, apague a pasta dele e tire `SPEC_KIT` e `SPEC_KIT_OPENCODE` do perfil do shell.
 

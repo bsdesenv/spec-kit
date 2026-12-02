@@ -13,8 +13,10 @@ resquício do nome antigo e na versão 1.0.0. A trava de genérico de lá tem "s
 - O prumo é uma primeira versão, sem nada das versões deste: nem histórico das peças, nem código de
   compatibilidade. Quem usa este kit remove com o `remover` dele e instala o prumo (README deste
   repositório). O caminho foi provado numa cópia de um projeto real: o `remover` tirou as peças, com
-  backup, e o `prumo instalar` aplicou as 118 dele.
+  backup, e o `npx @bsdesenv/prumo instalar` aplicou as 118 dele.
 - A versão de aviso (D6) e as camadas de compatibilidade (seção 3) não foram feitas.
+- A D1 mudou: o npm recusa `prumo` sem escopo, por parecer demais com um pacote popular, e isso vale
+  para qualquer um. O pacote é `@bsdesenv/prumo`; o comando instalado continua `prumo`.
 
 ## 1. Disponibilidade, conferida em 01/12/2026
 
