@@ -7,15 +7,14 @@ confere o projeto e escolhe o roteiro, para instalar ou para atualizar.
 > **Este kit agora se chama prumo** e mora em [github.com/bsdesenv/prumo](https://github.com/bsdesenv/prumo).
 > Este repositório fica arquivado, só para leitura, e o pacote `@bsdesenv/spec-kit` não recebe versão nova.
 >
-> **Para migrar um projeto instalado com este kit**, na raiz dele:
+> **Num projeto instalado com este kit**, na raiz dele, remova este e instale o prumo:
 >
-> 1. `npx prumo atualizar --aplicar`. A peça que o projeto não editou se troca sozinha; a editada pede
->    decisão, como em qualquer atualização.
-> 2. Se você usa o kit clonado, clone o novo na pasta dos projetos
->    (`git clone https://github.com/bsdesenv/prumo.git`) e troque no perfil do shell `SPEC_KIT` por
->    `PRUMO` e `SPEC_KIT_OPENCODE` por `PRUMO_OPENCODE`.
-> 3. Nos textos do projeto (`CLAUDE.md`, `AGENTS.md`, `spec/_IAdoc/AMBIENTE-IA.md`), troque as menções
->    a `spec-kit` por `prumo`.
+> 1. `npx @bsdesenv/spec-kit@1.8.0 remover`: tira o que é do kit, com backup antes em `~/backups-ia/`.
+>    O que o projeto preencheu fica e é listado para você apagar à mão; a pasta `spec/` também fica
+>    (`--spec` a leva junto, com backup).
+> 2. `npx prumo instalar`.
+>
+> Se você usava o kit clonado, apague a pasta dele e tire `SPEC_KIT` e `SPEC_KIT_OPENCODE` do perfil do shell.
 
 <div align="center">
 

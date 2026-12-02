@@ -10,13 +10,11 @@ O dono preferiu um corte limpo: em vez de renomear este repositório e manter o 
 compatibilidade, o kit nasceu num repositório novo, `bsdesenv/prumo`, com um primeiro commit sem nenhum
 resquício do nome antigo e na versão 1.0.0. A trava de genérico de lá tem "spec-kit" como termo proibido.
 
-- A atualização dos projetos de antes continua sem passo à mão: o histórico congelado do repositório novo
-  traz a impressão digital de cada versão de cada peça deste (118 peças, 343 versões) e o conteúdo do
-  pre-commit. Em três projetos reais, o diagnóstico do prumo reconheceu as mesmas peças que o deste.
-- A versão de aviso (D6) e as camadas de compatibilidade (seção 3) não foram feitas: a migração está no
-  README deste repositório, que fica arquivado, e no `npm deprecate` do pacote.
-- O `migracao.test.sh`, que dependia da tag v1.5.1, ficou aqui; lá, o experimento da tag anterior vale a
-  partir da segunda versão.
+- O prumo é uma primeira versão, sem nada das versões deste: nem histórico das peças, nem código de
+  compatibilidade. Quem usa este kit remove com o `remover` dele e instala o prumo (README deste
+  repositório). O caminho foi provado numa cópia de um projeto real: o `remover` tirou as peças, com
+  backup, e o `prumo instalar` aplicou as 118 dele.
+- A versão de aviso (D6) e as camadas de compatibilidade (seção 3) não foram feitas.
 
 ## 1. Disponibilidade, conferida em 01/12/2026
 
